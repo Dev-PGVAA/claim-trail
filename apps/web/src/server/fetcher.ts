@@ -204,7 +204,51 @@ async function fetchPmcBioC(requestedUrl: string, pmcId: string) {
   throw new Error("The official PMC full-text endpoint did not return a usable article.");
 }
 
+export function wikipediaArticleFromUrl(value: string): { lang: "en" | "ru"; title: string } | null {
+  try {
+    const url = new URL(value);
+    const match = url.hostname.toLocaleLowerCase().match(/^(en|ru)\.wikipedia\.org$/);
+    if (!match || !url.pathname.startsWith("/wiki/")) return null;
+    const rawTitle = decodeURIComponent(url.pathname.slice("/wiki/".length)).replaceAll("_", " ").trim();
+    if (!rawTitle || rawTitle.includes(":")) return null;
+    return { lang: match[1] as "en" | "ru", title: rawTitle };
+  } catch { return null; }
+}
+
+async function fetchWikipediaPlainText(requestedUrl: string, lang: "en" | "ru", title: string) {
+  const maxBytes = configuredMaxBytes();
+  const timeoutMs = configuredTimeoutMs();
+  const apiUrl = await assertPublicTarget(`https://${lang}.wikipedia.org/w/api.php?action=query&prop=extracts|info&explaintext=1&inprop=url&redirects=1&titles=${encodeURIComponent(title)}&format=json&formatversion=2`);
+  const response = await fetch(apiUrl, { redirect: "manual", signal: AbortSignal.timeout(timeoutMs), headers: { ...browserCompatibleHeaders, accept: "application/json" } });
+  if (!response.ok || !(response.headers.get("content-type") ?? "").toLocaleLowerCase().includes("application/json")) {
+    await response.body?.cancel();
+    throw new Error("The official Wikipedia API did not return a usable article.");
+  }
+  const buffer = await readBoundedBuffer(response, maxBytes);
+  const payload = JSON.parse(new TextDecoder().decode(buffer)) as { query?: { pages?: Array<{ title?: string; extract?: string; fullurl?: string; touched?: string; missing?: boolean }> } };
+  const page = payload.query?.pages?.[0];
+  const readableText = page?.extract?.replace(/\s+/g, " ").trim() ?? "";
+  if (!page || page.missing || !readableText) throw new Error("The official Wikipedia API did not return a usable article.");
+  return {
+    finalUrl: canonicalizeUrl(page.fullurl ?? requestedUrl),
+    html: "",
+    readableText,
+    title: page.title ? `${page.title} — Wikipedia` : title,
+    author: null,
+    organization: "Wikipedia",
+    publishedAt: isoDate(page.touched),
+    httpStatus: response.status,
+    contentType: response.headers.get("content-type") ?? "application/json",
+    retrievalMethod: "wikipedia-api" as const,
+  };
+}
+
 export async function fetchPublicArticle(requestedUrl: string) {
+  const wiki = wikipediaArticleFromUrl(requestedUrl);
+  if (wiki) {
+    try { return await fetchWikipediaPlainText(requestedUrl, wiki.lang, wiki.title); }
+    catch { /* fall through to HTML fetch */ }
+  }
   try {
     const fetched = await fetchPublicHtml(requestedUrl);
     const title = fetched.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];

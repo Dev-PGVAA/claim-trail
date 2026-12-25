@@ -11,7 +11,13 @@ describe("claim validation", () => {
   test("accepts accented Latin characters in English claims", () => { expect(normalizeClaim("Erwin Schrödinger published his wave equation paper in 1926.").ok).toBe(true); });
   test("rejects unsupported short or unsupported-script input", () => { expect(normalizeClaim("too short").ok).toBe(false); expect(normalizeClaim("A これは検証するには十分な長さの日本語の主張です。追加の文字も含まれます。").ok).toBe(false); });
   test("decomposes a compound claim into selectable atomic statements", () => { expect(decomposeClaim("Voyager launched in 1977 and it entered interstellar space in 2012.")).toEqual(["Voyager launched in 1977.", "it entered interstellar space in 2012."]); });
-  test("decomposes a compound Russian claim", () => { expect(decomposeClaim("Voyager запустили в 1977 году и аппарат вышел в межзвёздное пространство в 2012 году.")).toEqual(["Voyager запустили в 1977 году.", "аппарат вышел в межзвёздное пространство в 2012 году."]); });
+  test("decomposes a compound Russian claim", () => {
+    expect(decomposeClaim("Voyager запустили в 1977 году и аппарат вышел в межзвёздное пространство в 2012 году.")).toEqual(["Voyager запустили в 1977 году.", "аппарат вышел в межзвёздное пространство в 2012 году."]);
+    expect(decomposeClaim("Креатин повышает результативность в коротких интенсивных подходах, а аргинин стабильно увеличивает максимальную мышечную силу.")).toEqual([
+      "Креатин повышает результативность в коротких интенсивных подходах.",
+      "аргинин стабильно увеличивает максимальную мышечную силу.",
+    ]);
+  });
 });
 
 describe("safe source policy", () => {

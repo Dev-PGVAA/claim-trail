@@ -20,14 +20,14 @@ export function normalizeClaim(input: string) {
   return {
     ok: true as const,
     value: sentenceEnding.test(normalized) ? normalized : `${normalized}.`,
-    warnings: /[;,]|(?:^|\s)(?:and|but|while|и|но|пока)(?:\s|$)/i.test(normalized) ? ["If this includes independent facts, edit it to keep one atomic claim."] : [],
+    warnings: /[;,]|(?:^|\s)(?:and|but|while|whereas|и|а|но|однако|пока|тогда как)(?:\s|$)/i.test(normalized) ? ["If this includes independent facts, edit it to keep one atomic claim."] : [],
   };
 }
 
 export function decomposeClaim(input: string): string[] {
   const normalized = input.replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
-  const candidates = normalized.split(/\s*;\s*|\s+(?:and|but|while|whereas|и|но|тогда как)\s+/i)
-    .map((part) => part.trim())
+  const candidates = normalized.split(/\s*;\s*|,?\s+(?:and|but|while|whereas|и|а|но|однако|тогда как)\s+/i)
+    .map((part) => part.trim().replace(/^[,;:\s]+|[,;:\s]+$/g, ""))
     .filter((part) => part.split(/\s+/).length >= 4)
     .slice(0, 4)
     .map((part) => sentenceEnding.test(part) ? part : `${part}.`);

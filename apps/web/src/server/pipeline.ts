@@ -1,5 +1,5 @@
 import { canonicalizeUrl, SCHEMA_VERSION, validateFragment, validateGraph, type Analysis, type RunStep, type Source } from "@claim/core";
-import { configuredProviders, type SearchProvider, type SearchResult } from "./providers";
+import { configuredProviders, OpenKnowledgeSearchProvider, type SearchProvider, type SearchResult } from "./providers";
 import { fetchPublicArticle } from "./fetcher";
 import { addLineageEdges, attachProvenance } from "./provenance";
 
@@ -57,20 +57,43 @@ export async function runLiveAnalysis(originalInput: string, confirmedClaim: str
   const sourceMode = directSourceUrl ? "user-supplied-url" : "provider-search";
   const analysis: Analysis = { id: id(), originalInput, confirmedClaim, status: "searching", mode: "live", locale, requestedSourceUrl: directSourceUrl, createdAt, updatedAt: createdAt, pipelineVersion: SCHEMA_VERSION, warnings: [], errors: [], evidenceSummary: null, nodes: [{ id: claimNodeId, type: "CLAIM", label: confirmedClaim, createdBy: "automatic", confidence: 1, metadata: {} }], edges: [], sources: [], fragments: [], events: [{ stage: "queued", message: localized(locale, "Analysis confirmed", "Анализ подтверждён"), at: createdAt }, { stage: "searching", message: directSourceUrl ? localized(locale, "Using the supplied public article", "Используется указанная публичная статья") : localized(locale, "Searching configured public-source provider", "Поиск через настроенный провайдер публичных источников"), at: now() }], atomicClaims: atomicClaimTexts.map((text, order) => ({ id: `atomic:${order + 1}`, text, order, selected: text === confirmedClaim })) };
   const { search, model } = configuredProviders();
-  if (!model || (!directSourceUrl && !search)) {
-    recordStep("configuration", localized(locale, "Check live provider readiness", "Проверить готовность live-провайдеров"), "skipped", runStartedMs, null, directSourceUrl ? localized(locale, "Structured model provider is not configured", "Провайдер модели не настроен") : localized(locale, "Search and model providers are required", "Нужны провайдеры поиска и модели"));
+  if (!model) {
+    recordStep("configuration", localized(locale, "Check live provider readiness", "Проверить готовность live-провайдеров"), "skipped", runStartedMs, null, localized(locale, "Structured model provider is not configured", "Провайдер модели не настроен"));
     analysis.status = "partial";
-    ensureEvidenceGap(analysis, claimNodeId, localized(locale, "Live providers are not configured", "Провайдеры анализа не настроены"), localized(locale, "Live search and structured-model credentials are required for a live analysis. No sources were invented.", "Для live-анализа нужны серверные ключи поиска и модели. Источники не были выдуманы."));
+    ensureEvidenceGap(analysis, claimNodeId, localized(locale, "Live providers are not configured", "Провайдеры анализа не настроены"), localized(locale, "A structured-model credential (GROQ_API_KEY) is required for live analysis. No sources were invented.", "Для live-анализа нужен серверный ключ модели (GROQ_API_KEY). Источники не были выдуманы."));
     analysis.warnings.push(directSourceUrl ? localized(locale, "The structured-model provider is not configured. The supplied article was not classified.", "Провайдер модели не настроен. Указанная статья не была классифицирована.") : localized(locale, "Live providers are not configured. Load an offline demo case or add server-side provider keys.", "Live-провайдеры не настроены. Откройте офлайн-демо или добавьте серверные ключи."));
     analysis.events.push({ stage: "partial", message: localized(locale, "Stopped without configured providers", "Анализ остановлен: провайдеры не настроены"), at: now() });
     analysis.updatedAt = now();
-    attachProvenance(analysis, history, { search: directSourceUrl ? sourceMode : "unconfigured", model: model?.identifier ?? "unconfigured" });
-    analysis.runReport = { startedAt: createdAt, completedAt: analysis.updatedAt, durationMs: Date.now() - runStartedMs, searchProvider: directSourceUrl ? sourceMode : "unconfigured", modelProvider: model?.identifier ?? "unconfigured", requestedSources: 0, fetchedSources: 0, validatedFragments: 0, steps: runSteps };
+    attachProvenance(analysis, history, { search: directSourceUrl ? sourceMode : (search?.identifier ?? "unconfigured"), model: "unconfigured" });
+    analysis.runReport = { startedAt: createdAt, completedAt: analysis.updatedAt, durationMs: Date.now() - runStartedMs, searchProvider: directSourceUrl ? sourceMode : (search?.identifier ?? "unconfigured"), modelProvider: "unconfigured", requestedSources: 0, fetchedSources: 0, validatedFragments: 0, steps: runSteps };
     return validateGraph(analysis);
   }
+  let activeSearchIdentifier = directSourceUrl ? sourceMode : (search?.identifier ?? "open-knowledge:wikipedia+europepmc");
   try {
     const searchStarted = Date.now();
-    const results = await candidateSources(confirmedClaim, directSourceUrl, search);
+    let results: SearchResult[] = [];
+    if (directSourceUrl) {
+      results = await candidateSources(confirmedClaim, directSourceUrl, null);
+    } else if (search) {
+      try {
+        results = await candidateSources(confirmedClaim, null, search);
+      } catch (primarySearchError) {
+        const detail = localizedSourceError(primarySearchError instanceof Error ? primarySearchError.message : "Search failed.", locale);
+        recordStep("search", localized(locale, "Primary search provider (Tavily)", "Основной поиск (Tavily)"), "failed", searchStarted, null, detail);
+        const fallbackStarted = Date.now();
+        const openProvider = new OpenKnowledgeSearchProvider();
+        results = await openProvider.search(confirmedClaim);
+        if (!results.length) throw primarySearchError;
+        activeSearchIdentifier = openProvider.identifier;
+        analysis.warnings.push(localized(locale, `Primary search failed (${detail}); switched transparently to open public-knowledge search (Wikipedia + Europe PMC).`, `Основной поиск не ответил (${detail}); выполнен прозрачный переход на открытый поиск (Wikipedia + Europe PMC).`));
+        recordStep("search", localized(locale, "Open-knowledge fallback (Wikipedia + Europe PMC)", "Резервный открытый поиск (Wikipedia + Europe PMC)"), "completed", fallbackStarted, null, localized(locale, `${results.length} candidate URLs found`, `Найдено кандидатов URL: ${results.length}`));
+      }
+    } else {
+      const openProvider = new OpenKnowledgeSearchProvider();
+      results = await openProvider.search(confirmedClaim);
+      activeSearchIdentifier = openProvider.identifier;
+      analysis.warnings.push(localized(locale, "TAVILY_API_KEY is not configured; used open public-knowledge search (Wikipedia + Europe PMC).", "TAVILY_API_KEY не настроен; использован открытый поиск (Wikipedia + Europe PMC)."));
+    }
     const maximumSources = Math.min(6, Math.max(1, Number(process.env.MAX_LIVE_SOURCES ?? 4) || 4));
     const unique = [...new Map(results.map((result) => [canonicalizeUrl(result.url), result])).values()].slice(0, maximumSources);
     requestedSources = unique.length;
@@ -126,7 +149,7 @@ export async function runLiveAnalysis(originalInput: string, confirmedClaim: str
   }
   analysis.events.push({ stage: "validating", message: localized(locale, "Validated graph invariants and evidence fragments", "Проверены инварианты графа и точные цитаты"), at: now() }, { stage: analysis.status, message: analysis.status === "completed" ? localized(locale, "Analysis completed", "Анализ завершён") : analysis.status === "failed" ? localized(locale, "Analysis failed", "Анализ завершился ошибкой") : localized(locale, "Analysis completed with limitations", "Анализ завершён с ограничениями"), at: now() });
   analysis.updatedAt = now();
-  const searchIdentifier = directSourceUrl ? sourceMode : search!.identifier;
+  const searchIdentifier = activeSearchIdentifier;
   attachProvenance(analysis, history, { search: searchIdentifier, model: model.identifier });
   addLineageEdges(analysis);
   analysis.runReport = { startedAt: createdAt, completedAt: analysis.updatedAt, durationMs: Date.now() - runStartedMs, searchProvider: searchIdentifier, modelProvider: model.identifier, requestedSources, fetchedSources: analysis.sources.length, validatedFragments: analysis.fragments.length, steps: runSteps };

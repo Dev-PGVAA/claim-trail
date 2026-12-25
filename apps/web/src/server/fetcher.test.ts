@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { accessBarrierProblem, browserCompatibleHeaders, extractHtmlMetadata, extractPmcBioCMetadata, extractPmcBioCText, extractPmcBioCTitle, extractReadableText, pmcIdFromUrl, sourceResponseProblem } from "./fetcher";
+import { accessBarrierProblem, browserCompatibleHeaders, extractHtmlMetadata, extractPmcBioCMetadata, extractPmcBioCText, extractPmcBioCTitle, extractReadableText, pmcIdFromUrl, sourceResponseProblem, wikipediaArticleFromUrl } from "./fetcher";
 
 describe("public article response validation", () => {
   test("rejects HTML error responses before their body can become evidence", () => {
@@ -37,5 +37,11 @@ describe("public article response validation", () => {
   test("extracts publication attribution and dates for temporal evidence checks", () => {
     expect(extractHtmlMetadata('<meta property="article:published_time" content="2020-10-26"><meta name="author" content="Jane Doe"><meta property="og:site_name" content="Example News">')).toEqual({ author: "Jane Doe", organization: "Example News", publishedAt: "2020-10-26T00:00:00.000Z" });
     expect(extractPmcBioCMetadata([{ documents: [{ infons: { authors: "A. Researcher", journal: "Example Journal", year: "2021" }, passages: [] }] }])).toEqual({ author: "A. Researcher", organization: "Example Journal", publishedAt: "2021-01-01T00:00:00.000Z" });
+  });
+
+  test("recognizes EN and RU Wikipedia article URLs for clean API extraction", () => {
+    expect(wikipediaArticleFromUrl("https://ru.wikipedia.org/wiki/%D0%9A%D1%80%D0%B5%D0%B0%D1%82%D0%B8%D0%BD")).toEqual({ lang: "ru", title: "Креатин" });
+    expect(wikipediaArticleFromUrl("https://en.wikipedia.org/wiki/Creatine")).toEqual({ lang: "en", title: "Creatine" });
+    expect(wikipediaArticleFromUrl("https://en.wikipedia.org/wiki/Special:Search")).toBeNull();
   });
 });

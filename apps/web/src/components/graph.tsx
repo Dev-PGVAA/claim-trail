@@ -1,53 +1,137 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import Link from "next/link";
-import type { Analysis, GraphNode } from "@claim/core";
+import type { Analysis, GraphEdge, GraphNode } from "@claim/core";
 import { RelationBadge } from "./status";
 import { useLanguage } from "./i18n";
 
 type Selection = { kind: "node"; id: string } | { kind: "edge"; id: string } | null;
 type Props = { analysis: Analysis; selected: Selection; onSelect: (item: Selection) => void; filters: Set<string>; collapseDuplicates: boolean };
 type Point = { x: number; y: number };
-type NodeBox = Point & { width: number; height: number; lines: string[] };
+type NodeBox = Point & { width: number; height: number; lines: string[]; footer: string | null; badge: string | null };
 type DragState = { pointerId: number; start: Point; origin: Point; latest: Point };
+type CurveGeometry = { d: string; mid: Point };
 
 const sourceTypes = new Set(["PERSON", "ORGANIZATION", "PUBLICATION", "PRIMARY_SOURCE"]);
-const nodeWidth = 256;
-const lineHeight = 18;
+const evidenceTypes = new Set(["EVIDENCE_FRAGMENT", "MISSING_EVIDENCE", "COUNTERCLAIM"]);
+const nodeWidth = 286;
+const lineHeight = 17;
+const maxNodeLines = 4;
 
-function wrapText(value: string, limit = 30) {
+function wrapText(value: string, limit = 33, maxLines = maxNodeLines) {
   const words = value.trim().split(/\s+/).flatMap((word) => word.length > limit ? (word.match(new RegExp(`.{1,${limit}}`, "g")) ?? [word]) : [word]);
   const lines: string[] = [];
   for (const word of words) {
     const current = lines.at(-1);
-    if (!current || `${current} ${word}`.length > limit) lines.push(word);
-    else lines[lines.length - 1] = `${current} ${word}`;
+    if (!current || `${current} ${word}`.length > limit) {
+      if (lines.length === maxLines) {
+        lines[maxLines - 1] = `${lines[maxLines - 1]!.slice(0, Math.max(1, limit - 1)).trimEnd()}…`;
+        break;
+      }
+      lines.push(word);
+    } else {
+      lines[lines.length - 1] = `${current} ${word}`;
+    }
   }
   return lines.length ? lines : [value];
 }
 
-function layoutColumn(items: GraphNode[], x: number, start = 104, gap = 30) {
-  const boxes = new Map<string, NodeBox>();
-  let cursor = start;
-  for (const node of items) {
-    const lines = wrapText(node.label);
-    const height = 48 + lines.length * lineHeight;
-    boxes.set(node.id, { x, y: cursor + height / 2, width: nodeWidth, height, lines });
-    cursor += height + gap;
+function nodeMeta(node: GraphNode, analysis: Analysis, language: "en" | "ru"): { footer: string | null; badge: string | null } {
+  const ru = language === "ru";
+  const sourceId = typeof node.metadata.sourceId === "string" ? node.metadata.sourceId : null;
+  const source = sourceId ? analysis.sources.find((item) => item.id === sourceId) : null;
+  if (node.type === "CLAIM") {
+    const st = analysis.evidenceSummary?.status ?? "INSUFFICIENT";
+    const total = (analysis.evidenceSummary?.supportingCount ?? 0) + (analysis.evidenceSummary?.refutingCount ?? 0);
+    return {
+      badge: st,
+      footer: ru ? `Проверено цитат: ${total}` : `${total} validated ${total === 1 ? "quote" : "quotes"}`,
+    };
   }
-  return { boxes, end: cursor };
+  if (node.type === "PRIMARY_SOURCE" || node.type === "PUBLICATION") {
+    const domain = source?.domain ?? (node.metadata.derived === true ? (ru ? "производная публикация" : "derived coverage") : null);
+    const hasHash = Boolean(source?.contentHash);
+    return {
+      badge: `${Math.round(node.confidence * 100)}%`,
+      footer: domain ? `${domain}${hasHash ? " · SHA-256" : ""}` : null,
+    };
+  }
+  if (node.type === "EVIDENCE_FRAGMENT") {
+    const frag = analysis.fragments.find((item) => item.id === node.id);
+    const valid = frag?.validationState === "valid";
+    return {
+      badge: valid ? (ru ? "ТОЧНО" : "EXACT") : (ru ? "НЕ ПРОШЛА" : "INVALID"),
+      footer: source?.domain ? `${source.domain} · ${frag?.position ? `${frag.position.start}–${frag.position.end}` : "snapshot"}` : null,
+    };
+  }
+  if (node.type === "MISSING_EVIDENCE") {
+    return {
+      badge: ru ? "ПРОБЕЛ" : "GAP",
+      footer: ru ? "Источник или цитата не подтверждены" : "No verified quote available",
+    };
+  }
+  return { badge: `${Math.round(node.confidence * 100)}%`, footer: null };
 }
 
-function graphLayout(nodes: GraphNode[]) {
+function measureColumn(items: GraphNode[], analysis: Analysis, language: "en" | "ru", gap = 24) {
+  const measured = items.map((node) => {
+    const lines = wrapText(node.label);
+    const { footer, badge } = nodeMeta(node, analysis, language);
+    const height = 42 + lines.length * lineHeight + (footer ? 28 : 10);
+    return { node, lines, height, footer, badge };
+  });
+  const totalHeight = measured.reduce((sum, item, idx) => sum + item.height + (idx > 0 ? gap : 0), 0);
+  return { measured, totalHeight };
+}
+
+function placeColumn(measured: ReturnType<typeof measureColumn>["measured"], x: number, startY: number, gap = 24) {
+  const boxes = new Map<string, NodeBox>();
+  let cursor = startY;
+  for (const item of measured) {
+    boxes.set(item.node.id, {
+      x,
+      y: cursor + item.height / 2,
+      width: nodeWidth,
+      height: item.height,
+      lines: item.lines,
+      footer: item.footer,
+      badge: item.badge,
+    });
+    cursor += item.height + gap;
+  }
+  return boxes;
+}
+
+function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "ru") {
   const sources = nodes.filter((node) => sourceTypes.has(node.type));
-  const claims = nodes.filter((node) => node.type === "CLAIM" || (!sourceTypes.has(node.type) && !["EVIDENCE_FRAGMENT", "MISSING_EVIDENCE", "COUNTERCLAIM"].includes(node.type)));
-  const evidence = nodes.filter((node) => ["EVIDENCE_FRAGMENT", "MISSING_EVIDENCE", "COUNTERCLAIM"].includes(node.type));
-  const left = layoutColumn(sources, 180);
-  const center = layoutColumn(claims, 620, 210, 40);
-  const right = layoutColumn(evidence, 1060);
-  return { boxes: new Map([...left.boxes, ...center.boxes, ...right.boxes]), height: Math.max(620, left.end + 28, center.end + 28, right.end + 28) };
+  const claims = nodes.filter((node) => node.type === "CLAIM" || (!sourceTypes.has(node.type) && !evidenceTypes.has(node.type)));
+  const evidence = nodes.filter((node) => evidenceTypes.has(node.type));
+
+  const leftM = measureColumn(sources, analysis, language);
+  const centerM = measureColumn(claims, analysis, language, 32);
+  const rightM = measureColumn(evidence, analysis, language);
+
+  const maxColHeight = Math.max(leftM.totalHeight, centerM.totalHeight, rightM.totalHeight, 260);
+  const topPad = 78;
+  const bottomPad = 48;
+  const height = Math.max(420, topPad + maxColHeight + bottomPad);
+  const startFor = (colHeight: number) => topPad + Math.max(0, (maxColHeight - colHeight) / 2);
+
+  const hasSources = sources.length > 0;
+  const hasEvidence = evidence.length > 0;
+  const xSources = hasEvidence ? 190 : 390;
+  const xClaim = hasSources && hasEvidence ? 600 : hasSources ? 810 : hasEvidence ? 390 : 600;
+  const xEvidence = hasSources ? 1010 : 810;
+
+  const boxes = new Map<string, NodeBox>([
+    ...placeColumn(leftM.measured, xSources, startFor(leftM.totalHeight)),
+    ...placeColumn(centerM.measured, xClaim, startFor(centerM.totalHeight), 32),
+    ...placeColumn(rightM.measured, xEvidence, startFor(rightM.totalHeight)),
+  ]);
+
+  return { boxes, height, zones: { xSources, xClaim, xEvidence, hasSources, hasEvidence } };
 }
 
 function edgePoints(from: NodeBox, to: NodeBox) {
@@ -57,63 +141,124 @@ function edgePoints(from: NodeBox, to: NodeBox) {
     return {
       from: { x: from.x + direction * from.width / 2, y: from.y },
       to: { x: to.x - direction * to.width / 2, y: to.y },
+      sameColumn: false,
     };
   }
   const direction = to.y >= from.y ? 1 : -1;
   return {
     from: { x: from.x, y: from.y + direction * from.height / 2 },
     to: { x: to.x, y: to.y - direction * to.height / 2 },
+    sameColumn: true,
   };
 }
 
-function edgePath(from: Point, to: Point) {
-  if (Math.abs(to.x - from.x) < 40) {
-    const bend = Math.max(54, Math.abs(to.y - from.y) * .42);
+function edgeCurve(from: Point, to: Point, sameColumn: boolean, offsetIndex = 0): CurveGeometry {
+  if (sameColumn || Math.abs(to.x - from.x) < 40) {
+    const bend = Math.max(48, Math.abs(to.y - from.y) * .38);
     const direction = to.y > from.y ? 1 : -1;
-    return `M ${from.x} ${from.y} C ${from.x + 70} ${from.y + bend * direction}, ${to.x + 70} ${to.y - bend * direction}, ${to.x} ${to.y}`;
+    const sweep = 78 + offsetIndex * 36;
+    const cx1 = from.x + sweep; const cy1 = from.y + bend * direction;
+    const cx2 = to.x + sweep; const cy2 = to.y - bend * direction;
+    return {
+      d: `M ${from.x} ${from.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${to.x} ${to.y}`,
+      mid: { x: .125 * from.x + .375 * cx1 + .375 * cx2 + .125 * to.x, y: .125 * from.y + .375 * cy1 + .375 * cy2 + .125 * to.y },
+    };
   }
   const direction = to.x > from.x ? 1 : -1;
-  const bend = Math.max(74, Math.abs(to.x - from.x) * .38);
-  return `M ${from.x} ${from.y} C ${from.x + bend * direction} ${from.y}, ${to.x - bend * direction} ${to.y}, ${to.x} ${to.y}`;
+  const bend = Math.max(64, Math.abs(to.x - from.x) * .42);
+  const spreadY = offsetIndex === 0 ? 0 : (offsetIndex % 2 === 1 ? 1 : -1) * Math.ceil(offsetIndex / 2) * 28;
+  const cx1 = from.x + bend * direction; const cy1 = from.y + spreadY;
+  const cx2 = to.x - bend * direction; const cy2 = to.y + spreadY;
+  return {
+    d: `M ${from.x} ${from.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${to.x} ${to.y}`,
+    mid: { x: .125 * from.x + .375 * cx1 + .375 * cx2 + .125 * to.x, y: .125 * from.y + .375 * cy1 + .375 * cy2 + .125 * to.y },
+  };
+}
+
+function connectedTrail(focus: Selection, edges: GraphEdge[]) {
+  if (!focus) return null;
+  const activeNodes = new Set<string>();
+  const activeEdges = new Set<string>();
+  const queue: string[] = [];
+  if (focus.kind === "node") {
+    activeNodes.add(focus.id);
+    queue.push(focus.id);
+  } else {
+    const startEdge = edges.find((edge) => edge.id === focus.id);
+    if (!startEdge) return null;
+    activeEdges.add(startEdge.id);
+    activeNodes.add(startEdge.fromNodeId);
+    activeNodes.add(startEdge.toNodeId);
+    queue.push(startEdge.fromNodeId, startEdge.toNodeId);
+  }
+  while (queue.length) {
+    const current = queue.shift()!;
+    for (const edge of edges) {
+      if (edge.fromNodeId === current || edge.toNodeId === current) {
+        activeEdges.add(edge.id);
+        const neighbor = edge.fromNodeId === current ? edge.toNodeId : edge.fromNodeId;
+        if (!activeNodes.has(neighbor)) {
+          activeNodes.add(neighbor);
+          queue.push(neighbor);
+        }
+      }
+    }
+  }
+  return { activeNodes, activeEdges };
 }
 
 function graphTransform(offset: Point, scale: number) {
-  return "translate3d(" + offset.x + "px, " + offset.y + "px, 0) scale(" + scale + ")";
+  return `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`;
 }
 
 export function ProvenanceGraph({ analysis, selected, onSelect, filters, collapseDuplicates }: Props) {
-  const { label, message, t } = useLanguage();
+  const { label, language, message, t } = useLanguage();
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [hovered, setHovered] = useState<Selection>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const scaleRef = useRef(scale);
   const offsetRef = useRef(offset);
   const dragRef = useRef<DragState | null>(null);
   const panFrameRef = useRef<number | null>(null);
-  useEffect(() => {
-    if (window.matchMedia("(max-width: 720px)").matches) {
-      const initialOffset = { x: -300, y: 0 };
-      offsetRef.current = initialOffset;
-      setOffset(initialOffset);
-    }
-    return () => {
-      if (panFrameRef.current !== null) cancelAnimationFrame(panFrameRef.current);
-    };
+  useEffect(() => () => {
+    if (panFrameRef.current !== null) cancelAnimationFrame(panFrameRef.current);
   }, []);
+
   const derivedNodeIds = useMemo(() => new Set([
     ...analysis.nodes.filter((node) => node.metadata.derived === true).map((node) => node.id),
     ...(analysis.sourceLineage ?? []).filter((entry) => entry.relation === "DUPLICATE" || entry.relation === "REPRINT").map((entry) => entry.sourceId),
   ]), [analysis.nodes, analysis.sourceLineage]);
   const nodes = useMemo(() => analysis.nodes.filter((node) => filters.has(node.type) && !(collapseDuplicates && derivedNodeIds.has(node.id))), [analysis.nodes, filters, collapseDuplicates, derivedNodeIds]);
-  const nodeIds = new Set(nodes.map((node) => node.id));
-  const edges = analysis.edges.filter((edge) => nodeIds.has(edge.fromNodeId) && nodeIds.has(edge.toNodeId) && filters.has(edge.relationType));
-  const { boxes, height } = graphLayout(nodes);
-  const canvasHeight = Math.max(620, height);
+  const nodeIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes]);
+  const edges = useMemo(() => analysis.edges.filter((edge) => nodeIds.has(edge.fromNodeId) && nodeIds.has(edge.toNodeId) && filters.has(edge.relationType)), [analysis.edges, nodeIds, filters]);
+  const { boxes, height, zones } = useMemo(() => graphLayout(nodes, analysis, language), [nodes, analysis, language]);
+  const canvasHeight = Math.min(720, Math.max(440, height));
   const hasUnexplainedGap = analysis.fragments.length === 0 && analysis.edges.length === 0;
+  const focus = hovered ?? selected;
+  const trail = useMemo(() => connectedTrail(focus, edges), [focus, edges]);
+
+  const edgeCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const edge of edges) counts.set(edge.relationType, (counts.get(edge.relationType) ?? 0) + 1);
+    return counts;
+  }, [edges]);
+
+  const parallelIndexByEdge = useMemo(() => {
+    const pairCount = new Map<string, number>();
+    const map = new Map<string, number>();
+    for (const edge of edges) {
+      const pairKey = [edge.fromNodeId, edge.toNodeId].sort().join("::");
+      const index = pairCount.get(pairKey) ?? 0;
+      pairCount.set(pairKey, index + 1);
+      map.set(edge.id, index);
+    }
+    return map;
+  }, [edges]);
 
   function changeScale(delta: number) {
     setScale((value) => {
-      const next = Math.min(1.65, Math.max(.55, value + delta));
+      const next = Math.round(Math.min(1.75, Math.max(.6, value + delta)) * 100) / 100;
       scaleRef.current = next;
       return next;
     });
@@ -127,16 +272,17 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
     setOffset(nextOffset);
   }
 
+  function handleWheel(event: ReactWheelEvent<HTMLDivElement>) {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    changeScale(event.deltaY < 0 ? .12 : -.12);
+  }
+
   function startPan(event: ReactPointerEvent<HTMLDivElement>) {
     if ((event.target as Element).closest(".graph-node, .edge")) return;
     event.preventDefault();
     const origin = offsetRef.current;
-    dragRef.current = {
-      pointerId: event.pointerId,
-      start: { x: event.clientX, y: event.clientY },
-      origin,
-      latest: origin,
-    };
+    dragRef.current = { pointerId: event.pointerId, start: { x: event.clientX, y: event.clientY }, origin, latest: origin };
     event.currentTarget.classList.add("is-panning");
     event.currentTarget.setPointerCapture(event.pointerId);
   }
@@ -144,10 +290,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
   function movePan(event: ReactPointerEvent<HTMLDivElement>) {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
-    drag.latest = {
-      x: drag.origin.x + event.clientX - drag.start.x,
-      y: drag.origin.y + event.clientY - drag.start.y,
-    };
+    drag.latest = { x: drag.origin.x + event.clientX - drag.start.x, y: drag.origin.y + event.clientY - drag.start.y };
     if (panFrameRef.current !== null) return;
     panFrameRef.current = requestAnimationFrame(() => {
       panFrameRef.current = null;
@@ -162,10 +305,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
-    if (panFrameRef.current !== null) {
-      cancelAnimationFrame(panFrameRef.current);
-      panFrameRef.current = null;
-    }
+    if (panFrameRef.current !== null) { cancelAnimationFrame(panFrameRef.current); panFrameRef.current = null; }
     offsetRef.current = drag.latest;
     if (svgRef.current) svgRef.current.style.transform = graphTransform(drag.latest, scaleRef.current);
     event.currentTarget.classList.remove("is-panning");
@@ -174,27 +314,92 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
   }
 
   return <section className="graph-panel" aria-label={t("graphTitle")}>
-    <div className="graph-toolbar"><div><strong>{t("graphTitle")}</strong><span>{t("graphCounts", { nodes: nodes.length, edges: edges.length })}</span></div><div className="toolbar-actions"><button aria-label={t("zoomIn")} onClick={() => changeScale(.15)}>+</button><button aria-label={t("zoomOut")} onClick={() => changeScale(-.15)}>−</button><button onClick={resetView}>{t("fitGraph")}</button></div></div>
-    <div className="graph-canvas" style={{ height: canvasHeight }} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={stopPan} onPointerCancel={stopPan} onLostPointerCapture={stopPan}>
+    <div className="graph-toolbar">
+      <div className="graph-toolbar-title">
+        <strong>{t("graphTitle")}</strong>
+        <span>{t("graphCounts", { nodes: nodes.length, edges: edges.length })}</span>
+      </div>
+      <div className="toolbar-actions">
+        <button aria-label={t("zoomOut")} onClick={() => changeScale(-.15)}>−</button>
+        <span className="zoom-readout" aria-live="polite">{Math.round(scale * 100)}%</span>
+        <button aria-label={t("zoomIn")} onClick={() => changeScale(.15)}>+</button>
+        <button onClick={resetView}>{t("fitGraph")}</button>
+      </div>
+    </div>
+    <div className="graph-canvas" style={{ height: canvasHeight }} onWheel={handleWheel} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={stopPan} onPointerCancel={stopPan} onLostPointerCapture={stopPan}>
       {hasUnexplainedGap && <div className="graph-empty-state" role="status" onPointerDown={(event) => event.stopPropagation()}><strong>{t("graphNoEvidenceTitle")}</strong><p>{t("graphNoEvidenceText")}</p><Link href={`/analyze?claim=${encodeURIComponent(analysis.confirmedClaim)}`}>{t("retryAnalysis")}<span aria-hidden="true">→</span></Link></div>}
-      <svg ref={svgRef} viewBox={`0 0 1240 ${height}`} role="img" aria-label={t("graphHelp")} style={{ transform: graphTransform(offset, scale) }}>
-        <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"/></marker><filter id="node-shadow" x="-15%" y="-25%" width="130%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="9" floodOpacity=".12"/></filter></defs>
-        <text className="graph-zone" x="52" y="46">{t("sourcesZone")}</text><text className="graph-zone" x="492" y="46">{t("claimZone")}</text><text className="graph-zone" x="932" y="46">{t("evidenceZone")}</text>
+      <svg ref={svgRef} viewBox={`0 0 1200 ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={t("graphHelp")} style={{ transform: graphTransform(offset, scale) }}>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"/></marker>
+          <filter id="node-shadow" x="-12%" y="-18%" width="124%" height="145%"><feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#1b1d1a" floodOpacity=".09"/></filter>
+        </defs>
+        {zones.hasSources && <text className="graph-zone" x={zones.xSources - nodeWidth / 2} y="38">{t("sourcesZone")}</text>}
+        <text className="graph-zone" x={zones.xClaim - nodeWidth / 2} y="38">{t("claimZone")}</text>
+        {zones.hasEvidence && <text className="graph-zone" x={zones.xEvidence - nodeWidth / 2} y="38">{t("evidenceZone")}</text>}
         {edges.map((edge) => {
           const fromBox = boxes.get(edge.fromNodeId); const toBox = boxes.get(edge.toNodeId);
           if (!fromBox || !toBox) return null;
-          const points = edgePoints(fromBox, toBox); const active = selected?.kind === "edge" && selected.id === edge.id;
-          const labelX = (points.from.x + points.to.x) / 2 + (Math.abs(points.to.x - points.from.x) < 40 ? 54 : 0);
-          return <g key={edge.id} className={`edge edge-${edge.relationType.toLowerCase()} ${active ? "is-selected" : ""}`} role="button" tabIndex={0} aria-label={`${label(edge.relationType)}: ${message(edge.explanation)}`} onClick={() => onSelect({ kind: "edge", id: edge.id })} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect({ kind: "edge", id: edge.id }); } }}><path d={edgePath(points.from, points.to)} markerEnd="url(#arrow)"/><text x={labelX} y={(points.from.y + points.to.y) / 2 - 9}>{label(edge.relationType)}</text></g>;
+          const points = edgePoints(fromBox, toBox);
+          const curve = edgeCurve(points.from, points.to, points.sameColumn, parallelIndexByEdge.get(edge.id) ?? 0);
+          const active = selected?.kind === "edge" && selected.id === edge.id;
+          const inTrail = !trail || trail.activeEdges.has(edge.id);
+          const textLabel = label(edge.relationType);
+          const pillWidth = Math.max(66, Math.min(168, textLabel.length * 6.8 + 18));
+          return <g
+            key={edge.id}
+            className={`edge edge-${edge.relationType.toLowerCase()} ${active ? "is-selected" : ""} ${trail && inTrail ? "is-trail" : ""} ${!inTrail ? "is-dimmed" : ""}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${textLabel}: ${message(edge.explanation)}`}
+            onMouseEnter={() => setHovered({ kind: "edge", id: edge.id })}
+            onMouseLeave={() => setHovered(null)}
+            onClick={() => onSelect({ kind: "edge", id: edge.id })}
+            onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect({ kind: "edge", id: edge.id }); } }}
+          >
+            <path className="edge-hit" d={curve.d}/>
+            <path className="edge-line" d={curve.d} markerEnd="url(#arrow)"/>
+            <rect className="edge-pill" x={curve.mid.x - pillWidth / 2} y={curve.mid.y - 10} width={pillWidth} height="20" rx="2"/>
+            <text x={curve.mid.x} y={curve.mid.y + 3} textAnchor="middle">{textLabel}</text>
+          </g>;
         })}
         {nodes.map((node) => {
           const box = boxes.get(node.id); if (!box) return null;
+          const left = box.x - box.width / 2;
+          const top = box.y - box.height / 2;
           const active = selected?.kind === "node" && selected.id === node.id;
-          const labelTop = box.y - box.height / 2 + 24;
-          return <g key={node.id} className={`graph-node node-${node.type.toLowerCase()} ${active ? "is-selected" : ""}`} role="button" tabIndex={0} aria-label={`${label(node.type)}: ${node.label}`} onClick={() => onSelect({ kind: "node", id: node.id })} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect({ kind: "node", id: node.id }); } }} filter="url(#node-shadow)"><rect x={box.x - box.width / 2} y={box.y - box.height / 2} width={box.width} height={box.height} rx="12"/><text x={box.x - box.width / 2 + 18} y={labelTop} className="node-type">{label(node.type)}</text><text x={box.x - box.width / 2 + 18} y={labelTop + 26} className="node-label">{box.lines.map((line, index) => <tspan key={`${node.id}:${index}`} x={box.x - box.width / 2 + 18} dy={index === 0 ? 0 : lineHeight}>{line}</tspan>)}</text></g>;
+          const inTrail = !trail || trail.activeNodes.has(node.id);
+          const footerY = top + box.height - 11;
+          return <g
+            key={node.id}
+            className={`graph-node node-${node.type.toLowerCase()} ${active ? "is-selected" : ""} ${trail && inTrail ? "is-trail" : ""} ${!inTrail ? "is-dimmed" : ""}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${label(node.type)}: ${node.label}`}
+            onMouseEnter={() => setHovered({ kind: "node", id: node.id })}
+            onMouseLeave={() => setHovered(null)}
+            onClick={() => onSelect({ kind: "node", id: node.id })}
+            onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect({ kind: "node", id: node.id }); } }}
+            filter="url(#node-shadow)"
+          >
+            <rect className="node-card" x={left} y={top} width={box.width} height={box.height} rx="4"/>
+            <rect className="node-accent" x={left} y={top} width="4" height={box.height} rx="1"/>
+            <text x={left + 16} y={top + 20} className="node-type">{label(node.type)}</text>
+            {box.badge && <text x={left + box.width - 14} y={top + 20} textAnchor="end" className="node-badge">{box.badge}</text>}
+            <text x={left + 16} y={top + 42} className="node-label">{box.lines.map((line, index) => <tspan key={`${node.id}:${index}`} x={left + 16} dy={index === 0 ? 0 : lineHeight}>{line}</tspan>)}</text>
+            {box.footer && <>
+              <line className="node-divider" x1={left + 16} y1={footerY - 14} x2={left + box.width - 14} y2={footerY - 14}/>
+              <text x={left + 16} y={footerY} className="node-footer">{box.footer.length > 38 ? `${box.footer.slice(0, 37)}…` : box.footer}</text>
+            </>}
+          </g>;
         })}
       </svg>
     </div>
-    <p className="sr-only">{t("graphHelp")}</p><div className="graph-legend"><RelationBadge relation="QUOTES"/><RelationBadge relation="SUPPORTS"/><RelationBadge relation="REFUTES"/><RelationBadge relation="ADDS_CONTEXT"/><RelationBadge relation="DERIVED_FROM"/><RelationBadge relation="INSUFFICIENT"/></div>
+    <p className="sr-only">{t("graphHelp")}</p>
+    <div className="graph-legend">
+      {(["QUOTES", "SUPPORTS", "REFUTES", "ADDS_CONTEXT", "DERIVED_FROM", "INSUFFICIENT"] as const).map((rel) => {
+        const count = edgeCounts.get(rel) ?? 0;
+        return <span key={rel} className={`legend-item ${count === 0 ? "is-zero" : ""}`}><RelationBadge relation={rel}/>{count > 0 && <b>{count}</b>}</span>;
+      })}
+    </div>
   </section>;
 }

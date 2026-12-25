@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { GroqResponsesProvider, TavilySearchProvider } from "./providers";
+import { extractSearchKeywords, GroqResponsesProvider, relevantDocumentSlice, TavilySearchProvider } from "./providers";
 
 const originalFetch = globalThis.fetch;
 const originalModelInputCharacters = process.env.MODEL_INPUT_CHARACTERS;
@@ -27,6 +27,29 @@ describe("TavilySearchProvider", () => {
     await expect(new TavilySearchProvider("test-key").search("A sufficiently long factual claim for testing."))
       .resolves.toEqual([{ url: "https://example.org/article", title: "Public article", rank: 1, snippet: "Snippet" }]);
     expect(request?.signal).toBeDefined();
+  });
+
+  test("falls back to legacy body api_key when Bearer auth returns 403", async () => {
+    let calls = 0;
+    globalThis.fetch = async (_input, init) => {
+      calls += 1;
+      const headers = new Headers(init?.headers);
+      if (headers.get("authorization")) return new Response("Forbidden", { status: 403 });
+      return Response.json({ results: [{ url: "https://example.org/ok", title: "OK", content: "Text" }] });
+    };
+    await expect(new TavilySearchProvider("tvly-test").search("A sufficiently long factual claim for testing."))
+      .resolves.toEqual([{ url: "https://example.org/ok", title: "OK", rank: 1, snippet: "Text" }]);
+    expect(calls).toBe(2);
+  });
+
+  test("selects highest-density relevant slice in long multi-topic documents", () => {
+    process.env.MODEL_INPUT_CHARACTERS = "1500";
+    const intro = "Dietary supplements are widely used during athletic training and sports events. ".repeat(60);
+    const target = "Overall, creatine enhances performance during repeated short bursts of intense intermittent activity such as sprinting and weightlifting.";
+    const outro = "General hydration and nutrition guidance for athletes. ".repeat(40);
+    const slice = relevantDocumentSlice("Creatine supplements can improve performance during repeated short bursts of intense activity.", `${intro}${target}${outro}`);
+    expect(slice).toContain("creatine enhances performance");
+    expect(extractSearchKeywords("Креатин повышает результативность в коротких подходах")).toContain("креатин");
   });
 });
 

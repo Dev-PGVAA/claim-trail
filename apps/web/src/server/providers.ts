@@ -40,16 +40,65 @@ const boundedNumber = (value: string | undefined, fallback: number, minimum: num
   return Number.isFinite(parsed) ? Math.min(maximum, Math.max(minimum, parsed)) : fallback;
 };
 
-function relevantDocumentSlice(claim: string, text: string) {
+const sliceStopwords = new Set([
+  "about", "after", "again", "against", "almost", "also", "although", "always", "among", "another", "around",
+  "because", "before", "being", "between", "both", "could", "does", "during", "each", "either", "every",
+  "from", "have", "having", "into", "just", "many", "more", "most", "much", "neither", "only", "other",
+  "over", "same", "should", "since", "some", "such", "than", "that", "their", "them", "then", "there",
+  "these", "they", "this", "those", "through", "under", "very", "were", "what", "when", "where", "which",
+  "while", "with", "within", "without", "would",
+  "более", "будет", "будут", "была", "были", "было", "быть", "всего", "всех", "даже", "если", "есть",
+  "затем", "здесь", "или", "именно", "когда", "которая", "которого", "которой", "котором", "которую",
+  "которые", "который", "которых", "кроме", "либо", "между", "менее", "можно", "может", "могут", "надо",
+  "него", "неё", "никогда", "нужно", "однако", "около", "очень", "перед", "пока", "после", "почти",
+  "просто", "свои", "своих", "себя", "сейчас", "сильно", "среди", "также", "такой", "такие", "только",
+  "того", "тогда", "тоже", "тому", "хотя", "через", "чтобы", "этим", "этих", "этого", "этой", "этом", "этот",
+]);
+
+export function extractSearchKeywords(claim: string, maxTerms = 5): string[] {
+  const raw = claim.toLocaleLowerCase().match(/[\p{L}\p{N}-]{3,}/gu) ?? [];
+  const filtered = raw.filter((token) => token.length >= 4 && !sliceStopwords.has(token));
+  const pool = filtered.length ? filtered : raw;
+  const unique = [...new Set(pool)];
+  return unique.slice(0, maxTerms);
+}
+
+export function relevantDocumentSlice(claim: string, text: string) {
   const compact = text.replace(/\s+/g, " ").trim();
   const limit = boundedNumber(process.env.MODEL_INPUT_CHARACTERS, 4_800, 1_500, 8_000);
   if (compact.length <= limit) return compact;
-  const terms = claim.toLocaleLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [];
+  const allTerms = [...new Set(claim.toLocaleLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])];
+  const meaningful = allTerms.filter((term) => !sliceStopwords.has(term));
+  const terms = meaningful.length ? meaningful : allTerms;
+  if (!terms.length) return compact.slice(0, limit);
   const lower = compact.toLocaleLowerCase();
-  const match = terms.map((term) => lower.indexOf(term)).filter((index) => index >= 0).sort((a, b) => a - b)[0] ?? 0;
-  let start = Math.max(0, match - Math.floor(limit * .28));
-  if (start + limit > compact.length) start = compact.length - limit;
-  return compact.slice(start, start + limit);
+  const step = Math.max(250, Math.floor(limit / 6));
+  let bestStart = 0;
+  let bestScore = -1;
+  for (let start = 0; start < compact.length; start += step) {
+    const windowEnd = Math.min(compact.length, start + limit);
+    const segment = lower.slice(start, windowEnd);
+    let score = 0;
+    let distinctHits = 0;
+    for (const term of terms) {
+      if (segment.includes(term)) {
+        distinctHits += 1;
+        score += Math.min(12, term.length);
+      }
+    }
+    score += distinctHits * 6;
+    if (score > bestScore) {
+      bestScore = score;
+      bestStart = start;
+    }
+    if (windowEnd >= compact.length) break;
+  }
+  if (bestStart + limit > compact.length) bestStart = Math.max(0, compact.length - limit);
+  if (bestStart > 0) {
+    const spaceIndex = compact.indexOf(" ", bestStart);
+    if (spaceIndex > bestStart && spaceIndex - bestStart < 80) bestStart = spaceIndex + 1;
+  }
+  return compact.slice(bestStart, bestStart + limit);
 }
 
 function retryAfterMilliseconds(response: Response) {
@@ -73,12 +122,27 @@ export class TavilySearchProvider implements SearchProvider {
   readonly identifier = "tavily";
   constructor(private readonly apiKey: string) {}
   async search(claim: string) {
-    let response: Response;
-    try {
-      response = await fetch("https://api.tavily.com/search", { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(boundedNumber(process.env.SEARCH_TIMEOUT_MS, 15_000, 1_000, 60_000)), body: JSON.stringify({ api_key: this.apiKey, query: claim, search_depth: "basic", max_results: 12, include_answer: false }) });
-    } catch (error) {
-      if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new Error("Search provider timed out.");
-      throw error;
+    const timeoutMs = boundedNumber(process.env.SEARCH_TIMEOUT_MS, 15_000, 1_000, 60_000);
+    const payloadBase = { query: claim, search_depth: "basic", max_results: 12, include_answer: false };
+    const call = async (useBearer: boolean) => {
+      try {
+        return await fetch("https://api.tavily.com/search", {
+          method: "POST",
+          headers: useBearer
+            ? { "content-type": "application/json", authorization: `Bearer ${this.apiKey}` }
+            : { "content-type": "application/json" },
+          signal: AbortSignal.timeout(timeoutMs),
+          body: JSON.stringify(useBearer ? payloadBase : { api_key: this.apiKey, ...payloadBase }),
+        });
+      } catch (error) {
+        if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new Error("Search provider timed out.");
+        throw error;
+      }
+    };
+    let response = await call(true);
+    if (response.status === 401 || response.status === 403) {
+      await response.body?.cancel();
+      response = await call(false);
     }
     if (!response.ok) throw new Error(`Search provider returned ${response.status}.`);
     const payload = await response.json() as { results?: Array<{ url?: string; title?: string; content?: string }> };
@@ -87,6 +151,79 @@ export class TavilySearchProvider implements SearchProvider {
       const checked = safePublicUrl(result.url);
       return checked.ok ? [{ url: checked.url.toString(), title: result.title ?? "Unknown", rank: index + 1, snippet: result.content ?? "" }] : [];
     });
+  }
+}
+
+export class OpenKnowledgeSearchProvider implements SearchProvider {
+  readonly identifier = "open-knowledge:wikipedia+europepmc";
+  async search(claim: string): Promise<SearchResult[]> {
+    const timeoutMs = boundedNumber(process.env.SEARCH_TIMEOUT_MS, 12_000, 1_000, 30_000);
+    const headers = { accept: "application/json", "user-agent": "ClaimTrail/1.0 (https://github.com/Dev-PGVAA/claim-trail)" };
+    const hasCyrillic = /\p{Script=Cyrillic}/u.test(claim);
+    const wikiLang = hasCyrillic ? "ru" : "en";
+    const keywords = extractSearchKeywords(claim, 5);
+    const shortQuery = keywords.join(" ") || claim.slice(0, 120);
+    const properNouns = [...new Set(claim.slice(1).match(/\b[\p{Lu}][\p{L}\p{N}-]{2,}\b/gu) ?? [])].slice(0, 3).join(" ");
+    const leadTwo = keywords.slice(0, 2).join(" ");
+    const leadOne = keywords[0] ?? "";
+
+    const searchWikipedia = async (lang: "en" | "ru", query: string): Promise<SearchResult[]> => {
+      if (!query.trim()) return [];
+      const url = `https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&srlimit=4&format=json`;
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+      if (!response.ok) return [];
+      const data = await response.json() as { query?: { search?: Array<{ title?: string; snippet?: string }> } };
+      return (data.query?.search ?? []).flatMap((item, index) => {
+        if (!item.title) return [];
+        const pageUrl = `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(item.title.replaceAll(" ", "_"))}`;
+        const checked = safePublicUrl(pageUrl);
+        return checked.ok ? [{ url: checked.url.toString(), title: `${item.title} — Wikipedia`, rank: index + 1, snippet: (item.snippet ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() }] : [];
+      });
+    };
+
+    const searchEuropePmc = async (query: string): Promise<SearchResult[]> => {
+      const latinTerms = query.match(/[A-Za-z0-9-]{4,}/g) ?? [];
+      const epmcQuery = latinTerms.length >= 2 ? latinTerms.slice(0, 5).join(" ") : (!hasCyrillic ? query : "");
+      if (!epmcQuery.trim()) return [];
+      const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`${epmcQuery} OPEN_ACCESS:Y`)}&format=json&pageSize=4`;
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+      if (!response.ok) return [];
+      const data = await response.json() as { resultList?: { result?: Array<{ pmcid?: string; title?: string; journalTitle?: string }> } };
+      return (data.resultList?.result ?? []).flatMap((item, index) => {
+        if (!item.pmcid || !/^PMC\d+$/i.test(item.pmcid)) return [];
+        const articleUrl = `https://pmc.ncbi.nlm.nih.gov/articles/${item.pmcid.toLocaleUpperCase()}/`;
+        const checked = safePublicUrl(articleUrl);
+        return checked.ok ? [{ url: checked.url.toString(), title: item.title ?? item.pmcid, rank: index + 1, snippet: item.journalTitle ?? "Europe PMC Open Access" }] : [];
+      });
+    };
+
+    const [wikiPrimary, epmcPrimary] = await Promise.allSettled([
+      searchWikipedia(wikiLang, shortQuery),
+      searchEuropePmc(shortQuery),
+    ]);
+    const wikiSeen = new Set<string>();
+    const wikiResults: SearchResult[] = [];
+    const addWiki = (items: SearchResult[]) => {
+      for (const item of items) {
+        if (!wikiSeen.has(item.url)) {
+          wikiSeen.add(item.url);
+          wikiResults.push(item);
+        }
+      }
+    };
+    if (wikiPrimary.status === "fulfilled") addWiki(wikiPrimary.value);
+    for (const altQuery of [properNouns, leadTwo, leadOne]) {
+      if (wikiResults.length >= 3) break;
+      if (altQuery && altQuery !== shortQuery) addWiki(await searchWikipedia(wikiLang, altQuery).catch(() => []));
+    }
+    const epmcResults = epmcPrimary.status === "fulfilled" ? epmcPrimary.value : [];
+    const interleaved: SearchResult[] = [];
+    const maxLen = Math.max(wikiResults.length, epmcResults.length);
+    for (let i = 0; i < maxLen; i += 1) {
+      if (epmcResults[i]) interleaved.push(epmcResults[i]!);
+      if (wikiResults[i]) interleaved.push(wikiResults[i]!);
+    }
+    return interleaved.map((item, index) => ({ ...item, rank: index + 1 }));
   }
 }
 
