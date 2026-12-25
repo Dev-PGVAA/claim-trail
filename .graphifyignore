@@ -1,0 +1,15 @@
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+.next/
+**/.next/
+.venv/
+venv/
+target/
+vendor/
+coverage/
+*.min.js
+*.bundle.js

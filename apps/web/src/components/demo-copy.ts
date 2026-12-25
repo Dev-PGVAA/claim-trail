@@ -1,0 +1,17 @@
+export const demoRu: Record<string, { title: string; category: string }> = {
+  "mariner-4": { title: "Первые снимки Марса крупным планом", category: "История космоса" },
+  "sun-planet": { title: "Солнце — это планета", category: "Астрономия" },
+  "pluto-planets": { title: "Классификация Плутона", category: "История науки" },
+  "unknown-radio": { title: "Непроверяемое утверждение из местной истории", category: "Недостаточно данных" },
+  "hubble-duplicate": { title: "Цепочка дублирующих публикаций", category: "Происхождение данных" },
+  "unavailable-primary": { title: "Недоступный первоисточник", category: "Доступность источника" },
+  "water-formula": { title: "Состав молекулы воды", category: "Химия" },
+  "everest-height": { title: "Контекст высоты Эвереста", category: "География" },
+  "mercury-year": { title: "Период обращения Меркурия", category: "Астрономия" },
+  "voyager-interstellar": { title: "Статус Voyager 1", category: "Исследование космоса" },
+  "amazon-length": { title: "Неопределённость длины Амазонки", category: "География" },
+  "gps-derived": { title: "Производная публикация", category: "Происхождение данных" },
+  "supplement-creatine": { title: "Креатин и повторные интенсивные усилия", category: "Спортивные добавки" },
+  "supplement-arginine": { title: "Аргинин и силовая производительность", category: "Спортивные добавки" },
+  "supplement-citrulline": { title: "Определённость данных о цитруллине", category: "Спортивные добавки" },
+};

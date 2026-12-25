@@ -1,0 +1,10 @@
+"use client";
+import type { Analysis } from "@claim/core";
+import { RelationBadge } from "./status";
+import { useLanguage } from "./i18n";
+
+export function EvidenceTable({ analysis, onSelect }: { analysis: Analysis; onSelect: (edgeId: string) => void }) {
+  const { t, label } = useLanguage();
+  const fragment = new Map(analysis.fragments.map((item) => [item.id, item])); const sources = new Map(analysis.sources.map((item) => [item.id, item]));
+  return <section className="table-panel" aria-label={t("tableTitle")}><div className="table-heading"><strong>{t("tableTitle")}</strong><span>{t("tableHelp")}</span></div><div className="table-scroll"><table><thead><tr><th>{t("source")}</th><th>{t("role")}</th><th>{t("relation")}</th><th>{t("independent")}</th><th>{t("fragment")}</th><th>{t("confidence")}</th><th>{t("state")}</th></tr></thead><tbody>{analysis.edges.length === 0 ? <tr><td className="table-empty" colSpan={7}>{t("graphNoEvidenceText")}</td></tr> : analysis.edges.map((edge) => { const current = fragment.get(edge.evidenceFragmentId ?? ""); const source = sources.get(current?.sourceId ?? "") ?? sources.get(edge.fromNodeId) ?? sources.get(edge.toNodeId); return <tr key={edge.id} tabIndex={0} onClick={() => onSelect(edge.id)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(edge.id); } }}><td>{source?.canonicalUrl ? <a href={source.canonicalUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>{source.title ?? t("unknownSource")}<span className="external" aria-label={t("opensNewTab")}>↗</span></a> : <span>{source?.title ?? t("unknownSource")}</span>}</td><td>{label(source?.sourceKind)}</td><td><RelationBadge relation={edge.relationType} manual={edge.createdBy === "manual"}/></td><td>{edge.relationType === "DERIVED_FROM" || edge.relationType === "DUPLICATES" ? t("derived") : t("potentiallyIndependent")}</td><td>{current?.exactText ?? t("noValidFragment")}</td><td>{Math.round(edge.confidence * 100)}%</td><td>{label(edge.validationState)}</td></tr>; })}</tbody></table></div></section>;
+}

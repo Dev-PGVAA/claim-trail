@@ -1,0 +1,116 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { GroqResponsesProvider, TavilySearchProvider } from "./providers";
+
+const originalFetch = globalThis.fetch;
+const originalModelInputCharacters = process.env.MODEL_INPUT_CHARACTERS;
+const originalSearchTimeout = process.env.SEARCH_TIMEOUT_MS;
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  if (originalModelInputCharacters === undefined) delete process.env.MODEL_INPUT_CHARACTERS;
+  else process.env.MODEL_INPUT_CHARACTERS = originalModelInputCharacters;
+  if (originalSearchTimeout === undefined) delete process.env.SEARCH_TIMEOUT_MS;
+  else process.env.SEARCH_TIMEOUT_MS = originalSearchTimeout;
+});
+
+describe("TavilySearchProvider", () => {
+  test("applies a timeout signal and discards unsafe or malformed result URLs", async () => {
+    process.env.SEARCH_TIMEOUT_MS = "1000";
+    let request: Request | undefined;
+    globalThis.fetch = async (input, init) => {
+      request = new Request(input, init);
+      return Response.json({ results: [
+        { url: "https://example.org/article", title: "Public article", content: "Snippet" },
+        { url: "javascript:alert(1)", title: "Unsafe" },
+        { url: "not a URL", title: "Malformed" },
+      ] });
+    };
+    await expect(new TavilySearchProvider("test-key").search("A sufficiently long factual claim for testing."))
+      .resolves.toEqual([{ url: "https://example.org/article", title: "Public article", rank: 1, snippet: "Snippet" }]);
+    expect(request?.signal).toBeDefined();
+  });
+});
+
+describe("GroqResponsesProvider", () => {
+  test("uses Groq Chat Completions with strict Structured Outputs and validates the returned object", async () => {
+    let request: Request | undefined;
+    globalThis.fetch = async (input, init) => { request = new Request(input, init); return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", exactText: "Voyager 1 entered interstellar space in 2012.", explanation: "Документ прямо подтверждает утверждение.", summary: "Статья сообщает о выходе Voyager 1 в межзвёздное пространство в 2012 году.", sourceRole: "primary", sourceRoleExplanation: "Это прямой отчёт владельца миссии." }) } }] }); };
+    const provider = new GroqResponsesProvider("test-key", "openai/gpt-oss-20b");
+    await expect(provider.classify("Voyager 1 entered interstellar space in 2012.", "Voyager 1 entered interstellar space in 2012.", "ru")).resolves.toEqual({ relation: "SUPPORTS", exactText: "Voyager 1 entered interstellar space in 2012.", explanation: "Документ прямо подтверждает утверждение.", summary: "Статья сообщает о выходе Voyager 1 в межзвёздное пространство в 2012 году.", sourceRole: "primary", sourceRoleExplanation: "Это прямой отчёт владельца миссии." });
+    expect(request?.url).toBe("https://api.groq.com/openai/v1/chat/completions");
+    const payload = await request?.json();
+    expect(payload?.response_format.json_schema.strict).toBe(true);
+    expect(payload?.messages[0].content).toContain("only in Russian");
+    expect(payload?.messages[1].content).toContain("Voyager 1 entered interstellar space in 2012.");
+  });
+
+  test("retries once when model-authored fields ignore the selected language", async () => {
+    let requests = 0;
+    globalThis.fetch = async () => {
+      requests += 1;
+      const localized = requests === 1
+        ? { explanation: "The document supports the claim.", summary: "A short English summary.", sourceRoleExplanation: "This is a primary report." }
+        : { explanation: "Документ подтверждает утверждение.", summary: "Краткое русское резюме.", sourceRoleExplanation: "Это первичный отчёт." };
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", exactText: "The stored source sentence.", sourceRole: "primary", ...localized }) } }] });
+    };
+    await expect(new GroqResponsesProvider("test-key").classify("A sufficiently long factual claim for testing.", "The stored source sentence.", "ru")).resolves.toMatchObject({ summary: "Краткое русское резюме." });
+    expect(requests).toBe(2);
+  });
+
+  test("does not pass malformed structured output into the pipeline", async () => {
+    globalThis.fetch = async () => Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "TRUE", exactText: "invented", explanation: "invalid relation" }) } }] });
+    await expect(new GroqResponsesProvider("test-key").classify("A sufficiently long English claim for testing.", "A document sentence.")).resolves.toBeNull();
+  });
+
+  test("retries one rate-limited request using retry-after", async () => {
+    let requests = 0;
+    globalThis.fetch = async () => {
+      requests += 1;
+      if (requests === 1) return Response.json({ error: { message: "rate limited" } }, { status: 429, headers: { "retry-after": "0" } });
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "REFUTES", exactText: "The Sun is a star, not a planet.", explanation: "The document directly contradicts the claim.", summary: "The document classifies the Sun as a star.", sourceRole: "primary", sourceRoleExplanation: "The source is a direct institutional record." }) } }] });
+    };
+    await expect(new GroqResponsesProvider("test-key").classify("The Sun is a planet in the Solar System.", "The Sun is a star, not a planet.")).resolves.toMatchObject({ relation: "REFUTES" });
+    expect(requests).toBe(2);
+  });
+
+  test("retries one Groq structured-output parse failure with a JSON-only instruction", async () => {
+    let requests = 0;
+    let retryRequest: Request | undefined;
+    globalThis.fetch = async (input, init) => {
+      requests += 1;
+      if (requests === 1) return Response.json({ error: { code: "output_parse_failed", message: "Parsing failed" } }, { status: 400 });
+      retryRequest = new Request(input, init);
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", exactText: "The stored source sentence.", explanation: "The document directly supports the claim.", summary: "The document contains the relevant result.", sourceRole: "primary", sourceRoleExplanation: "This is the original report." }) } }] });
+    };
+    await expect(new GroqResponsesProvider("test-key").classify("A sufficiently long factual claim for testing.", "The stored source sentence.", "en")).resolves.toMatchObject({ relation: "SUPPORTS" });
+    expect(requests).toBe(2);
+    expect((await retryRequest?.json())?.messages[0].content).toContain("Do not include reasoning");
+  });
+
+  test("locates Cyrillic claim terms inside a long Russian article", async () => {
+    process.env.MODEL_INPUT_CHARACTERS = "1500";
+    let request: Request | undefined;
+    globalThis.fetch = async (input, init) => {
+      request = new Request(input, init);
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", exactText: "Земля совершает один оборот вокруг Солнца примерно за 365 дней.", explanation: "Статья прямо подтверждает утверждение.", summary: "Материал описывает движение Земли вокруг Солнца.", sourceRole: "secondary", sourceRoleExplanation: "Это научно-популярное изложение." }) } }] });
+    };
+    const prefix = "Вводный текст без ключевых терминов. ".repeat(90);
+    const sentence = "Земля совершает один оборот вокруг Солнца примерно за 365 дней.";
+    await new GroqResponsesProvider("test-key").classify(sentence, `${prefix}${sentence}`, "ru");
+    const payload = await request?.json();
+    expect(payload?.messages[1].content).toContain(sentence);
+  });
+
+  test("falls back to default model when GROQ_MODEL is blank and normalizes timeout errors", async () => {
+    const previousModel = process.env.GROQ_MODEL;
+    process.env.GROQ_MODEL = "   ";
+    try {
+      const provider = new GroqResponsesProvider("test-key");
+      expect(provider.identifier).toBe("groq:openai/gpt-oss-20b");
+      globalThis.fetch = async () => { throw new DOMException("The operation timed out.", "TimeoutError"); };
+      await expect(provider.classify("A sufficiently long factual claim for testing.", "The stored source sentence.")).rejects.toThrow("Structured model provider timed out.");
+    } finally {
+      if (previousModel === undefined) delete process.env.GROQ_MODEL;
+      else process.env.GROQ_MODEL = previousModel;
+    }
+  });
+});

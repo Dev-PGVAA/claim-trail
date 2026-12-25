@@ -1,0 +1,21 @@
+{
+  "name": "claim-provenance-explorer",
+  "private": true,
+  "packageManager": "bun@1.2.8",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "bun scripts/with-postgres.mjs",
+    "build": "bun --cwd apps/web build",
+    "start": "bun --cwd apps/web start",
+    "typecheck": "bun --cwd apps/web typecheck",
+    "test": "bun --cwd packages/core test && bun --cwd apps/web test",
+    "evaluate": "bun --cwd packages/evaluation report",
+    "test:evaluation": "bun --cwd packages/evaluation test",
+    "test:fixtures": "bun --cwd packages/fixtures validate",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d postgres",
+    "db:down": "docker compose -f infra/docker-compose.yml down",
+    "db:migrate": "bun --cwd apps/web --env-file ../../.env.local db:migrate",
+    "db:seed": "bun --cwd apps/web --env-file ../../.env.local db:seed",
+    "check": "bun run typecheck && bun run test && bun run test:evaluation && bun run test:fixtures && bun run build"
+  }
+}
