@@ -1,5 +1,6 @@
 import { lookup } from "node:dns/promises";
 import { canonicalizeUrl, isBlockedNetworkAddress, safePublicUrl } from "@claim/core";
+import { shouldAllowFakeIpDns } from "./runtime-mode";
 
 const boundedNumber = (value: string | undefined, fallback: number, minimum: number, maximum: number) => {
   const parsed = value && value.trim() ? Number(value) : Number.NaN;
@@ -79,7 +80,7 @@ async function assertPublicTarget(value: string) {
   const checked = safePublicUrl(value);
   if (!checked.ok) throw new Error(checked.reason);
   const addresses = await lookup(checked.url.hostname, { all: true });
-  const allowFakeIp = process.env.BLOCK_FAKE_IP_DNS !== "true";
+  const allowFakeIp = shouldAllowFakeIpDns();
   if (!addresses.length || addresses.some((result) => isBlockedNetworkAddress(result.address) && !(allowFakeIp && isFakeIpTunnelAddress(result.address)))) {
     throw new Error("The source host resolves to a blocked network address.");
   }

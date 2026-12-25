@@ -1,38 +1,113 @@
-import { safePublicUrl } from "@claim/core";
+import { canonicalizeUrl, safePublicUrl } from "@claim/core";
 import { z } from "zod";
+import { isPublicDemoMode } from "./runtime-mode";
 
 export type SearchResult = { url: string; title: string; rank: number; snippet: string };
-export interface SearchProvider { search(claim: string): Promise<SearchResult[]>; readonly identifier: string; }
-export interface StructuredModelProvider { readonly identifier: string; classify(claim: string, text: string, locale?: "en" | "ru"): Promise<{ relation: "SUPPORTS" | "REFUTES" | "ADDS_CONTEXT" | "INSUFFICIENT"; exactText: string; explanation: string; summary: string; sourceRole: "primary" | "secondary" | "unknown"; sourceRoleExplanation: string } | null>; }
+export type SearchOptions = { extraQuery?: string | null };
+export interface SearchProvider {
+  search(claim: string, options?: SearchOptions): Promise<SearchResult[]>;
+  readonly identifier: string;
+}
 
-const classificationSchema = z.object({
+export type IndexedPassage = {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+};
+
+export type ModelClassificationResult =
+  | {
+      outcome: "classified";
+      relation: "SUPPORTS" | "REFUTES" | "ADDS_CONTEXT" | "INSUFFICIENT";
+      exactText: string;
+      passageId?: string;
+      passageRange?: { start: number; end: number };
+      matchMethod: "indexed_passage" | "exact";
+      explanation: string;
+      summary: string;
+      sourceRole: "primary" | "secondary" | "unknown";
+      sourceRoleExplanation: string;
+    }
+  | {
+      outcome: "no_relevant_quote";
+      relation: "INSUFFICIENT";
+      explanation: string;
+      summary: string;
+      sourceRole: "primary" | "secondary" | "unknown";
+      sourceRoleExplanation: string;
+    }
+  | {
+      outcome: "invalid_passage_id";
+      requestedPassageId: string;
+      relation: "SUPPORTS" | "REFUTES" | "ADDS_CONTEXT" | "INSUFFICIENT";
+      explanation: string;
+      summary: string;
+      sourceRole: "primary" | "secondary" | "unknown";
+      sourceRoleExplanation: string;
+    };
+
+export interface StructuredModelProvider {
+  readonly identifier: string;
+  readonly quoteMode?: "indexed_passage" | "verbatim";
+  classify(claim: string, text: string, locale?: "en" | "ru"): Promise<ModelClassificationResult | null>;
+}
+
+const indexedClassificationSchema = z.object({
   relation: z.enum(["SUPPORTS", "REFUTES", "ADDS_CONTEXT", "INSUFFICIENT"]),
-  exactText: z.string().min(1).max(1000),
+  noRelevantPassage: z.boolean(),
+  passageId: z.string().min(1).max(32).nullable(),
   explanation: z.string().min(1).max(600),
   summary: z.string().min(1).max(1200),
   sourceRole: z.enum(["primary", "secondary", "unknown"]),
   sourceRoleExplanation: z.string().min(1).max(600),
 }).strict();
 
-const evidenceJsonSchema = {
+const verbatimClassificationSchema = z.object({
+  relation: z.enum(["SUPPORTS", "REFUTES", "ADDS_CONTEXT", "INSUFFICIENT"]),
+  noRelevantPassage: z.boolean().optional(),
+  exactText: z.string().max(1000).nullable(),
+  explanation: z.string().min(1).max(600),
+  summary: z.string().min(1).max(1200),
+  sourceRole: z.enum(["primary", "secondary", "unknown"]),
+  sourceRoleExplanation: z.string().min(1).max(600),
+}).strict();
+
+const indexedJsonSchema = {
   type: "object",
   properties: {
     relation: { type: "string", enum: ["SUPPORTS", "REFUTES", "ADDS_CONTEXT", "INSUFFICIENT"] },
-    exactText: { type: "string" },
+    noRelevantPassage: { type: "boolean" },
+    passageId: { type: ["string", "null"] },
     explanation: { type: "string" },
     summary: { type: "string" },
     sourceRole: { type: "string", enum: ["primary", "secondary", "unknown"] },
     sourceRoleExplanation: { type: "string" },
   },
-  required: ["relation", "exactText", "explanation", "summary", "sourceRole", "sourceRoleExplanation"],
+  required: ["relation", "noRelevantPassage", "passageId", "explanation", "summary", "sourceRole", "sourceRoleExplanation"],
   additionalProperties: false,
 } as const;
 
-type Classification = z.infer<typeof classificationSchema>;
+const verbatimJsonSchema = {
+  type: "object",
+  properties: {
+    relation: { type: "string", enum: ["SUPPORTS", "REFUTES", "ADDS_CONTEXT", "INSUFFICIENT"] },
+    noRelevantPassage: { type: "boolean" },
+    exactText: { type: ["string", "null"] },
+    explanation: { type: "string" },
+    summary: { type: "string" },
+    sourceRole: { type: "string", enum: ["primary", "secondary", "unknown"] },
+    sourceRoleExplanation: { type: "string" },
+  },
+  required: ["relation", "noRelevantPassage", "exactText", "explanation", "summary", "sourceRole", "sourceRoleExplanation"],
+  additionalProperties: false,
+} as const;
 
-function usesRequestedLanguage(value: Classification, locale: "en" | "ru") {
+function usesRequestedLanguage(value: { explanation: string; summary: string; sourceRoleExplanation: string }, locale: "en" | "ru") {
   const authored = [value.explanation, value.summary, value.sourceRoleExplanation];
-  return locale === "ru" ? authored.every((text) => /\p{Script=Cyrillic}/u.test(text)) : authored.every((text) => !/\p{Script=Cyrillic}/u.test(text));
+  return locale === "ru"
+    ? authored.every((text) => /\p{Script=Cyrillic}/u.test(text))
+    : authored.every((text) => !/\p{Script=Cyrillic}/u.test(text));
 }
 
 const boundedNumber = (value: string | undefined, fallback: number, minimum: number, maximum: number) => {
@@ -63,20 +138,18 @@ export function extractSearchKeywords(claim: string, maxTerms = 5): string[] {
   return unique.slice(0, maxTerms);
 }
 
-export function relevantDocumentSlice(claim: string, text: string) {
-  const compact = text.replace(/\s+/g, " ").trim();
-  const limit = boundedNumber(process.env.MODEL_INPUT_CHARACTERS, 4_800, 1_500, 8_000);
-  if (compact.length <= limit) return compact;
+function bestWindowRange(claim: string, text: string, limit: number): { start: number; end: number } {
+  if (text.length <= limit) return { start: 0, end: text.length };
   const allTerms = [...new Set(claim.toLocaleLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])];
   const meaningful = allTerms.filter((term) => !sliceStopwords.has(term));
   const terms = meaningful.length ? meaningful : allTerms;
-  if (!terms.length) return compact.slice(0, limit);
-  const lower = compact.toLocaleLowerCase();
+  if (!terms.length) return { start: 0, end: Math.min(text.length, limit) };
+  const lower = text.toLocaleLowerCase();
   const step = Math.max(250, Math.floor(limit / 6));
   let bestStart = 0;
   let bestScore = -1;
-  for (let start = 0; start < compact.length; start += step) {
-    const windowEnd = Math.min(compact.length, start + limit);
+  for (let start = 0; start < text.length; start += step) {
+    const windowEnd = Math.min(text.length, start + limit);
     const segment = lower.slice(start, windowEnd);
     let score = 0;
     let distinctHits = 0;
@@ -91,14 +164,167 @@ export function relevantDocumentSlice(claim: string, text: string) {
       bestScore = score;
       bestStart = start;
     }
-    if (windowEnd >= compact.length) break;
+    if (windowEnd >= text.length) break;
   }
-  if (bestStart + limit > compact.length) bestStart = Math.max(0, compact.length - limit);
+  if (bestStart + limit > text.length) bestStart = Math.max(0, text.length - limit);
   if (bestStart > 0) {
-    const spaceIndex = compact.indexOf(" ", bestStart);
-    if (spaceIndex > bestStart && spaceIndex - bestStart < 80) bestStart = spaceIndex + 1;
+    const spaceMatch = text.slice(bestStart, Math.min(text.length, bestStart + 80)).search(/\s/);
+    if (spaceMatch > 0) bestStart += spaceMatch + 1;
   }
-  return compact.slice(bestStart, bestStart + limit);
+  return { start: bestStart, end: Math.min(text.length, bestStart + limit) };
+}
+
+export function relevantDocumentSlice(claim: string, text: string) {
+  const compact = text.replace(/\s+/g, " ").trim();
+  const limit = boundedNumber(process.env.MODEL_INPUT_CHARACTERS, 4_800, 1_500, 8_000);
+  const { start, end } = bestWindowRange(claim, compact, limit);
+  return compact.slice(start, end);
+}
+
+function splitChunkRanges(text: string, start: number, end: number, maxPassageLen = 420): Array<{ start: number; end: number }> {
+  const ranges: Array<{ start: number; end: number }> = [];
+  const trimSpan = (s: number, e: number): { start: number; end: number } | null => {
+    let left = s;
+    let right = e;
+    while (left < right && /\s/.test(text[left]!)) left += 1;
+    while (right > left && /\s/.test(text[right - 1]!)) right -= 1;
+    return right > left ? { start: left, end: right } : null;
+  };
+
+  let cursor = start;
+  const sub = text.slice(start, end);
+  // Split at paragraph breaks or sentence endings (. ! ? followed by whitespace)
+  const boundaryRegex = /(?:\n{2,}|(?<=[.!?…]["»”')\]]?)\s+(?=[\p{L}\p{N}"«“(\[]))/gu;
+  let match: RegExpExecArray | null;
+  const rawSpans: Array<{ start: number; end: number }> = [];
+  while ((match = boundaryRegex.exec(sub)) !== null) {
+    const spanEnd = start + match.index;
+    const trimmed = trimSpan(cursor, spanEnd);
+    if (trimmed) rawSpans.push(trimmed);
+    cursor = start + match.index + match[0].length;
+  }
+  const tail = trimSpan(cursor, end);
+  if (tail) rawSpans.push(tail);
+
+  for (const span of rawSpans) {
+    if (span.end - span.start <= maxPassageLen) {
+      ranges.push(span);
+      continue;
+    }
+    // Split oversized sentences cleanly at whitespace/punctuation boundaries so passages stay contiguous and concise
+    let pos = span.start;
+    while (pos < span.end) {
+      const targetEnd = Math.min(span.end, pos + maxPassageLen);
+      if (targetEnd >= span.end) {
+        const finalSpan = trimSpan(pos, span.end);
+        if (finalSpan) ranges.push(finalSpan);
+        break;
+      }
+      const chunk = text.slice(pos, targetEnd);
+      const breakAt = Math.max(chunk.lastIndexOf("; "), chunk.lastIndexOf(", "), chunk.lastIndexOf(" "));
+      const splitEnd = breakAt > 80 ? pos + breakAt + 1 : targetEnd;
+      const part = trimSpan(pos, splitEnd);
+      if (part) ranges.push(part);
+      pos = splitEnd;
+    }
+  }
+  return ranges;
+}
+
+/**
+ * Selects the highest-relevance window in original readableText (preserving exact UTF-16 offsets)
+ * and numbers contiguous passages [P1], [P2], ... so Groq selects a passageId instead of retyping text.
+ */
+export function extractIndexedPassages(claim: string, readableText: string): { passages: IndexedPassage[]; formatted: string } {
+  const limit = boundedNumber(process.env.MODEL_INPUT_CHARACTERS, 4_800, 1_500, 8_000);
+  const { start, end } = bestWindowRange(claim, readableText, limit);
+  const rawRanges = splitChunkRanges(readableText, start, end);
+  const fallbackTrimmed = (() => {
+    let s = start; let e = end;
+    while (s < e && /\s/.test(readableText[s]!)) s += 1;
+    while (e > s && /\s/.test(readableText[e - 1]!)) e -= 1;
+    return e > s ? [{ start: s, end: e }] : [];
+  })();
+
+  // Merge only tiny non-sentence stubs (< 12 chars) with neighbors while keeping strict contiguity
+  const merged: Array<{ start: number; end: number }> = [];
+  for (const range of rawRanges.length ? rawRanges : fallbackTrimmed) {
+    const prev = merged.at(-1);
+    if (prev && (range.end - range.start < 12 || prev.end - prev.start < 12) && range.end - prev.start <= 460) {
+      prev.end = range.end;
+    } else {
+      merged.push({ ...range });
+    }
+  }
+
+  const passages: IndexedPassage[] = [];
+  const lines: string[] = [];
+  let budget = limit;
+  for (const range of merged) {
+    const text = readableText.slice(range.start, range.end);
+    if (!text.trim()) continue;
+    const id = `P${passages.length + 1}`;
+    const line = `[${id}] ${text.replace(/\s+/g, " ")}`;
+    if (passages.length > 0 && line.length + 1 > budget) break;
+    passages.push({ id, start: range.start, end: range.end, text });
+    lines.push(line);
+    budget -= line.length + 1;
+    if (passages.length >= 40) break;
+  }
+
+  return { passages, formatted: lines.join("\n") };
+}
+
+/**
+ * Deduplicates by canonical URL, scores relevance against claim keywords,
+ * and orders round-robin across distinct domains so one domain cannot monopolize fetch slots.
+ */
+export function rankAndDiversifyCandidates(claim: string, results: SearchResult[]): SearchResult[] {
+  const keywords = extractSearchKeywords(claim, 8);
+  const deduped = new Map<string, SearchResult>();
+  for (const item of results) {
+    const canonical = canonicalizeUrl(item.url);
+    if (!deduped.has(canonical)) deduped.set(canonical, item);
+  }
+  const scored = [...deduped.values()].map((item) => {
+    const haystack = `${item.title} ${item.snippet}`.toLocaleLowerCase();
+    let score = 0;
+    for (const term of keywords) {
+      if (haystack.includes(term)) score += item.title.toLocaleLowerCase().includes(term) ? 3 : 2;
+    }
+    const domain = (() => { try { return new URL(item.url).hostname.replace(/^www\./, ""); } catch { return item.url; } })();
+    return { item, score, domain };
+  });
+
+  const byDomain = new Map<string, typeof scored>();
+  for (const entry of scored) {
+    const bucket = byDomain.get(entry.domain) ?? [];
+    bucket.push(entry);
+    byDomain.set(entry.domain, bucket);
+  }
+  for (const bucket of byDomain.values()) {
+    bucket.sort((a, b) => b.score - a.score || a.item.rank - b.item.rank);
+  }
+  // Sort domain buckets by their best item's relevance score (then best original rank)
+  const orderedBuckets = [...byDomain.values()].sort(
+    (a, b) => b[0]!.score - a[0]!.score || a[0]!.item.rank - b[0]!.item.rank,
+  );
+
+  const diversified: SearchResult[] = [];
+  let round = 0;
+  while (true) {
+    let added = false;
+    for (const bucket of orderedBuckets) {
+      const candidate = bucket[round];
+      if (candidate) {
+        diversified.push({ ...candidate.item, rank: diversified.length + 1 });
+        added = true;
+      }
+    }
+    if (!added) break;
+    round += 1;
+  }
+  return diversified;
 }
 
 function retryAfterMilliseconds(response: Response) {
@@ -129,11 +355,12 @@ function isLikelyPublicArticleUrl(url: URL) {
 export class SearxngSearchProvider implements SearchProvider {
   readonly identifier = "searxng";
   constructor(private readonly baseUrl: string) {}
-  async search(claim: string): Promise<SearchResult[]> {
+  async search(claim: string, options?: SearchOptions): Promise<SearchResult[]> {
     const timeoutMs = boundedNumber(process.env.SEARCH_TIMEOUT_MS, 15_000, 1_000, 60_000);
-    const hasCyrillic = /\p{Script=Cyrillic}/u.test(claim);
+    const query = options?.extraQuery?.trim() || claim;
+    const hasCyrillic = /\p{Script=Cyrillic}/u.test(query);
     const cleanBase = this.baseUrl.replace(/\/+$/, "");
-    const queryUrl = `${cleanBase}/search?q=${encodeURIComponent(claim)}&format=json&language=${hasCyrillic ? "ru-RU" : "en-US"}`;
+    const queryUrl = `${cleanBase}/search?q=${encodeURIComponent(query)}&format=json&language=${hasCyrillic ? "ru-RU" : "en-US"}`;
     let response: Response;
     try {
       response = await fetch(queryUrl, {
@@ -165,9 +392,10 @@ export class SearxngSearchProvider implements SearchProvider {
 export class TavilySearchProvider implements SearchProvider {
   readonly identifier = "tavily";
   constructor(private readonly apiKey: string) {}
-  async search(claim: string) {
+  async search(claim: string, options?: SearchOptions) {
     const timeoutMs = boundedNumber(process.env.SEARCH_TIMEOUT_MS, 15_000, 1_000, 60_000);
-    const payloadBase = { query: claim, search_depth: "basic", max_results: 12, include_answer: false };
+    const query = options?.extraQuery?.trim() || claim;
+    const payloadBase = { query, search_depth: "basic", max_results: 12, include_answer: false };
     const call = async (useBearer: boolean) => {
       try {
         return await fetch("https://api.tavily.com/search", {
@@ -200,9 +428,10 @@ export class TavilySearchProvider implements SearchProvider {
 
 export class OpenKnowledgeSearchProvider implements SearchProvider {
   readonly identifier = "open-knowledge:wikipedia+europepmc";
-  async search(claim: string): Promise<SearchResult[]> {
+  async search(claim: string, options?: SearchOptions): Promise<SearchResult[]> {
     const timeoutMs = boundedNumber(process.env.SEARCH_TIMEOUT_MS, 12_000, 1_000, 30_000);
     const headers = { accept: "application/json", "user-agent": "ClaimTrail/1.0 (https://github.com/Dev-PGVAA/claim-trail)" };
+    const effective = options?.extraQuery?.trim() ? `${claim} ${options.extraQuery.trim()}` : claim;
     const hasCyrillic = /\p{Script=Cyrillic}/u.test(claim);
     const wikiLang = hasCyrillic ? "ru" : "en";
     const keywords = extractSearchKeywords(claim, 5);
@@ -225,9 +454,9 @@ export class OpenKnowledgeSearchProvider implements SearchProvider {
       });
     };
 
-    const searchEuropePmc = async (query: string): Promise<SearchResult[]> => {
-      const latinTerms = query.match(/[A-Za-z0-9-]{4,}/g) ?? [];
-      const epmcQuery = latinTerms.length >= 2 ? latinTerms.slice(0, 5).join(" ") : (!hasCyrillic ? query : "");
+    const searchEuropePmc = async (queryText: string): Promise<SearchResult[]> => {
+      const latinTerms = queryText.match(/[A-Za-z0-9-]{4,}/g) ?? [];
+      const epmcQuery = latinTerms.length >= 2 ? [...new Set(latinTerms)].slice(0, 6).join(" ") : (!hasCyrillic ? shortQuery : "");
       if (!epmcQuery.trim()) return [];
       const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`${epmcQuery} OPEN_ACCESS:Y`)}&format=json&pageSize=4`;
       const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
@@ -257,10 +486,12 @@ export class OpenKnowledgeSearchProvider implements SearchProvider {
       });
     };
 
-    const [wikiTitleHits, wikiPrimary, epmcPrimary] = await Promise.allSettled([
+    const extraLatinTerms = (options?.extraQuery?.match(/[A-Za-z0-9-]{4,}/g) ?? []).slice(0, 4).join(" ");
+    const [wikiTitleHits, wikiPrimary, wikiEnExtra, epmcPrimary] = await Promise.allSettled([
       leadOne ? searchWikipediaTitle(wikiLang, leadOne) : Promise.resolve([]),
       searchWikipedia(wikiLang, shortQuery),
-      searchEuropePmc(shortQuery),
+      hasCyrillic && extraLatinTerms ? searchWikipedia("en", extraLatinTerms) : Promise.resolve([]),
+      searchEuropePmc(effective),
     ]);
     const wikiSeen = new Set<string>();
     const wikiResults: SearchResult[] = [];
@@ -274,6 +505,7 @@ export class OpenKnowledgeSearchProvider implements SearchProvider {
     };
     if (wikiTitleHits.status === "fulfilled") addWiki(wikiTitleHits.value);
     if (wikiPrimary.status === "fulfilled") addWiki(wikiPrimary.value);
+    if (wikiEnExtra.status === "fulfilled") addWiki(wikiEnExtra.value);
     for (const altQuery of [properNouns, leadTwo, leadOne]) {
       if (wikiResults.length >= 4) break;
       if (altQuery && altQuery !== shortQuery) addWiki(await searchWikipedia(wikiLang, altQuery).catch(() => []));
@@ -291,25 +523,55 @@ export class OpenKnowledgeSearchProvider implements SearchProvider {
 
 export class GroqResponsesProvider implements StructuredModelProvider {
   readonly identifier: string;
-  constructor(private readonly apiKey: string, private readonly model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b") { this.identifier = `groq:${model}`; }
-  async classify(claim: string, text: string, locale: "en" | "ru" = "en") {
+  readonly quoteMode: "indexed_passage" | "verbatim";
+  constructor(
+    private readonly apiKey: string,
+    private readonly model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
+    options?: { quoteMode?: "indexed_passage" | "verbatim" },
+  ) {
+    this.identifier = `groq:${model}`;
+    this.quoteMode = options?.quoteMode ?? "indexed_passage";
+  }
+
+  async classify(claim: string, text: string, locale: "en" | "ru" = "en"): Promise<ModelClassificationResult | null> {
     const outputLanguage = locale === "ru" ? "Russian" : "English";
-    const instructions = `Classify the document's relation to the claim and summarize the article's relevant contents. Write every model-authored natural-language field—summary, explanation, and sourceRoleExplanation—only in ${outputLanguage}. Keep exactText unchanged in the source language and quote only an exact, contiguous fragment from the provided document. The summary must be concise, grounded only in the document, and must not be presented as evidence. Classify sourceRole as primary only when this document is the original record, dataset, report, or direct statement responsible for the fact; use secondary when it reports or interprets another source; otherwise use unknown. Explain that role without inventing metadata. Do not invent text, URLs, sources, or facts. If no exact fragment is useful, return INSUFFICIENT with a short explanation and an exact relevant sentence.`;
-    const userContent = `Claim: ${claim}\n\nDocument:\n${relevantDocumentSlice(claim, text)}`;
+    const isIndexed = this.quoteMode === "indexed_passage";
+    const indexed = isIndexed ? extractIndexedPassages(claim, text) : null;
+    if (isIndexed && (!indexed || indexed.passages.length === 0)) return null;
+
+    const instructions = isIndexed
+      ? `Classify the document's relation to the claim and summarize the article's relevant contents. Write every model-authored natural-language field—summary, explanation, and sourceRoleExplanation—only in ${outputLanguage}. The document is split into numbered contiguous passages like [P1], [P2], etc. Select ONLY ONE passageId (for example "P3") that directly supports, refutes, or adds context to the claim. NEVER invent a passage ID or quote text yourself. If NO passage actually supports, refutes, or adds relevant context to the claim, set noRelevantPassage=true, passageId=null, and relation="INSUFFICIENT" — do NOT force a quote when there is no basis. The summary must be concise, grounded only in the document, and must not be presented as evidence. Classify sourceRole as primary only when this document is the original study, dataset, official record, or direct statement responsible for the fact; use secondary when it reports or summarizes another source; otherwise use unknown. Do not assign primary role based solely on domain name.`
+      : `Classify the document's relation to the claim and summarize the article's relevant contents. Write every model-authored natural-language field—summary, explanation, and sourceRoleExplanation—only in ${outputLanguage}. Keep exactText unchanged in the source language and quote only an exact, contiguous fragment from the provided document. If no passage provides a basis for a relation, set noRelevantPassage=true, exactText=null, and relation="INSUFFICIENT". Classify sourceRole as primary only when this document is the original record, study, or dataset; use secondary when it reports another source; otherwise use unknown.`;
+
+    const userContent = isIndexed
+      ? `Claim: ${claim}\n\nNumbered passages:\n${indexed!.formatted}`
+      : `Claim: ${claim}\n\nDocument:\n${relevantDocumentSlice(claim, text)}`;
+
+    const jsonSchema = isIndexed ? indexedJsonSchema : verbatimJsonSchema;
+
     for (let languageAttempt = 0; languageAttempt < 2; languageAttempt += 1) {
-      const languageInstruction = languageAttempt === 0 ? instructions : `${instructions} Your previous response used the wrong language. This retry must use ${outputLanguage} in all three model-authored fields.`;
+      const languageInstruction = languageAttempt === 0
+        ? instructions
+        : `${instructions} Your previous response used the wrong language. This retry must use ${outputLanguage} in all three model-authored fields.`;
       let response: Response | null = null;
       for (let transportAttempt = 0; transportAttempt < 2; transportAttempt += 1) {
-        const systemContent = transportAttempt === 0 ? languageInstruction : `${languageInstruction} Output the JSON object immediately. Do not include reasoning, a preamble, or any text outside the schema.`;
+        const systemContent = transportAttempt === 0
+          ? languageInstruction
+          : `${languageInstruction} Output the JSON object immediately. Do not include reasoning, a preamble, or any text outside the schema.`;
         const body = JSON.stringify({
           model: this.model,
           messages: [{ role: "system", content: systemContent }, { role: "user", content: userContent }],
           reasoning_effort: "low",
           max_completion_tokens: 700,
-          response_format: { type: "json_schema", json_schema: { name: "evidence_classification", strict: true, schema: evidenceJsonSchema } },
+          response_format: { type: "json_schema", json_schema: { name: "evidence_classification", strict: true, schema: jsonSchema } },
         });
         try {
-          response = await fetch("https://api.groq.com/openai/v1/chat/completions", { method: "POST", headers: { authorization: `Bearer ${this.apiKey}`, "content-type": "application/json" }, signal: AbortSignal.timeout(boundedNumber(process.env.MODEL_TIMEOUT_MS, 15_000, 1_000, 60_000)), body });
+          response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: { authorization: `Bearer ${this.apiKey}`, "content-type": "application/json" },
+            signal: AbortSignal.timeout(boundedNumber(process.env.MODEL_TIMEOUT_MS, 15_000, 1_000, 60_000)),
+            body,
+          });
         } catch (error) {
           if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new Error("Structured model provider timed out.");
           throw error;
@@ -328,30 +590,103 @@ export class GroqResponsesProvider implements StructuredModelProvider {
       const payload = await response.json() as { choices?: Array<{ message?: { content?: string | null } }> };
       const content = payload.choices?.[0]?.message?.content;
       if (!content) return null;
+
       try {
-        const classification = classificationSchema.parse(JSON.parse(content));
-        if (usesRequestedLanguage(classification, locale)) return classification;
-      } catch { return null; }
+        const parsedRaw = JSON.parse(content);
+        if (isIndexed) {
+          const parsed = indexedClassificationSchema.parse(parsedRaw);
+          if (!usesRequestedLanguage(parsed, locale)) continue;
+          if (parsed.noRelevantPassage || !parsed.passageId) {
+            return {
+              outcome: "no_relevant_quote",
+              relation: "INSUFFICIENT",
+              explanation: parsed.explanation,
+              summary: parsed.summary,
+              sourceRole: parsed.sourceRole,
+              sourceRoleExplanation: parsed.sourceRoleExplanation,
+            };
+          }
+          const normalizedId = parsed.passageId.trim().replace(/^\[|\]$/g, "").toUpperCase();
+          const passage = indexed!.passages.find((item) => item.id === normalizedId);
+          if (!passage) {
+            return {
+              outcome: "invalid_passage_id",
+              requestedPassageId: parsed.passageId,
+              relation: parsed.relation,
+              explanation: parsed.explanation,
+              summary: parsed.summary,
+              sourceRole: parsed.sourceRole,
+              sourceRoleExplanation: parsed.sourceRoleExplanation,
+            };
+          }
+          return {
+            outcome: "classified",
+            relation: parsed.relation,
+            exactText: text.slice(passage.start, passage.end),
+            passageId: passage.id,
+            passageRange: { start: passage.start, end: passage.end },
+            matchMethod: "indexed_passage",
+            explanation: parsed.explanation,
+            summary: parsed.summary,
+            sourceRole: parsed.sourceRole,
+            sourceRoleExplanation: parsed.sourceRoleExplanation,
+          };
+        }
+
+        const parsed = verbatimClassificationSchema.parse(parsedRaw);
+        if (!usesRequestedLanguage(parsed, locale)) continue;
+        if (parsed.noRelevantPassage || !parsed.exactText?.trim()) {
+          return {
+            outcome: "no_relevant_quote",
+            relation: "INSUFFICIENT",
+            explanation: parsed.explanation,
+            summary: parsed.summary,
+            sourceRole: parsed.sourceRole,
+            sourceRoleExplanation: parsed.sourceRoleExplanation,
+          };
+        }
+        return {
+          outcome: "classified",
+          relation: parsed.relation,
+          exactText: parsed.exactText,
+          matchMethod: "exact",
+          explanation: parsed.explanation,
+          summary: parsed.summary,
+          sourceRole: parsed.sourceRole,
+          sourceRoleExplanation: parsed.sourceRoleExplanation,
+        };
+      } catch {
+        return null;
+      }
     }
     return null;
   }
 }
 
 export function configuredProviders() {
+  if (isPublicDemoMode()) {
+    return { search: null, model: null, tavilyKeyPresentButInactive: false };
+  }
   const preferred = process.env.SEARCH_PROVIDER?.trim().toLowerCase();
   const searxngUrl = process.env.SEARXNG_URL?.trim();
   const tavilyKey = process.env.TAVILY_API_KEY?.trim();
   const groqKey = process.env.GROQ_API_KEY?.trim();
+
   let search: SearchProvider | null = null;
   if (preferred === "tavily" && tavilyKey) {
     search = new TavilySearchProvider(tavilyKey);
-  } else if (preferred === "searxng" || searxngUrl) {
+  } else if (preferred === "open-knowledge") {
+    search = new OpenKnowledgeSearchProvider();
+  } else if (preferred === "searxng" || (!preferred && searxngUrl)) {
     search = new SearxngSearchProvider(searxngUrl || "http://127.0.0.1:8888");
-  } else if (tavilyKey) {
-    search = new TavilySearchProvider(tavilyKey);
   }
+
+  // Strict opt-in for Tavily: a leftover TAVILY_API_KEY without SEARCH_PROVIDER=tavily never enables paid search.
+  const tavilyKeyPresentButInactive = Boolean(tavilyKey && preferred !== "tavily");
+
   return {
     search,
     model: groqKey ? new GroqResponsesProvider(groqKey) : null,
+    tavilyKeyPresentButInactive,
   };
 }

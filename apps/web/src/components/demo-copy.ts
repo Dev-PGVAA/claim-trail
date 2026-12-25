@@ -14,4 +14,5 @@ export const demoRu: Record<string, { title: string; category: string }> = {
   "supplement-creatine": { title: "Креатин и повторные интенсивные усилия", category: "Спортивные добавки" },
   "supplement-arginine": { title: "Аргинин и силовая производительность", category: "Спортивные добавки" },
   "supplement-citrulline": { title: "Определённость данных о цитруллине", category: "Спортивные добавки" },
+  "bridge-opening-what-if": { title: "Учебный пример: дата открытия северного моста", category: "Учебный пример" },
 };

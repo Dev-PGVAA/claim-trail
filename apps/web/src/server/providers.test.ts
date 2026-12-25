@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { extractSearchKeywords, GroqResponsesProvider, relevantDocumentSlice, SearxngSearchProvider, TavilySearchProvider } from "./providers";
+import {
+  extractIndexedPassages,
+  extractSearchKeywords,
+  GroqResponsesProvider,
+  rankAndDiversifyCandidates,
+  relevantDocumentSlice,
+  SearxngSearchProvider,
+  TavilySearchProvider,
+} from "./providers";
 
 const originalFetch = globalThis.fetch;
 const originalModelInputCharacters = process.env.MODEL_INPUT_CHARACTERS;
@@ -12,7 +20,7 @@ afterEach(() => {
   else process.env.SEARCH_TIMEOUT_MS = originalSearchTimeout;
 });
 
-describe("TavilySearchProvider", () => {
+describe("TavilySearchProvider & candidate ranking", () => {
   test("applies a timeout signal and discards unsafe or malformed result URLs", async () => {
     process.env.SEARCH_TIMEOUT_MS = "1000";
     let request: Request | undefined;
@@ -42,7 +50,7 @@ describe("TavilySearchProvider", () => {
     expect(calls).toBe(2);
   });
 
-  test("selects highest-density relevant slice in long multi-topic documents", () => {
+  test("selects highest-density relevant slice and diversifies candidate domains", () => {
     process.env.MODEL_INPUT_CHARACTERS = "1500";
     const intro = "Dietary supplements are widely used during athletic training and sports events. ".repeat(60);
     const target = "Overall, creatine enhances performance during repeated short bursts of intense intermittent activity such as sprinting and weightlifting.";
@@ -50,6 +58,13 @@ describe("TavilySearchProvider", () => {
     const slice = relevantDocumentSlice("Creatine supplements can improve performance during repeated short bursts of intense activity.", `${intro}${target}${outro}`);
     expect(slice).toContain("creatine enhances performance");
     expect(extractSearchKeywords("Креатин повышает результативность в коротких подходах")).toContain("креатин");
+
+    const ranked = rankAndDiversifyCandidates("Creatine improves sprint performance", [
+      { url: "https://same.org/1", title: "Creatine sprint guide 1", rank: 1, snippet: "creatine performance" },
+      { url: "https://same.org/2", title: "Creatine sprint guide 2", rank: 2, snippet: "creatine performance" },
+      { url: "https://other.org/a", title: "Creatine clinical review", rank: 3, snippet: "sprint performance" },
+    ]);
+    expect(ranked.map((r) => new URL(r.url).hostname)).toEqual(["same.org", "other.org", "same.org"]);
   });
 });
 
@@ -68,17 +83,93 @@ describe("SearxngSearchProvider", () => {
   });
 });
 
-describe("GroqResponsesProvider", () => {
-  test("uses Groq Chat Completions with strict Structured Outputs and validates the returned object", async () => {
+describe("GroqResponsesProvider (A3 indexed passage selection)", () => {
+  test("extracts exact UTF-16 passage ranges matching readableText.slice(start, end)", () => {
+    const doc = "First intro sentence about spaceflight. Voyager 1 entered interstellar space in 2012. Follow-up telemetry continued afterward.";
+    const { passages, formatted } = extractIndexedPassages("Voyager 1 entered interstellar space in 2012.", doc);
+    expect(passages.length).toBeGreaterThanOrEqual(2);
+    for (const p of passages) {
+      expect(doc.slice(p.start, p.end)).toBe(p.text);
+    }
+    expect(formatted).toContain("[P1]");
+    expect(formatted).toContain("Voyager 1 entered interstellar space in 2012.");
+  });
+
+  test("resolves selected passageId on server without trusting model text or offsets", async () => {
     let request: Request | undefined;
-    globalThis.fetch = async (input, init) => { request = new Request(input, init); return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", exactText: "Voyager 1 entered interstellar space in 2012.", explanation: "Документ прямо подтверждает утверждение.", summary: "Статья сообщает о выходе Voyager 1 в межзвёздное пространство в 2012 году.", sourceRole: "primary", sourceRoleExplanation: "Это прямой отчёт владельца миссии." }) } }] }); };
+    const doc = "Background note. Voyager 1 entered interstellar space in 2012.";
+    globalThis.fetch = async (input, init) => {
+      request = new Request(input, init);
+      return Response.json({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              relation: "SUPPORTS",
+              noRelevantPassage: false,
+              passageId: "P2",
+              explanation: "Документ прямо подтверждает утверждение.",
+              summary: "Статья сообщает о выходе Voyager 1 в межзвёздное пространство в 2012 году.",
+              sourceRole: "primary",
+              sourceRoleExplanation: "Это прямой отчёт владельца миссии.",
+            }),
+          },
+        }],
+      });
+    };
     const provider = new GroqResponsesProvider("test-key", "openai/gpt-oss-20b");
-    await expect(provider.classify("Voyager 1 entered interstellar space in 2012.", "Voyager 1 entered interstellar space in 2012.", "ru")).resolves.toEqual({ relation: "SUPPORTS", exactText: "Voyager 1 entered interstellar space in 2012.", explanation: "Документ прямо подтверждает утверждение.", summary: "Статья сообщает о выходе Voyager 1 в межзвёздное пространство в 2012 году.", sourceRole: "primary", sourceRoleExplanation: "Это прямой отчёт владельца миссии." });
+    const result = await provider.classify("Voyager 1 entered interstellar space in 2012.", doc, "ru");
+    expect(result).toMatchObject({
+      outcome: "classified",
+      relation: "SUPPORTS",
+      passageId: "P2",
+      exactText: "Voyager 1 entered interstellar space in 2012.",
+      matchMethod: "indexed_passage",
+      sourceRole: "primary",
+    });
     expect(request?.url).toBe("https://api.groq.com/openai/v1/chat/completions");
     const payload = await request?.json();
     expect(payload?.response_format.json_schema.strict).toBe(true);
     expect(payload?.messages[0].content).toContain("only in Russian");
-    expect(payload?.messages[1].content).toContain("Voyager 1 entered interstellar space in 2012.");
+    expect(payload?.messages[1].content).toContain("[P2] Voyager 1 entered interstellar space in 2012.");
+  });
+
+  test("explicitly distinguishes no_relevant_quote and invalid_passage_id", async () => {
+    const doc = "First sentence about weather. Second sentence about clouds.";
+    globalThis.fetch = async () => Response.json({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            relation: "INSUFFICIENT",
+            noRelevantPassage: true,
+            passageId: null,
+            explanation: "The document does not discuss the claim.",
+            summary: "Article about weather and clouds.",
+            sourceRole: "secondary",
+            sourceRoleExplanation: "General weather note.",
+          }),
+        },
+      }],
+    });
+    const noQuote = await new GroqResponsesProvider("test-key").classify("Voyager 1 entered interstellar space in 2012.", doc, "en");
+    expect(noQuote?.outcome).toBe("no_relevant_quote");
+
+    globalThis.fetch = async () => Response.json({
+      choices: [{
+        message: {
+          content: JSON.stringify({
+            relation: "SUPPORTS",
+            noRelevantPassage: false,
+            passageId: "P99",
+            explanation: "Claimed passage P99.",
+            summary: "Article about weather and clouds.",
+            sourceRole: "secondary",
+            sourceRoleExplanation: "General weather note.",
+          }),
+        },
+      }],
+    });
+    const badId = await new GroqResponsesProvider("test-key").classify("Voyager 1 entered interstellar space in 2012.", doc, "en");
+    expect(badId).toMatchObject({ outcome: "invalid_passage_id", requestedPassageId: "P99" });
   });
 
   test("retries once when model-authored fields ignore the selected language", async () => {
@@ -88,14 +179,18 @@ describe("GroqResponsesProvider", () => {
       const localized = requests === 1
         ? { explanation: "The document supports the claim.", summary: "A short English summary.", sourceRoleExplanation: "This is a primary report." }
         : { explanation: "Документ подтверждает утверждение.", summary: "Краткое русское резюме.", sourceRoleExplanation: "Это первичный отчёт." };
-      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", exactText: "The stored source sentence.", sourceRole: "primary", ...localized }) } }] });
+      return Response.json({
+        choices: [{
+          message: { content: JSON.stringify({ relation: "SUPPORTS", noRelevantPassage: false, passageId: "P1", sourceRole: "primary", ...localized }) },
+        }],
+      });
     };
-    await expect(new GroqResponsesProvider("test-key").classify("A sufficiently long factual claim for testing.", "The stored source sentence.", "ru")).resolves.toMatchObject({ summary: "Краткое русское резюме." });
+    await expect(new GroqResponsesProvider("test-key").classify("A sufficiently long factual claim for testing.", "The stored source sentence.", "ru")).resolves.toMatchObject({ outcome: "classified", summary: "Краткое русское резюме." });
     expect(requests).toBe(2);
   });
 
   test("does not pass malformed structured output into the pipeline", async () => {
-    globalThis.fetch = async () => Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "TRUE", exactText: "invented", explanation: "invalid relation" }) } }] });
+    globalThis.fetch = async () => Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "TRUE", passageId: "P1", explanation: "invalid relation" }) } }] });
     await expect(new GroqResponsesProvider("test-key").classify("A sufficiently long English claim for testing.", "A document sentence.")).resolves.toBeNull();
   });
 
@@ -104,9 +199,9 @@ describe("GroqResponsesProvider", () => {
     globalThis.fetch = async () => {
       requests += 1;
       if (requests === 1) return Response.json({ error: { message: "rate limited" } }, { status: 429, headers: { "retry-after": "0" } });
-      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "REFUTES", exactText: "The Sun is a star, not a planet.", explanation: "The document directly contradicts the claim.", summary: "The document classifies the Sun as a star.", sourceRole: "primary", sourceRoleExplanation: "The source is a direct institutional record." }) } }] });
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "REFUTES", noRelevantPassage: false, passageId: "P1", explanation: "The document directly contradicts the claim.", summary: "The document classifies the Sun as a star.", sourceRole: "primary", sourceRoleExplanation: "The source is a direct institutional record." }) } }] });
     };
-    await expect(new GroqResponsesProvider("test-key").classify("The Sun is a planet in the Solar System.", "The Sun is a star, not a planet.")).resolves.toMatchObject({ relation: "REFUTES" });
+    await expect(new GroqResponsesProvider("test-key").classify("The Sun is a planet in the Solar System.", "The Sun is a star, not a planet.")).resolves.toMatchObject({ outcome: "classified", relation: "REFUTES" });
     expect(requests).toBe(2);
   });
 
@@ -117,9 +212,9 @@ describe("GroqResponsesProvider", () => {
       requests += 1;
       if (requests === 1) return Response.json({ error: { code: "output_parse_failed", message: "Parsing failed" } }, { status: 400 });
       retryRequest = new Request(input, init);
-      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", exactText: "The stored source sentence.", explanation: "The document directly supports the claim.", summary: "The document contains the relevant result.", sourceRole: "primary", sourceRoleExplanation: "This is the original report." }) } }] });
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", noRelevantPassage: false, passageId: "P1", explanation: "The document directly supports the claim.", summary: "The document contains the relevant result.", sourceRole: "primary", sourceRoleExplanation: "This is the original report." }) } }] });
     };
-    await expect(new GroqResponsesProvider("test-key").classify("A sufficiently long factual claim for testing.", "The stored source sentence.", "en")).resolves.toMatchObject({ relation: "SUPPORTS" });
+    await expect(new GroqResponsesProvider("test-key").classify("A sufficiently long factual claim for testing.", "The stored source sentence.", "en")).resolves.toMatchObject({ outcome: "classified", relation: "SUPPORTS" });
     expect(requests).toBe(2);
     expect((await retryRequest?.json())?.messages[0].content).toContain("Do not include reasoning");
   });
@@ -129,7 +224,7 @@ describe("GroqResponsesProvider", () => {
     let request: Request | undefined;
     globalThis.fetch = async (input, init) => {
       request = new Request(input, init);
-      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", exactText: "Земля совершает один оборот вокруг Солнца примерно за 365 дней.", explanation: "Статья прямо подтверждает утверждение.", summary: "Материал описывает движение Земли вокруг Солнца.", sourceRole: "secondary", sourceRoleExplanation: "Это научно-популярное изложение." }) } }] });
+      return Response.json({ choices: [{ message: { content: JSON.stringify({ relation: "SUPPORTS", noRelevantPassage: false, passageId: "P1", explanation: "Статья прямо подтверждает утверждение.", summary: "Материал описывает движение Земли вокруг Солнца.", sourceRole: "secondary", sourceRoleExplanation: "Это научно-популярное изложение." }) } }] });
     };
     const prefix = "Вводный текст без ключевых терминов. ".repeat(90);
     const sentence = "Земля совершает один оборот вокруг Солнца примерно за 365 дней.";

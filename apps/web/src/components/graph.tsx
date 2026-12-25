@@ -4,11 +4,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import Link from "next/link";
 import type { Analysis, GraphEdge, GraphNode } from "@claim/core";
+import { focusedEvidenceTrail, type Selection } from "@/lib/workspace-projection";
 import { RelationBadge } from "./status";
 import { useLanguage } from "./i18n";
 
-type Selection = { kind: "node"; id: string } | { kind: "edge"; id: string } | null;
-type Props = { analysis: Analysis; selected: Selection; onSelect: (item: Selection) => void; filters: Set<string>; collapseDuplicates: boolean };
+type Props = {
+  analysis: Analysis;
+  selected: Selection;
+  onSelect: (item: Selection) => void;
+  filters?: Set<string>;
+  collapseDuplicates?: boolean;
+  excludedSourceIds?: Set<string>;
+};
 type Point = { x: number; y: number };
 type NodeBox = Point & { width: number; height: number; lines: string[]; footer: string | null; badge: string | null };
 type DragState = { pointerId: number; start: Point; origin: Point; latest: Point };
@@ -16,11 +23,11 @@ type CurveGeometry = { d: string; mid: Point };
 
 const sourceTypes = new Set(["PERSON", "ORGANIZATION", "PUBLICATION", "PRIMARY_SOURCE"]);
 const evidenceTypes = new Set(["EVIDENCE_FRAGMENT", "MISSING_EVIDENCE", "COUNTERCLAIM"]);
-const nodeWidth = 304;
-const lineHeight = 19;
+const nodeWidth = 310;
+const lineHeight = 20;
 const maxNodeLines = 4;
 
-function wrapText(value: string, limit = 31, maxLines = maxNodeLines) {
+function wrapText(value: string, limit = 29, maxLines = maxNodeLines) {
   const words = value.trim().split(/\s+/).flatMap((word) => word.length > limit ? (word.match(new RegExp(`.{1,${limit}}`, "g")) ?? [word]) : [word]);
   const lines: string[] = [];
   for (const word of words) {
@@ -53,8 +60,16 @@ function nodeMeta(node: GraphNode, analysis: Analysis, language: "en" | "ru"): {
   if (node.type === "PRIMARY_SOURCE" || node.type === "PUBLICATION") {
     const domain = source?.domain ?? (node.metadata.derived === true ? (ru ? "производная публикация" : "derived coverage") : null);
     const hasHash = Boolean(source?.contentHash);
+    const lineage = (analysis.sourceLineage ?? []).find((entry) => entry.sourceId === node.id);
+    const badge = lineage && (lineage.relation === "DUPLICATE" || lineage.relation === "REPRINT")
+      ? (ru ? "КОПИЯ" : "COPY")
+      : source?.sourceKind === "primary"
+        ? (ru ? "ПЕРВИЧНЫЙ" : "PRIMARY")
+        : source?.sourceKind === "secondary"
+          ? (ru ? "ВТОРИЧНЫЙ" : "SECONDARY")
+          : (ru ? "РОЛЬ НЕ ЯСНА" : "ROLE UNKNOWN");
     return {
-      badge: `${Math.round(node.confidence * 100)}%`,
+      badge,
       footer: domain ? `${domain}${hasHash ? " · SHA-256" : ""}` : null,
     };
   }
@@ -62,7 +77,7 @@ function nodeMeta(node: GraphNode, analysis: Analysis, language: "en" | "ru"): {
     const frag = analysis.fragments.find((item) => item.id === node.id);
     const valid = frag?.validationState === "valid";
     return {
-      badge: valid ? (ru ? "ТОЧНО" : "EXACT") : (ru ? "НЕ ПРОШЛА" : "INVALID"),
+      badge: valid ? (ru ? "В СНИМКЕ" : "IN SNAPSHOT") : (ru ? "НЕ ПРОШЛА" : "INVALID"),
       footer: source?.domain ? `${source.domain} · ${frag?.position ? `${frag.position.start}–${frag.position.end}` : "snapshot"}` : null,
     };
   }
@@ -72,21 +87,21 @@ function nodeMeta(node: GraphNode, analysis: Analysis, language: "en" | "ru"): {
       footer: ru ? "Нет подтверждённой цитаты" : "No verified quote available",
     };
   }
-  return { badge: `${Math.round(node.confidence * 100)}%`, footer: null };
+  return { badge: ru ? "КОНТЕКСТ" : "CONTEXT", footer: null };
 }
 
-function measureColumn(items: GraphNode[], analysis: Analysis, language: "en" | "ru", gap = 26) {
+function measureColumn(items: GraphNode[], analysis: Analysis, language: "en" | "ru", gap = 24) {
   const measured = items.map((node) => {
     const lines = wrapText(node.label);
     const { footer, badge } = nodeMeta(node, analysis, language);
-    const height = 46 + lines.length * lineHeight + (footer ? 30 : 12);
+    const height = 48 + lines.length * lineHeight + (footer ? 30 : 12);
     return { node, lines, height, footer, badge };
   });
   const totalHeight = measured.reduce((sum, item, idx) => sum + item.height + (idx > 0 ? gap : 0), 0);
   return { measured, totalHeight };
 }
 
-function placeColumn(measured: ReturnType<typeof measureColumn>["measured"], x: number, startY: number, gap = 26) {
+function placeColumn(measured: ReturnType<typeof measureColumn>["measured"], x: number, startY: number, gap = 24) {
   const boxes = new Map<string, NodeBox>();
   let cursor = startY;
   for (const item of measured) {
@@ -104,40 +119,52 @@ function placeColumn(measured: ReturnType<typeof measureColumn>["measured"], x: 
   return boxes;
 }
 
+/**
+ * Reading order: Publication (left) | Fragment (middle) | Claim (right),
+ * while preserving underlying data direction of QUOTES (fragment -> source).
+ */
 function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "ru") {
   const sources = nodes.filter((node) => sourceTypes.has(node.type));
-  const claims = nodes.filter((node) => node.type === "CLAIM" || (!sourceTypes.has(node.type) && !evidenceTypes.has(node.type)));
   const evidence = nodes.filter((node) => evidenceTypes.has(node.type));
+  const claims = nodes.filter((node) => node.type === "CLAIM" || (!sourceTypes.has(node.type) && !evidenceTypes.has(node.type)));
+
+  // Align fragments in the same row order as their sources
+  const sourceOrder = new Map(sources.map((s, idx) => [s.id, idx]));
+  const orderedEvidence = [...evidence].sort((a, b) => {
+    const aSrc = typeof a.metadata?.sourceId === "string" ? (sourceOrder.get(a.metadata.sourceId) ?? 999) : 999;
+    const bSrc = typeof b.metadata?.sourceId === "string" ? (sourceOrder.get(b.metadata.sourceId) ?? 999) : 999;
+    return aSrc - bSrc;
+  });
 
   const leftM = measureColumn(sources, analysis, language);
-  const centerM = measureColumn(claims, analysis, language, 32);
-  const rightM = measureColumn(evidence, analysis, language);
+  const middleM = measureColumn(orderedEvidence, analysis, language);
+  const rightM = measureColumn(claims, analysis, language, 32);
 
   const hasSources = sources.length > 0;
-  const hasEvidence = evidence.length > 0;
-  const colGap = 136;
+  const hasEvidence = orderedEvidence.length > 0;
+  const colGap = 112;
   const colStep = nodeWidth + colGap;
 
   let nextCol = 0;
   const xSources = hasSources ? nextCol++ * colStep + nodeWidth / 2 : 0;
-  const xClaim = nextCol++ * colStep + nodeWidth / 2;
   const xEvidence = hasEvidence ? nextCol++ * colStep + nodeWidth / 2 : 0;
+  const xClaim = nextCol++ * colStep + nodeWidth / 2;
 
-  const maxColHeight = Math.max(leftM.totalHeight, centerM.totalHeight, rightM.totalHeight, 170);
-  const topPad = 70;
+  const maxColHeight = Math.max(leftM.totalHeight, middleM.totalHeight, rightM.totalHeight, 170);
+  const topPad = 64;
   const startFor = (colHeight: number) => topPad + Math.max(0, (maxColHeight - colHeight) / 2);
 
   const boxes = new Map<string, NodeBox>([
     ...placeColumn(leftM.measured, xSources, startFor(leftM.totalHeight)),
-    ...placeColumn(centerM.measured, xClaim, startFor(centerM.totalHeight), 32),
-    ...placeColumn(rightM.measured, xEvidence, startFor(rightM.totalHeight)),
+    ...placeColumn(middleM.measured, xEvidence, startFor(middleM.totalHeight)),
+    ...placeColumn(rightM.measured, xClaim, startFor(rightM.totalHeight), 32),
   ]);
 
   const activeCols = Math.max(1, nextCol);
   const contentWidth = activeCols * nodeWidth + (activeCols - 1) * colGap;
-  const padX = 48;
-  const padBottom = 46;
-  const viewWidth = Math.max(760, contentWidth + padX * 2);
+  const padX = 36;
+  const padBottom = 40;
+  const viewWidth = Math.max(740, contentWidth + padX * 2);
   const offsetX = (viewWidth - contentWidth) / 2;
   for (const box of boxes.values()) box.x += offsetX;
   const viewHeight = Math.max(360, topPad + maxColHeight + padBottom);
@@ -148,8 +175,8 @@ function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "r
     viewHeight,
     zones: {
       xSources: xSources + offsetX,
-      xClaim: xClaim + offsetX,
       xEvidence: xEvidence + offsetX,
+      xClaim: xClaim + offsetX,
       hasSources,
       hasEvidence,
     },
@@ -178,17 +205,17 @@ function edgeCurve(from: Point, to: Point, sameColumn: boolean, offsetIndex = 0)
   if (sameColumn || Math.abs(to.x - from.x) < 40) {
     const bend = Math.max(48, Math.abs(to.y - from.y) * .38);
     const direction = to.y > from.y ? 1 : -1;
-    const sweep = 78 + offsetIndex * 36;
-    const cx1 = from.x + sweep; const cy1 = from.y + bend * direction;
-    const cx2 = to.x + sweep; const cy2 = to.y - bend * direction;
+    const sweep = 72 + offsetIndex * 34;
+    const cx1 = from.x - sweep; const cy1 = from.y + bend * direction;
+    const cx2 = to.x - sweep; const cy2 = to.y - bend * direction;
     return {
       d: `M ${from.x} ${from.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${to.x} ${to.y}`,
       mid: { x: .125 * from.x + .375 * cx1 + .375 * cx2 + .125 * to.x, y: .125 * from.y + .375 * cy1 + .375 * cy2 + .125 * to.y },
     };
   }
   const direction = to.x > from.x ? 1 : -1;
-  const bend = Math.max(54, Math.abs(to.x - from.x) * .42);
-  const spreadY = offsetIndex === 0 ? 0 : (offsetIndex % 2 === 1 ? 1 : -1) * Math.ceil(offsetIndex / 2) * 32;
+  const bend = Math.max(46, Math.abs(to.x - from.x) * .42);
+  const spreadY = offsetIndex === 0 ? 0 : (offsetIndex % 2 === 1 ? 1 : -1) * Math.ceil(offsetIndex / 2) * 30;
   const cx1 = from.x + bend * direction; const cy1 = from.y + spreadY;
   const cx2 = to.x - bend * direction; const cy2 = to.y + spreadY;
   return {
@@ -205,43 +232,11 @@ function markerForRelation(relation: GraphEdge["relationType"]) {
   return "url(#arrow-neutral)";
 }
 
-function connectedTrail(focus: Selection, edges: GraphEdge[]) {
-  if (!focus) return null;
-  const activeNodes = new Set<string>();
-  const activeEdges = new Set<string>();
-  const queue: string[] = [];
-  if (focus.kind === "node") {
-    activeNodes.add(focus.id);
-    queue.push(focus.id);
-  } else {
-    const startEdge = edges.find((edge) => edge.id === focus.id);
-    if (!startEdge) return null;
-    activeEdges.add(startEdge.id);
-    activeNodes.add(startEdge.fromNodeId);
-    activeNodes.add(startEdge.toNodeId);
-    queue.push(startEdge.fromNodeId, startEdge.toNodeId);
-  }
-  while (queue.length) {
-    const current = queue.shift()!;
-    for (const edge of edges) {
-      if (edge.fromNodeId === current || edge.toNodeId === current) {
-        activeEdges.add(edge.id);
-        const neighbor = edge.fromNodeId === current ? edge.toNodeId : edge.fromNodeId;
-        if (!activeNodes.has(neighbor)) {
-          activeNodes.add(neighbor);
-          queue.push(neighbor);
-        }
-      }
-    }
-  }
-  return { activeNodes, activeEdges };
-}
-
 function graphTransform(offset: Point, scale: number) {
   return `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${scale})`;
 }
 
-export function ProvenanceGraph({ analysis, selected, onSelect, filters, collapseDuplicates }: Props) {
+export function ProvenanceGraph({ analysis, selected, onSelect, filters, collapseDuplicates = false, excludedSourceIds }: Props) {
   const { label, language, message, t } = useLanguage();
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -259,14 +254,29 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
     ...analysis.nodes.filter((node) => node.metadata.derived === true).map((node) => node.id),
     ...(analysis.sourceLineage ?? []).filter((entry) => entry.relation === "DUPLICATE" || entry.relation === "REPRINT").map((entry) => entry.sourceId),
   ]), [analysis.nodes, analysis.sourceLineage]);
-  const nodes = useMemo(() => analysis.nodes.filter((node) => filters.has(node.type) && !(collapseDuplicates && derivedNodeIds.has(node.id))), [analysis.nodes, filters, collapseDuplicates, derivedNodeIds]);
+
+  const nodes = useMemo(() => {
+    if (!filters && !collapseDuplicates) return analysis.nodes;
+    return analysis.nodes.filter((node) => {
+      if (filters && !filters.has(node.type)) return false;
+      if (collapseDuplicates) {
+        if (derivedNodeIds.has(node.id)) return false;
+        if (node.type === "EVIDENCE_FRAGMENT") {
+          const sid = typeof node.metadata?.sourceId === "string" ? node.metadata.sourceId : null;
+          if (sid && derivedNodeIds.has(sid)) return false;
+        }
+      }
+      return true;
+    });
+  }, [analysis.nodes, filters, collapseDuplicates, derivedNodeIds]);
+
   const nodeIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes]);
-  const edges = useMemo(() => analysis.edges.filter((edge) => nodeIds.has(edge.fromNodeId) && nodeIds.has(edge.toNodeId) && filters.has(edge.relationType)), [analysis.edges, nodeIds, filters]);
+  const edges = useMemo(() => analysis.edges.filter((edge) => nodeIds.has(edge.fromNodeId) && nodeIds.has(edge.toNodeId) && (!filters || filters.has(edge.relationType))), [analysis.edges, nodeIds, filters]);
   const { boxes, viewWidth, viewHeight, zones } = useMemo(() => graphLayout(nodes, analysis, language), [nodes, analysis, language]);
-  const canvasHeight = Math.min(680, Math.max(430, viewHeight + 36));
+  const canvasHeight = Math.min(700, Math.max(460, viewHeight + 36));
   const hasUnexplainedGap = analysis.fragments.length === 0 && analysis.edges.length === 0;
   const focus = hovered ?? selected;
-  const trail = useMemo(() => connectedTrail(focus, edges), [focus, edges]);
+  const trail = useMemo(() => focusedEvidenceTrail(focus, nodes, edges), [focus, nodes, edges]);
 
   const edgeCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -288,7 +298,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
 
   function changeScale(delta: number) {
     setScale((value) => {
-      const next = Math.round(Math.min(1.8, Math.max(.65, value + delta)) * 100) / 100;
+      const next = Math.round(Math.min(1.8, Math.max(.75, value + delta)) * 100) / 100;
       scaleRef.current = next;
       return next;
     });
@@ -351,7 +361,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
       </div>
       <div className="toolbar-actions">
         <button aria-label={t("zoomOut")} onClick={() => changeScale(-.15)}>−</button>
-        <span className="zoom-readout" aria-live="polite">{Math.round(scale * 100)}%</span>
+        <span className="zoom-readout">{Math.round(scale * 100)}%</span>
         <button aria-label={t("zoomIn")} onClick={() => changeScale(.15)}>+</button>
         <button onClick={resetView}>{t("fitGraph")}</button>
       </div>
@@ -369,8 +379,8 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
           <filter id="node-shadow" x="-12%" y="-18%" width="124%" height="148%"><feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#181914" floodOpacity=".11"/></filter>
         </defs>
         {zones.hasSources && <text className="graph-zone" x={zones.xSources - nodeWidth / 2} y="34">{t("sourcesZone")}</text>}
-        <text className="graph-zone" x={zones.xClaim - nodeWidth / 2} y="34">{t("claimZone")}</text>
         {zones.hasEvidence && <text className="graph-zone" x={zones.xEvidence - nodeWidth / 2} y="34">{t("evidenceZone")}</text>}
+        <text className="graph-zone" x={zones.xClaim - nodeWidth / 2} y="34">{t("claimZone")}</text>
         {edges.map((edge) => {
           const fromBox = boxes.get(edge.fromNodeId); const toBox = boxes.get(edge.toNodeId);
           if (!fromBox || !toBox) return null;
@@ -379,7 +389,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
           const active = selected?.kind === "edge" && selected.id === edge.id;
           const inTrail = !trail || trail.activeEdges.has(edge.id);
           const textLabel = label(edge.relationType);
-          const pillWidth = Math.max(76, Math.min(184, textLabel.length * 7.4 + 22));
+          const pillWidth = Math.max(82, Math.min(190, textLabel.length * 7.8 + 24));
           return <g
             key={edge.id}
             className={`edge edge-${edge.relationType.toLowerCase()} ${active ? "is-selected" : ""} ${trail && inTrail ? "is-trail" : ""} ${!inTrail ? "is-dimmed" : ""}`}
@@ -393,8 +403,8 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
           >
             <path className="edge-hit" d={curve.d}/>
             <path className="edge-line" d={curve.d} markerEnd={markerForRelation(edge.relationType)}/>
-            <rect className="edge-pill" x={curve.mid.x - pillWidth / 2} y={curve.mid.y - 11} width={pillWidth} height="22" rx="2"/>
-            <text x={curve.mid.x} y={curve.mid.y + 3.5} textAnchor="middle">{textLabel}</text>
+            <rect className="edge-pill" x={curve.mid.x - pillWidth / 2} y={curve.mid.y - 12} width={pillWidth} height="24" rx="2"/>
+            <text x={curve.mid.x} y={curve.mid.y + 4} textAnchor="middle">{textLabel}</text>
           </g>;
         })}
         {nodes.map((node) => {
@@ -403,10 +413,12 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
           const top = box.y - box.height / 2;
           const active = selected?.kind === "node" && selected.id === node.id;
           const inTrail = !trail || trail.activeNodes.has(node.id);
+          const nodeSourceId = typeof node.metadata?.sourceId === "string" ? node.metadata.sourceId : node.id;
+          const scenarioExcluded = Boolean(excludedSourceIds?.has(nodeSourceId));
           const footerY = top + box.height - 12;
           return <g
             key={node.id}
-            className={`graph-node node-${node.type.toLowerCase()} ${active ? "is-selected" : ""} ${trail && inTrail ? "is-trail" : ""} ${!inTrail ? "is-dimmed" : ""}`}
+            className={`graph-node node-${node.type.toLowerCase()} ${active ? "is-selected" : ""} ${trail && inTrail ? "is-trail" : ""} ${!inTrail || scenarioExcluded ? "is-dimmed" : ""}`}
             role="button"
             tabIndex={0}
             aria-label={`${label(node.type)}: ${node.label}`}
@@ -421,7 +433,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
             <rect className="node-accent" x={left} y={top} width="5" height={box.height} rx="1"/>
             <text x={left + 18} y={top + 22} className="node-type">{label(node.type)}</text>
             {box.badge && <text x={left + box.width - 14} y={top + 22} textAnchor="end" className="node-badge">{box.badge}</text>}
-            <text x={left + 18} y={top + 46} className="node-label">{box.lines.map((line, index) => <tspan key={`${node.id}:${index}`} x={left + 18} dy={index === 0 ? 0 : lineHeight}>{line}</tspan>)}</text>
+            <text x={left + 18} y={top + 48} className="node-label">{box.lines.map((line, index) => <tspan key={`${node.id}:${index}`} x={left + 18} dy={index === 0 ? 0 : lineHeight}>{line}</tspan>)}</text>
             {box.footer && <>
               <line className="node-divider" x1={left + 18} y1={footerY - 15} x2={left + box.width - 14} y2={footerY - 15}/>
               <text x={left + 18} y={footerY} className="node-footer">{box.footer.length > 36 ? `${box.footer.slice(0, 35)}…` : box.footer}</text>
@@ -432,7 +444,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
     </div>
     <p className="sr-only">{t("graphHelp")}</p>
     <div className="graph-legend">
-      {(["QUOTES", "SUPPORTS", "REFUTES", "ADDS_CONTEXT", "DERIVED_FROM", "INSUFFICIENT"] as const).map((rel) => {
+      {(["QUOTES", "SUPPORTS", "REFUTES", "ADDS_CONTEXT", "DERIVED_FROM", "DUPLICATES", "INSUFFICIENT"] as const).map((rel) => {
         const count = edgeCounts.get(rel) ?? 0;
         return <span key={rel} className={`legend-item ${count === 0 ? "is-zero" : ""}`}><RelationBadge relation={rel}/>{count > 0 && <b>{count}</b>}</span>;
       })}

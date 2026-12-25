@@ -1,60 +1,36 @@
-# Claim Trail: Auditable evidence provenance versus an unvalidated LLM-only-style baseline
+# Claim Trail: Verifiable quotation trails, copy grouping, and source-group sensitivity
 
 ## Abstract
 
-Large language models can classify a claim and produce a plausible quotation without preserving enough information to audit either result. Claim Trail tests a narrower design: every supporting or refuting relation must point to a contiguous quotation that is present in a saved page snapshot, while duplicate and reprint sources are grouped before independence is counted. We evaluate the implementation on 15 version-controlled offline scenarios containing 20 relation labels and 13 gold evidence fragments. Claim Trail obtains 100.0% micro precision, recall, and F1 for relation classification and exact-fragment extraction on this contract benchmark. A deterministic, unvalidated LLM-only-style baseline obtains 86.7% precision, 65.0% recall, and 74.3% F1 for relation classification; exact-fragment extraction obtains 8.3% precision, 7.7% recall, and 8.0% F1. These figures verify implementation contracts, not open-web generalization. The benchmark is intentionally small and the baseline is a reproducible behavioral proxy rather than a current measurement of a named commercial model.
+Large language models can classify a claim and produce plausible quotations without preserving enough provenance to audit whether a quote exists verbatim in a saved source or whether repeated articles trace back to one publication group. Claim Trail tests a narrower provenance-first pipeline (`pipelineVersion: 3.1.0`): the server segments saved page snapshots into numbered contiguous passages, a structured classifier selects a passage ID and relation (or explicitly reports no relevant passage), and every accepted fragment is re-validated to an exact half-open UTF-16 substring `readableText.slice(start, end)`. Publication copies and reprints are grouped before counting argument-bearing groups, and readers can inspect sensitivity through a pure client-side “What changes without this source?” recalculation.
+
+This note documents the architecture, the **15 offline contract fixtures + 1 standalone instructional counterfactual demo** (`contract-suite-3.1.0`), and the blinded empirical protocol required before claiming open-web generalization. Offline contract checks verify implementation invariants only; they are **not** presented as a live-LLM accuracy benchmark.
 
 ## 1. Research question
 
-Can a provenance-first pipeline make claim analysis more auditable than a workflow that accepts model classifications and generated quotations without checking them against the retrieved page?
+> **How many erroneous citations does the verbatim-quotation requirement filter out, and how many useful arguments does it lose?**
 
-The comparison isolates exact quote validation, source dependency clusters, and a reproducible manifest containing input, configuration, page versions, graph, and execution report. Claim Trail does not calculate the probability that a claim is true. Its output is an evidence state under the retrieved and validated evidence.
+Secondary operational question: when repeated web coverage is grouped by canonical URL, SHA-256 content hash, and Unicode token Jaccard similarity, how often does removing a single publication group change the evidence state?
 
-## 2. System
+## 2. System design
 
-The pipeline normalizes a public English or Russian claim and decomposes compound wording into up to four atomic candidates. The user selects one candidate; the original input and every candidate remain in the audit record. Tavily provides candidate public URLs. Pages are fetched under a public-source safety policy and converted to readable text. Groq returns a structured relation, explanation, article summary, and candidate quotation. A relation is admitted to the graph only when the quotation occurs exactly in the saved readable text.
+1. **Claim normalization & decomposition:** English or Russian claims (20–500 characters) are normalized and decomposed into up to four selectable atomic statements without calling any external provider.
+2. **Candidate retrieval & diversified queue:** Local SearXNG (default, querying external public search engines without paid search keys) or opt-in Tavily (`SEARCH_PROVIDER=tavily` required) returns candidate URLs. Candidates are deduplicated, scored against claim keywords, and round-robin diversified across domains. Fetching (`MAX_LIVE_FETCH_ATTEMPTS=8`) and classification (`MAX_LIVE_SOURCES=4`) have separate budgets; failed fetches, access barriers, duplicate final URLs, and short pages advance the queue without consuming classification slots. If primary search yields zero usable articles, open public-knowledge search (Wikipedia EN/RU + Europe PMC Open Access) runs transparently. Direct-URL mode inspects strictly one supplied page without search.
+3. **Indexed passage selection & verbatim gate:** The server locates the highest-density window within `MODEL_INPUT_CHARACTERS` directly inside `readableText` (preserving UTF-16 offsets) and numbers contiguous passages `[P1]`, `[P2]`, …. Groq returns strict Structured Outputs naming one `passageId` (or `noRelevantPassage: true`) and a relation. The server resolves the ID locally, rejects unknown IDs, and re-validates the fragment via `locateFragment` / `validateFragment`. Literal matches are tried first; whitespace/case/NFC normalization is allowed only to recover coordinates, and canonical `exactText` is always rewritten to `readableText.slice(start, end)`.
+4. **Unified evidence summary & counterfactual recalculation:** `calculateEvidenceSummary` counts only valid `SUPPORTS`/`REFUTES` edges targeting the checked `CLAIM` with a consistent `fragment → source` chain and an available source. Loaded pages, validated fragments, all loaded groups, and argument-bearing groups are tracked separately (returning `0` argument groups when no grounded `SUPPORTS`/`REFUTES` edges exist). `simulateWithoutSourceGroup` runs the same pure function with one publication cluster excluded without mutating stored data or calling providers.
+5. **Auditability & exports:** Every analysis exports product JSON, structured Markdown (separating arguments from structural links and preserving manual audit notes), reproducible snapshots, and W3C PROV JSON-LD verified by `validateProvJsonLd` so every internal `urn:claim-trail:*` reference resolves to a declared entity.
 
-Each page receives a SHA-256 content hash. A page version records the canonical URL, capture time, text length, previous version ID, and whether the page is initial, unchanged, or changed. Sources are grouped by canonical URL, identical hash, or high text similarity. Within each group, the preferred canonical member is a declared primary source when available; identical pages become duplicates and substantial overlaps become reprints. Independent-source counts operate on lineage clusters, not raw result counts.
+## 3. Contract verification vs. empirical evaluation
 
-## 3. Evaluation design
+We strictly separate three layers in `packages/evaluation` and `/evaluation`:
 
-`fixture-benchmark-3.0.0` contains 15 offline cases covering support, refutation, mixed evidence, missing evidence, unavailable primary sources, duplicates, derived publications, and a three-case NIH ODS sports-supplement track. It includes 20 gold evidence-relation labels and 13 unique gold fragments. Three public cases represent true (Mariner 4), false (the Sun is a planet), and disputed (Pluto is the ninth planet) claims.
+1. **Structural contract checks (`contract-suite-3.1.0`):** 15 version-controlled offline fixtures with explicit `(fragment, relation, explanation)` specifications, verifying exact node counts, primary-source states, valid relation sets, zero contradictory reuse of identical text, and 100% resolved PROV JSON-LD links.
+2. **Controlled mechanism illustrations:** Real code paths executed on stored inputs—testing the verbatim gate against deliberate paraphrases/number mutations, running `calculateEvidenceSummary` with and without cluster deduplication on copy/derived scenarios, verifying pure counterfactual transitions on the fictional instructional demo (`demo:bridge-opening-what-if`), and confirming that `applyCorrection` blocks turning a fragment-less gap into `SUPPORTS`/`REFUTES`.
+3. **Live empirical measurements (pending):** The blinded 5-case AVeriTeC sprint (`docs/feasibility-sprint.md`, gold labels sealed in `averitec-gold-sealed.ts`), same-configuration live latency tracking, and a live negative-results register.
 
-**Claim Trail** uses the same graph construction and exact-fragment gate as the application. **LLM-only-style** is a deterministic, version-controlled behavioral proxy. It assigns one relation from surface cues and returns the claim wording as if it were a quotation, omitting provenance validation. This demonstrates the failure mode reproducibly, but is not a benchmark of Groq, OpenAI, Anthropic, or another named model.
+## 4. Threats to validity & boundaries
 
-Relation classification and evidence extraction use micro-averaged set precision, recall, and F1. Extraction counts a true positive only when normalized predicted text exactly matches a gold fragment. Paraphrases are false positives because the evidence contract requires an auditable quotation.
-
-Four deterministic variants also report citation correctness, evidence coverage, source independence, and counterevidence discovery: regular RAG-style output, the complete provenance graph, provenance without related-primary-source discovery, and provenance without deduplication. These are controlled fixture ablations, not live provider measurements.
-
-## 4. Results
-
-| Method | Task | Precision | Recall | F1 |
-|---|---|---:|---:|---:|
-| Claim Trail | Relation classification | 100.0% | 100.0% | 100.0% |
-| LLM-only-style | Relation classification | 86.7% | 65.0% | 74.3% |
-| Claim Trail | Exact evidence extraction | 100.0% | 100.0% | 100.0% |
-| LLM-only-style | Exact evidence extraction | 8.3% | 7.7% | 8.0% |
-
-Claim Trail produces 20 true-positive relation labels with no false positives or false negatives. The baseline produces 13 true positives, two false positives, and misses seven labels. For extraction, Claim Trail matches all 13 gold fragments. The baseline exactly matches one fragment, produces 11 unvalidated paraphrases, and misses 12 gold fragments.
-
-The result supports a limited claim: on the stored contract cases, an exact-match gate prevents generated paraphrases from being represented as quotations, while a multi-relation graph preserves context that a one-label baseline drops.
-
-## 5. Reproducibility
-
-Run `bun run test:evaluation` and `bun run evaluate`. The `/evaluation` dashboard calls the same `evaluateBenchmark()` function. Each analysis exports product JSON, Markdown, W3C PROV-inspired JSON-LD, and a self-contained snapshot containing page text, hashes, versions, lineage, fragments, graph, and run report. The manifest records input/config hashes, provider identifiers, pipeline version, and source-version IDs; provider secrets are excluded.
-
-Schema 3.0 stores a proof snapshot on every `SUPPORTS`, `REFUTES`, `QUOTES`, and `DERIVED_FROM` edge: exact text, source URL, attribution, publication and retrieval time, document offsets and line numbers, relation explanation, and temporal status. The PROV-O export emits `prov:Entity`, `prov:Activity`, and `prov:Agent`, plus `prov:wasDerivedFrom`, `prov:wasQuotedFrom`, `prov:hadPrimarySource`, and attribution relations.
-
-## 6. Negative results
-
-The executable report publishes unavailable links, ambiguous claims, missing primary sources, persisted Groq/Tavily failures, paywalls that were not bypassed, missing attribution-error coverage, and cases where the graph exposes an evidence gap but cannot resolve it. `not_run` and `not_observed` remain distinct from success. The five-case AVeriTeC sprint remains `not-run` until real provider executions are saved.
-
-## 7. Threats to validity
-
-The benchmark is small, authored with knowledge of the implementation, English-only, and built from stored excerpts. Therefore 100% Claim Trail performance is a contract score, not evidence of generalization. The baseline is deterministic and deliberately simple; it captures an unvalidated workflow but not the full capability of a contemporary LLM. Source independence is heuristic when metadata and explicit citation links are missing. Text similarity can group boilerplate or miss translated and heavily edited reprints. A page hash detects text change but does not determine whether the change affects the claim.
-
-Stronger future evaluation should use independently collected claims, blinded annotation by multiple reviewers, inter-annotator agreement, temporal recrawls, and live named-model baselines with fixed prompts and archived outputs.
-
-## 8. Conclusion
-
-Claim Trail’s main contribution is not another truth score. It is an inspectable record that separates summaries from evidence, quotations from generated wording, and independent sources from repeated publication. The contract benchmark shows these constraints are executable and measurable; the next step is testing them under independent annotation and open-web variation.
+- Contract fixtures are authored with knowledge of the implementation; passing 15/15 verifies code invariants, not real-world precision or recall.
+- Publication grouping (`canonicalUrl`, SHA-256, Jaccard `>= 0.72` reprint / `>= 0.90` duplicate) catches copies and close syndication, but two independently written articles can still paraphrase the same underlying primary study.
+- Direct text matching does not prove that a model's relation label is semantically faithful—which is why the blinded evaluation scores **quote existence** and **relation accuracy** separately.
+- Public internet demos must run with `PUBLIC_DEMO_MODE=true` so personal history, external fetches, writes, and local VPN Fake-IP DNS support remain disabled.

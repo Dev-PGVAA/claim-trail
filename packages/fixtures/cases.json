@@ -1,20 +1,385 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "cases": [
-    {"id":"mariner-4","title":"First close-up Mars images","category":"Space history","status":"SUPPORTED","claim":"Mariner 4 returned the first close-up images of Mars.","source_title":"Mariner 4","source_url":"https://science.nasa.gov/mission/mariner-4/","source_text":"Mariner 4 was the first spacecraft to return close-up images of Mars.","fragment":"Mariner 4 was the first spacecraft to return close-up images of Mars.","source_kind":"primary","expected":{"nodes":3,"edges":["SUPPORTS"],"primary":"found"}},
-    {"id":"sun-planet","title":"The Sun is a planet","category":"Astronomy","status":"REFUTED","claim":"The Sun is a planet in the Solar System.","source_title":"The Sun","source_url":"https://science.nasa.gov/sun/","source_text":"The Sun is a star, a hot ball of glowing gases at the heart of our solar system.","fragment":"The Sun is a star, a hot ball of glowing gases at the heart of our solar system.","source_kind":"primary","expected":{"nodes":3,"edges":["REFUTES"],"primary":"found"}},
-    {"id":"pluto-planets","title":"Pluto’s planet classification","category":"Science history","status":"MIXED","claim":"Pluto is the ninth planet in the Solar System.","source_title":"Pluto","source_url":"https://science.nasa.gov/dwarf-planets/pluto/","source_text":"Pluto was once considered our solar system's ninth planet, but has been reclassified as a dwarf planet.","fragment":"Pluto was once considered our solar system's ninth planet, but has been reclassified as a dwarf planet.","source_kind":"primary","expected":{"nodes":5,"edges":["SUPPORTS","REFUTES","ADDS_CONTEXT"],"primary":"found"}},
-    {"id":"unknown-radio","title":"Unverifiable local-history claim","category":"Insufficient evidence","status":"INSUFFICIENT","claim":"The first local radio broadcast in Riverton occurred in 1912.","source_title":"Riverton archive index","source_url":"https://www.loc.gov/","source_text":"The archive index lists regional newspapers and broadcast records.","fragment":"","source_kind":"unknown","expected":{"nodes":3,"edges":["INSUFFICIENT"],"primary":"not_found"}},
-    {"id":"hubble-duplicate","title":"Duplicate coverage chain","category":"Provenance","status":"SUPPORTED","claim":"The Hubble Space Telescope was launched in 1990.","source_title":"Hubble Space Telescope","source_url":"https://science.nasa.gov/mission/hubble/","source_text":"The Hubble Space Telescope was launched in 1990 and deployed from space shuttle Discovery.","fragment":"The Hubble Space Telescope was launched in 1990 and deployed from space shuttle Discovery.","source_kind":"primary","expected":{"nodes":5,"edges":["SUPPORTS","CITES","DERIVED_FROM"],"primary":"found"}},
-    {"id":"unavailable-primary","title":"Unavailable primary source","category":"Source availability","status":"INSUFFICIENT","claim":"The 1893 Harbor report recorded a lighthouse closure.","source_title":"Harbor report catalogue","source_url":"https://catalog.archives.gov/","source_text":"The report catalogue entry is currently unavailable in this fixture.","fragment":"","source_kind":"primary","availability":"unavailable","expected":{"nodes":3,"edges":["INSUFFICIENT"],"primary":"unavailable"}},
-    {"id":"water-formula","title":"Water composition","category":"Chemistry","status":"SUPPORTED","claim":"A water molecule has two hydrogen atoms and one oxygen atom.","source_title":"Water","source_url":"https://www.usgs.gov/special-topics/water-science-school/science/water-questions-answers","source_text":"A water molecule consists of two hydrogen atoms and one oxygen atom.","fragment":"A water molecule consists of two hydrogen atoms and one oxygen atom.","source_kind":"primary","expected":{"nodes":3,"edges":["SUPPORTS"],"primary":"found"}},
-    {"id":"everest-height","title":"Everest height context","category":"Geography","status":"MIXED","claim":"Mount Everest is exactly 8,848 metres high.","source_title":"Mount Everest","source_url":"https://education.nationalgeographic.org/resource/mount-everest/","source_text":"Mount Everest is about 8,849 meters high. Earlier measurements commonly reported 8,848 meters.","fragment":"Mount Everest is about 8,849 meters high.","source_kind":"secondary","expected":{"nodes":5,"edges":["REFUTES","ADDS_CONTEXT","SUPPORTS"],"primary":"unknown"}},
-    {"id":"mercury-year","title":"Mercury’s orbital period","category":"Astronomy","status":"SUPPORTED","claim":"Mercury completes an orbit around the Sun in about 88 Earth days.","source_title":"Mercury","source_url":"https://science.nasa.gov/mercury/facts/","source_text":"A year on Mercury is just 88 days long.","fragment":"A year on Mercury is just 88 days long.","source_kind":"primary","expected":{"nodes":3,"edges":["SUPPORTS"],"primary":"found"}},
-    {"id":"voyager-interstellar","title":"Voyager 1 status","category":"Space exploration","status":"SUPPORTED","claim":"Voyager 1 entered interstellar space in 2012.","source_title":"Voyager","source_url":"https://science.nasa.gov/mission/voyager/","source_text":"In 2012, Voyager 1 became the first spacecraft to enter interstellar space.","fragment":"In 2012, Voyager 1 became the first spacecraft to enter interstellar space.","source_kind":"primary","expected":{"nodes":3,"edges":["SUPPORTS"],"primary":"found"}},
-    {"id":"amazon-length","title":"Amazon River length uncertainty","category":"Geography","status":"INSUFFICIENT","claim":"The Amazon River is definitively the longest river in the world.","source_title":"River measurement overview","source_url":"https://www.usgs.gov/","source_text":"Different methods of measuring rivers can produce different reported lengths.","fragment":"","source_kind":"unknown","expected":{"nodes":3,"edges":["INSUFFICIENT","ADDS_CONTEXT"],"primary":"unknown"}},
-    {"id":"gps-derived","title":"Derived publication","category":"Provenance","status":"SUPPORTED","claim":"The first GPS satellite was launched in 1978.","source_title":"GPS history","source_url":"https://www.gps.gov/systems/gps/space/","source_text":"The first GPS satellite was launched in 1978.","fragment":"The first GPS satellite was launched in 1978.","source_kind":"primary","expected":{"nodes":5,"edges":["SUPPORTS","DUPLICATES","DERIVED_FROM"],"primary":"found"}},
-    {"id":"supplement-creatine","title":"Creatine and repeated intense effort","category":"Sports supplements","status":"SUPPORTED","claim":"Creatine supplements can improve performance during repeated short bursts of intense activity.","source_title":"Dietary Supplements for Exercise and Athletic Performance","source_url":"https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/","source_text":"Overall, creatine enhances performance during repeated short bursts of intense, intermittent activity (lasting up to about 2.5 minutes at a time), such as sprinting and weightlifting.","fragment":"Overall, creatine enhances performance during repeated short bursts of intense, intermittent activity (lasting up to about 2.5 minutes at a time), such as sprinting and weightlifting.","source_kind":"primary","expected":{"nodes":3,"edges":["SUPPORTS"],"primary":"found"}},
-    {"id":"supplement-arginine","title":"Arginine and strength performance","category":"Sports supplements","status":"REFUTED","claim":"Arginine supplements consistently increase strength and athletic performance.","source_title":"Dietary Supplements for Exercise and Athletic Performance","source_url":"https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/","source_text":"Although the research is limited, arginine supplements seem to have little to no effect on strengthening and muscle-building exercises (like bodybuilding) or aerobic activities (like running and cycling).","fragment":"Although the research is limited, arginine supplements seem to have little to no effect on strengthening and muscle-building exercises (like bodybuilding) or aerobic activities (like running and cycling).","source_kind":"primary","expected":{"nodes":3,"edges":["REFUTES"],"primary":"found"}},
-    {"id":"supplement-citrulline","title":"Citrulline performance certainty","category":"Sports supplements","status":"INSUFFICIENT","claim":"Current research establishes that citrulline supplements improve athletic performance.","source_title":"Dietary Supplements for Exercise and Athletic Performance","source_url":"https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/","source_text":"The research on citrulline as a performance supplement is limited. A few studies find that citrulline might help improve, hinder, or have no effect on performance.","fragment":"The research on citrulline as a performance supplement is limited. A few studies find that citrulline might help improve, hinder, or have no effect on performance.","source_kind":"primary","expected":{"nodes":3,"edges":["INSUFFICIENT"],"primary":"found"}}
+    {
+      "id": "mariner-4",
+      "title": "First close-up Mars images",
+      "category": "Space history",
+      "status": "SUPPORTED",
+      "claim": "Mariner 4 returned the first close-up images of Mars.",
+      "source_title": "Mariner 4",
+      "source_url": "https://science.nasa.gov/mission/mariner-4/",
+      "source_text": "Mariner 4 was the first spacecraft to return close-up images of Mars.",
+      "fragment": "Mariner 4 was the first spacecraft to return close-up images of Mars.",
+      "source_kind": "primary",
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "Mariner 4 was the first spacecraft to return close-up images of Mars.",
+          "relation": "SUPPORTS",
+          "explanation": "The NASA mission record explicitly states that Mariner 4 was the first spacecraft to return close-up images of Mars."
+        }
+      ],
+      "expected": { "nodes": 3, "edges": ["QUOTES", "SUPPORTS"], "primary": "found" }
+    },
+    {
+      "id": "sun-planet",
+      "title": "The Sun is a planet",
+      "category": "Astronomy",
+      "status": "REFUTED",
+      "claim": "The Sun is a planet in the Solar System.",
+      "source_title": "The Sun",
+      "source_url": "https://science.nasa.gov/sun/",
+      "source_text": "The Sun is a star, a hot ball of glowing gases at the heart of our solar system.",
+      "fragment": "The Sun is a star, a hot ball of glowing gases at the heart of our solar system.",
+      "source_kind": "primary",
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "The Sun is a star, a hot ball of glowing gases at the heart of our solar system.",
+          "relation": "REFUTES",
+          "explanation": "The NASA solar record directly identifies the Sun as a star rather than a planet."
+        }
+      ],
+      "expected": { "nodes": 3, "edges": ["QUOTES", "REFUTES"], "primary": "found" }
+    },
+    {
+      "id": "pluto-planets",
+      "title": "Pluto’s planet classification",
+      "category": "Science history",
+      "status": "MIXED",
+      "claim": "Pluto is classified as a planet in the Solar System.",
+      "source_title": "Pluto",
+      "source_url": "https://science.nasa.gov/dwarf-planets/pluto/",
+      "source_text": "From 1930 until 2006, Pluto was widely listed as the ninth planet in the Solar System. In August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet rather than one of the eight major planets.",
+      "fragment": "In August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet rather than one of the eight major planets.",
+      "source_kind": "primary",
+      "extra_sources": [
+        {
+          "title": "Geophysical Planet Definition Overview",
+          "url": "https://pluto.jhuapl.edu/News-Center/News-Article.php?page=20170217",
+          "kind": "secondary",
+          "text": "Several planetary scientists advocate a geophysical definition of planets under which Pluto remains classified as a planet alongside the eight major planets."
+        }
+      ],
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "In August 2006, the International Astronomical Union reclassified Pluto as a dwarf planet rather than one of the eight major planets.",
+          "relation": "REFUTES",
+          "explanation": "Under the 2006 IAU resolution, Pluto is classified as a dwarf planet rather than one of the eight major planets."
+        },
+        {
+          "source_index": 1,
+          "fragment": "Several planetary scientists advocate a geophysical definition of planets under which Pluto remains classified as a planet alongside the eight major planets.",
+          "relation": "SUPPORTS",
+          "explanation": "A competing geophysical definition advocated by some planetary scientists still classifies Pluto as a planet."
+        },
+        {
+          "source_index": 0,
+          "fragment": "From 1930 until 2006, Pluto was widely listed as the ninth planet in the Solar System.",
+          "relation": "ADDS_CONTEXT",
+          "explanation": "Historical context separates the 1930–2006 convention from the current classification debate."
+        }
+      ],
+      "expected": { "nodes": 6, "edges": ["QUOTES", "REFUTES", "SUPPORTS", "ADDS_CONTEXT"], "primary": "found" }
+    },
+    {
+      "id": "unknown-radio",
+      "title": "Unverifiable local-history claim",
+      "category": "Insufficient evidence",
+      "status": "INSUFFICIENT",
+      "claim": "The first local radio broadcast in Riverton occurred in 1912.",
+      "source_title": "Riverton archive index",
+      "source_url": "https://www.loc.gov/",
+      "source_text": "The archive index lists regional newspapers and broadcast records.",
+      "fragment": "",
+      "source_kind": "unknown",
+      "missing_primary": true,
+      "relations": [],
+      "expected": { "nodes": 3, "edges": ["INSUFFICIENT"], "primary": "not_found" }
+    },
+    {
+      "id": "hubble-duplicate",
+      "title": "Duplicate coverage chain",
+      "category": "Provenance",
+      "status": "SUPPORTED",
+      "claim": "The Hubble Space Telescope was launched in 1990.",
+      "source_title": "Hubble Space Telescope",
+      "source_url": "https://science.nasa.gov/mission/hubble/",
+      "source_text": "The Hubble Space Telescope was launched in 1990 and deployed from space shuttle Discovery.",
+      "fragment": "The Hubble Space Telescope was launched in 1990 and deployed from space shuttle Discovery.",
+      "source_kind": "primary",
+      "extra_sources": [
+        {
+          "title": "Space News Digest: Hubble Launch Recap",
+          "url": "https://example.org/digests/hubble-launch-recap",
+          "kind": "secondary",
+          "derived": true,
+          "text": "Summary citing NASA: The Hubble Space Telescope was launched in 1990 and deployed from space shuttle Discovery."
+        }
+      ],
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "The Hubble Space Telescope was launched in 1990 and deployed from space shuttle Discovery.",
+          "relation": "SUPPORTS",
+          "explanation": "The NASA mission record directly confirms the 1990 launch of the Hubble Space Telescope."
+        }
+      ],
+      "structural_edges": [
+        {
+          "from_source_index": 1,
+          "to_source_index": 0,
+          "relation": "DERIVED_FROM",
+          "use_fragment_index": 0,
+          "explanation": "This secondary recap depends on the primary NASA mission record and is not independent evidence."
+        },
+        {
+          "from_source_index": 1,
+          "to_source_index": 0,
+          "relation": "CITES",
+          "explanation": "The secondary recap explicitly cites the primary NASA mission page."
+        }
+      ],
+      "expected": { "nodes": 4, "edges": ["QUOTES", "SUPPORTS", "CITES", "DERIVED_FROM"], "primary": "found" }
+    },
+    {
+      "id": "unavailable-primary",
+      "title": "Unavailable primary source",
+      "category": "Source availability",
+      "status": "INSUFFICIENT",
+      "claim": "The 1893 Harbor report recorded a lighthouse closure.",
+      "source_title": "Harbor report catalogue",
+      "source_url": "https://catalog.archives.gov/",
+      "source_text": "The report catalogue entry is currently unavailable in this fixture.",
+      "fragment": "",
+      "source_kind": "primary",
+      "availability": "unavailable",
+      "relations": [],
+      "expected": { "nodes": 3, "edges": ["INSUFFICIENT"], "primary": "unavailable" }
+    },
+    {
+      "id": "water-formula",
+      "title": "Water composition",
+      "category": "Chemistry",
+      "status": "SUPPORTED",
+      "claim": "A water molecule has two hydrogen atoms and one oxygen atom.",
+      "source_title": "Water",
+      "source_url": "https://www.usgs.gov/special-topics/water-science-school/science/water-questions-answers",
+      "source_text": "A water molecule consists of two hydrogen atoms and one oxygen atom.",
+      "fragment": "A water molecule consists of two hydrogen atoms and one oxygen atom.",
+      "source_kind": "primary",
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "A water molecule consists of two hydrogen atoms and one oxygen atom.",
+          "relation": "SUPPORTS",
+          "explanation": "The USGS chemistry reference states the exact atomic composition of a water molecule."
+        }
+      ],
+      "expected": { "nodes": 3, "edges": ["QUOTES", "SUPPORTS"], "primary": "found" }
+    },
+    {
+      "id": "everest-height",
+      "title": "Everest height context",
+      "category": "Geography",
+      "status": "MIXED",
+      "claim": "Mount Everest's official surveyed elevation is 8,848 metres.",
+      "source_title": "Mount Everest Elevation Surveys",
+      "source_url": "https://education.nationalgeographic.org/resource/mount-everest/",
+      "source_text": "The 1954 Survey of India established Mount Everest's widely cited elevation at 8,848 meters. In December 2020, Nepal and China jointly announced Mount Everest's official snow elevation as 8,848.86 meters, replacing the 8,848-meter figure. Reported figures also differ depending on whether surveys measure rock height or snow-cap height.",
+      "fragment": "In December 2020, Nepal and China jointly announced Mount Everest's official snow elevation as 8,848.86 meters, replacing the 8,848-meter figure.",
+      "source_kind": "secondary",
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "In December 2020, Nepal and China jointly announced Mount Everest's official snow elevation as 8,848.86 meters, replacing the 8,848-meter figure.",
+          "relation": "REFUTES",
+          "explanation": "The 2020 joint Nepal–China survey reports 8,848.86 meters and supersedes the earlier 8,848-meter figure."
+        },
+        {
+          "source_index": 0,
+          "fragment": "The 1954 Survey of India established Mount Everest's widely cited elevation at 8,848 meters.",
+          "relation": "SUPPORTS",
+          "explanation": "The widely cited 1954 Survey of India measurement established 8,848 meters as an official surveyed elevation."
+        },
+        {
+          "source_index": 0,
+          "fragment": "Reported figures also differ depending on whether surveys measure rock height or snow-cap height.",
+          "relation": "ADDS_CONTEXT",
+          "explanation": "Rock height versus snow-cap measurement explains why official elevation surveys differ."
+        }
+      ],
+      "expected": { "nodes": 5, "edges": ["QUOTES", "REFUTES", "SUPPORTS", "ADDS_CONTEXT"], "primary": "unknown" }
+    },
+    {
+      "id": "mercury-year",
+      "title": "Mercury’s orbital period",
+      "category": "Astronomy",
+      "status": "SUPPORTED",
+      "claim": "Mercury completes an orbit around the Sun in about 88 Earth days.",
+      "source_title": "Mercury",
+      "source_url": "https://science.nasa.gov/mercury/facts/",
+      "source_text": "A year on Mercury is just 88 days long.",
+      "fragment": "A year on Mercury is just 88 days long.",
+      "source_kind": "primary",
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "A year on Mercury is just 88 days long.",
+          "relation": "SUPPORTS",
+          "explanation": "The NASA planetary factsheet confirms Mercury's orbital period is 88 days."
+        }
+      ],
+      "expected": { "nodes": 3, "edges": ["QUOTES", "SUPPORTS"], "primary": "found" }
+    },
+    {
+      "id": "voyager-interstellar",
+      "title": "Voyager 1 status",
+      "category": "Space exploration",
+      "status": "SUPPORTED",
+      "claim": "Voyager 1 entered interstellar space in 2012.",
+      "source_title": "Voyager",
+      "source_url": "https://science.nasa.gov/mission/voyager/",
+      "source_text": "In 2012, Voyager 1 became the first spacecraft to enter interstellar space.",
+      "fragment": "In 2012, Voyager 1 became the first spacecraft to enter interstellar space.",
+      "source_kind": "primary",
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "In 2012, Voyager 1 became the first spacecraft to enter interstellar space.",
+          "relation": "SUPPORTS",
+          "explanation": "The NASA mission record directly confirms Voyager 1 entered interstellar space in 2012."
+        }
+      ],
+      "expected": { "nodes": 3, "edges": ["QUOTES", "SUPPORTS"], "primary": "found" }
+    },
+    {
+      "id": "amazon-length",
+      "title": "Amazon River length uncertainty",
+      "category": "Geography",
+      "status": "INSUFFICIENT",
+      "claim": "The Amazon River is definitively the longest river in the world.",
+      "source_title": "River measurement overview",
+      "source_url": "https://www.usgs.gov/",
+      "source_text": "Different methods of measuring rivers can produce different reported lengths.",
+      "fragment": "",
+      "source_kind": "unknown",
+      "context_note": {
+        "label": "Measurement methods produce varying length claims",
+        "explanation": "The source notes methodological variation but provides no verified fragment settling the absolute superlative."
+      },
+      "relations": [],
+      "expected": { "nodes": 4, "edges": ["INSUFFICIENT", "ADDS_CONTEXT"], "primary": "unknown" }
+    },
+    {
+      "id": "gps-derived",
+      "title": "Derived publication",
+      "category": "Provenance",
+      "status": "SUPPORTED",
+      "claim": "The first GPS satellite was launched in 1978.",
+      "source_title": "GPS history",
+      "source_url": "https://www.gps.gov/systems/gps/space/",
+      "source_text": "The first GPS satellite was launched in 1978.",
+      "fragment": "The first GPS satellite was launched in 1978.",
+      "source_kind": "primary",
+      "extra_sources": [
+        {
+          "title": "Navigation Chronicle: GPS Timeline Reprint",
+          "url": "https://example.org/reprints/gps-timeline",
+          "kind": "secondary",
+          "derived": true,
+          "text": "The first GPS satellite was launched in 1978."
+        }
+      ],
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "The first GPS satellite was launched in 1978.",
+          "relation": "SUPPORTS",
+          "explanation": "The official GPS program history confirms the first GPS satellite launched in 1978."
+        }
+      ],
+      "structural_edges": [
+        {
+          "from_source_index": 1,
+          "to_source_index": 0,
+          "relation": "DUPLICATES",
+          "explanation": "This publication repeats the primary text verbatim and belongs to the same source cluster."
+        },
+        {
+          "from_source_index": 1,
+          "to_source_index": 0,
+          "relation": "DERIVED_FROM",
+          "use_fragment_index": 0,
+          "explanation": "The duplicate publication is derived from the primary GPS program record."
+        }
+      ],
+      "expected": { "nodes": 4, "edges": ["QUOTES", "SUPPORTS", "DUPLICATES", "DERIVED_FROM"], "primary": "found" }
+    },
+    {
+      "id": "supplement-creatine",
+      "title": "Creatine and repeated intense effort",
+      "category": "Sports supplements",
+      "status": "SUPPORTED",
+      "claim": "Creatine supplements can improve performance during repeated short bursts of intense activity.",
+      "source_title": "Dietary Supplements for Exercise and Athletic Performance",
+      "source_url": "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/",
+      "source_text": "Overall, creatine enhances performance during repeated short bursts of intense, intermittent activity (lasting up to about 2.5 minutes at a time), such as sprinting and weightlifting.",
+      "fragment": "Overall, creatine enhances performance during repeated short bursts of intense, intermittent activity (lasting up to about 2.5 minutes at a time), such as sprinting and weightlifting.",
+      "source_kind": "primary",
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "Overall, creatine enhances performance during repeated short bursts of intense, intermittent activity (lasting up to about 2.5 minutes at a time), such as sprinting and weightlifting.",
+          "relation": "SUPPORTS",
+          "explanation": "The NIH ODS consumer factsheet directly supports improved performance during repeated short bursts of intense activity."
+        }
+      ],
+      "expected": { "nodes": 3, "edges": ["QUOTES", "SUPPORTS"], "primary": "found" }
+    },
+    {
+      "id": "supplement-arginine",
+      "title": "Arginine and strength performance",
+      "category": "Sports supplements",
+      "status": "REFUTED",
+      "claim": "Arginine supplements consistently increase strength and athletic performance.",
+      "source_title": "Dietary Supplements for Exercise and Athletic Performance",
+      "source_url": "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/",
+      "source_text": "Although the research is limited, arginine supplements seem to have little to no effect on strengthening and muscle-building exercises (like bodybuilding) or aerobic activities (like running and cycling).",
+      "fragment": "Although the research is limited, arginine supplements seem to have little to no effect on strengthening and muscle-building exercises (like bodybuilding) or aerobic activities (like running and cycling).",
+      "source_kind": "primary",
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "Although the research is limited, arginine supplements seem to have little to no effect on strengthening and muscle-building exercises (like bodybuilding) or aerobic activities (like running and cycling).",
+          "relation": "REFUTES",
+          "explanation": "The NIH ODS summary reports little to no effect on strengthening, muscle-building, or aerobic performance."
+        }
+      ],
+      "expected": { "nodes": 3, "edges": ["QUOTES", "REFUTES"], "primary": "found" }
+    },
+    {
+      "id": "supplement-citrulline",
+      "title": "Citrulline performance certainty",
+      "category": "Sports supplements",
+      "status": "INSUFFICIENT",
+      "claim": "Current research establishes that citrulline supplements improve athletic performance.",
+      "source_title": "Dietary Supplements for Exercise and Athletic Performance",
+      "source_url": "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/",
+      "source_text": "The research on citrulline as a performance supplement is limited. A few studies find that citrulline might help improve, hinder, or have no effect on performance.",
+      "fragment": "The research on citrulline as a performance supplement is limited. A few studies find that citrulline might help improve, hinder, or have no effect on performance.",
+      "source_kind": "primary",
+      "relations": [
+        {
+          "source_index": 0,
+          "fragment": "The research on citrulline as a performance supplement is limited. A few studies find that citrulline might help improve, hinder, or have no effect on performance.",
+          "relation": "INSUFFICIENT",
+          "explanation": "The NIH ODS summary explicitly states that research is limited and mixed, so improvement is not established."
+        }
+      ],
+      "expected": { "nodes": 3, "edges": ["QUOTES", "INSUFFICIENT"], "primary": "found" }
+    }
   ]
 }

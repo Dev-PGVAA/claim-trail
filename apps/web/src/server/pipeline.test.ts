@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { Analysis } from "@claim/core";
-import { candidateSources, ensureEvidenceGap } from "./pipeline";
+import { applyCorrection, revertCorrection, validateProvJsonLd, toProvJsonLd, type Analysis } from "@claim/core";
+import { candidateSources, ensureEvidenceGap, runLiveAnalysis, type FetchedArticle } from "./pipeline";
+import type { ModelClassificationResult, SearchProvider, StructuredModelProvider } from "./providers";
 
 function analysis(): Analysis {
   const createdAt = "2026-08-09T00:00:00.000Z";
@@ -9,6 +10,23 @@ function analysis(): Analysis {
     nodes: [{ id: "claim:test", type: "CLAIM", label: "The Sun is a planet in the Solar System.", createdBy: "automatic", confidence: 1, metadata: {} }], edges: [], sources: [], fragments: [], events: [],
   };
 }
+
+function fakeFetched(url: string, title: string, text: string): FetchedArticle {
+  return {
+    finalUrl: url,
+    html: "",
+    readableText: text,
+    title,
+    author: null,
+    organization: new URL(url).hostname,
+    publishedAt: "2025-04-01T00:00:00.000Z",
+    httpStatus: 200,
+    contentType: "text/html; charset=utf-8",
+    retrievalMethod: "html",
+  };
+}
+
+const longPad = " Дополнительный контекст статьи для проверки минимальной длины читаемого текста в источнике и корректности сохранения снимка страницы для аудита.";
 
 describe("ensureEvidenceGap", () => {
   test("adds one truthful missing-evidence relation to an otherwise disconnected claim", () => {
@@ -37,5 +55,200 @@ describe("candidateSources", () => {
     const results = [{ url: "https://example.org/result", title: "Result", rank: 1, snippet: "Snippet" }];
     const search = { identifier: "test-search", search: async () => results };
     await expect(candidateSources("A sufficiently long public factual claim.", null, search)).resolves.toBe(results);
+  });
+});
+
+describe("Acceptance A — end-to-end runLiveAnalysis with mocked providers", () => {
+  const claim = "Креатин повышает результативность в коротких интенсивных подходах.";
+
+  test("4 distinct pages -> 2 accepted secondary quotes, 2 rejections -> 2 argument groups, 0 primary, valid PROV-LD", async () => {
+    const pages: Record<string, FetchedArticle> = {
+      "https://workoutify.example/creatine": fakeFetched(
+        "https://workoutify.example/creatine",
+        "Workoutify: Креатин в тренировках",
+        `Обзор спортивных добавок. Креатин повышает мощность в коротких взрывных подходах на 10–20% по данным обзоров.${longPad}`,
+      ),
+      "https://fitguide.example/creatine-guide": fakeFetched(
+        "https://fitguide.example/creatine-guide",
+        "FitGuide: Польза креатина",
+        `Практическое руководство для атлетов. Приём моногидрата креатина улучшает результаты в повторных коротких спринтах и подходах с высокой интенсивностью.${longPad}`,
+      ),
+      "https://general-blog.example/gym-tips": fakeFetched(
+        "https://general-blog.example/gym-tips",
+        "General Gym Tips",
+        `В этой заметке обсуждаются режим сна, гидратация и выбор кроссовок для бега на длинные дистанции.${longPad}`,
+      ),
+      "https://nutrition-portal.example/overview": fakeFetched(
+        "https://nutrition-portal.example/overview",
+        "Nutrition Portal",
+        `Статья перечисляет популярные добавки для фитнеса и базовые советы по сбалансированному рациону.${longPad}`,
+      ),
+    };
+
+    const search: SearchProvider = {
+      identifier: "searxng",
+      search: async () => Object.entries(pages).map(([url, page], index) => ({
+        url, title: page.title ?? url, rank: index + 1, snippet: "креатин результативность",
+      })),
+    };
+
+    const model: StructuredModelProvider = {
+      identifier: "groq:test-model",
+      quoteMode: "indexed_passage",
+      classify: async (_claim, text): Promise<ModelClassificationResult> => {
+        if (text.includes("Workoutify") || text.includes("10–20%")) {
+          const quote = "Креатин повышает мощность в коротких взрывных подходах на 10–20% по данным обзоров.";
+          const start = text.indexOf(quote);
+          return {
+            outcome: "classified", relation: "SUPPORTS", exactText: quote, passageId: "P2",
+            passageRange: { start, end: start + quote.length }, matchMethod: "indexed_passage",
+            explanation: "Вторичный обзор подтверждает рост результативности в коротких подходах.",
+            summary: "Статья описывает влияние креатина на короткие подходы.",
+            sourceRole: "secondary", sourceRoleExplanation: "Статья пересказывает опубликованные обзоры.",
+          };
+        }
+        if (text.includes("повторных коротких спринтах")) {
+          const quote = "Приём моногидрата креатина улучшает результаты в повторных коротких спринтах и подходах с высокой интенсивностью.";
+          const start = text.indexOf(quote);
+          return {
+            outcome: "classified", relation: "SUPPORTS", exactText: quote, passageId: "P2",
+            passageRange: { start, end: start + quote.length }, matchMethod: "indexed_passage",
+            explanation: "Руководство подтверждает эффект креатина при коротких интенсивных нагрузках.",
+            summary: "Руководство по применению креатина.",
+            sourceRole: "secondary", sourceRoleExplanation: "Популярное руководство, ссылающееся на исследования.",
+          };
+        }
+        if (text.includes("режим сна")) {
+          return {
+            outcome: "no_relevant_quote", relation: "INSUFFICIENT",
+            explanation: "В статье нет сведений о креатине.",
+            summary: "Общие советы по тренировкам и сну.",
+            sourceRole: "secondary", sourceRoleExplanation: "Общая заметка без ссылок на исследования.",
+          };
+        }
+        return {
+          outcome: "invalid_passage_id", requestedPassageId: "P99", relation: "SUPPORTS",
+          explanation: "Несуществующий ID.",
+          summary: "Обзор добавок.",
+          sourceRole: "secondary", sourceRoleExplanation: "Обзорная публикация.",
+        };
+      },
+    };
+
+    const result = await runLiveAnalysis(claim, claim, "ru", [], [claim], null, null, {
+      search,
+      fallbackSearch: null,
+      model,
+      fetchArticle: async (url) => pages[url]!,
+    });
+
+    expect(result.status).toBe("completed");
+    expect(result.errors).toHaveLength(0);
+    expect(result.sources).toHaveLength(4);
+    expect(result.fragments.filter((f) => f.validationState === "valid")).toHaveLength(2);
+    expect(result.warnings).toHaveLength(2);
+    expect(result.evidenceSummary).toMatchObject({
+      status: "SUPPORTED",
+      supportingCount: 2,
+      refutingCount: 0,
+      fetchedSourceCount: 4,
+      validatedFragmentCount: 2,
+      availableClusterCount: 4,
+      independentSourceCount: 2,
+      acceptedSourceRoles: { primary: 0, secondary: 2, unknown: 0 },
+    });
+
+    // Separate timed stages & outcome codes
+    const outcomes = result.runReport?.steps.map((s) => s.outcomeCode) ?? [];
+    expect(outcomes).toContain("fetch_ok");
+    expect(outcomes).toContain("quote_validated");
+    expect(outcomes).toContain("no_relevant_quote");
+    expect(outcomes).toContain("invalid_passage_id");
+
+    // PROV JSON-LD internal links all valid
+    expect(validateProvJsonLd(toProvJsonLd(result))).toEqual({ ok: true, unresolvedIds: [] });
+
+    // Manual correction & revert on a live evidence edge
+    const supportEdge = result.edges.find((e) => e.relationType === "SUPPORTS")!;
+    const corrected = applyCorrection(result, supportEdge.id, "ADDS_CONTEXT", "Только вторичный пересказ");
+    expect(corrected.evidenceSummary?.supportingCount).toBe(1);
+    expect(corrected.evidenceSummary?.independentSourceCount).toBe(1);
+    const reverted = revertCorrection(corrected, supportEdge.id);
+    expect(reverted.evidenceSummary?.supportingCount).toBe(2);
+    expect(reverted.edges.find((e) => e.id === supportEdge.id)?.createdBy).toBe("automatic");
+  });
+
+  test("when all candidates are rejected -> status INSUFFICIENT and 0 argument groups (without technical failure)", async () => {
+    const pages: Record<string, FetchedArticle> = {
+      "https://a.example/1": fakeFetched("https://a.example/1", "Page A", `Несвязанный текст о питании и прогулках на свежем воздухе.${longPad}`),
+      "https://b.example/2": fakeFetched("https://b.example/2", "Page B", `Ещё одна несвязанная статья о планировании отдыха.${longPad}`),
+    };
+    const result = await runLiveAnalysis(claim, claim, "ru", [], [claim], null, null, {
+      search: { identifier: "searxng", search: async () => Object.keys(pages).map((url, idx) => ({ url, title: `Page ${idx + 1}`, rank: idx + 1, snippet: "text" })) },
+      fallbackSearch: null,
+      model: {
+        identifier: "groq:test",
+        classify: async () => ({
+          outcome: "no_relevant_quote", relation: "INSUFFICIENT",
+          explanation: "Релевантной цитаты нет.", summary: "Статья на другую тему.",
+          sourceRole: "secondary", sourceRoleExplanation: "Вторичная заметка.",
+        }),
+      },
+      fetchArticle: async (url) => pages[url]!,
+    });
+
+    expect(result.status).toBe("completed");
+    expect(result.evidenceSummary?.status).toBe("INSUFFICIENT");
+    expect(result.evidenceSummary?.independentSourceCount).toBe(0);
+    expect(result.evidenceSummary?.fetchedSourceCount).toBe(2);
+    expect(result.evidenceSummary?.availableClusterCount).toBe(2);
+  });
+
+  test("groups duplicate copies into 1 argument group and falls back to open-knowledge when primary pages all fail", async () => {
+    const sharedText = `Креатин достоверно повышает производительность в коротких высокоинтенсивных подходах.${longPad}`;
+    const pages: Record<string, FetchedArticle> = {
+      "https://copy1.example/a": fakeFetched("https://copy1.example/a", "Copy 1", sharedText),
+      "https://copy2.example/b": fakeFetched("https://copy2.example/b", "Copy 2", sharedText),
+    };
+    const result = await runLiveAnalysis(claim, claim, "ru", [], [claim], null, null, {
+      search: {
+        identifier: "searxng",
+        search: async () => [
+          { url: "https://dead1.example/403", title: "Dead 1", rank: 1, snippet: "creatine" },
+          { url: "https://dead2.example/403", title: "Dead 2", rank: 2, snippet: "creatine" },
+        ],
+      },
+      fallbackSearch: {
+        identifier: "open-knowledge:wikipedia+europepmc",
+        search: async () => [
+          { url: "https://copy1.example/a", title: "Copy 1", rank: 1, snippet: "creatine" },
+          { url: "https://copy2.example/b", title: "Copy 2", rank: 2, snippet: "creatine" },
+        ],
+      },
+      model: {
+        identifier: "groq:test",
+        classify: async (_c, text) => {
+          const quote = "Креатин достоверно повышает производительность в коротких высокоинтенсивных подходах.";
+          const start = text.indexOf(quote);
+          return {
+            outcome: "classified", relation: "SUPPORTS", exactText: quote, passageId: "P1",
+            passageRange: { start, end: start + quote.length }, matchMethod: "indexed_passage",
+            explanation: "Подтверждает тезис.", summary: "Текст про креатин.",
+            sourceRole: "secondary", sourceRoleExplanation: "Вторичный источник.",
+          };
+        },
+      },
+      fetchArticle: async (url) => {
+        if (url.includes("dead")) throw new Error("The source returned HTTP 403.");
+        return pages[url]!;
+      },
+    });
+
+    expect(result.sources).toHaveLength(2);
+    expect(result.fragments).toHaveLength(2);
+    expect(result.evidenceSummary?.status).toBe("SUPPORTED");
+    // Two identical copies -> 1 publication group!
+    expect(result.evidenceSummary?.independentSourceCount).toBe(1);
+    expect(result.runReport?.searchProvider).toContain("open-knowledge");
   });
 });

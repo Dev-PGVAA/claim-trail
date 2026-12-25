@@ -6,55 +6,273 @@ import { useLanguage } from "./i18n";
 import { demoRu } from "./demo-copy";
 
 type Report = ReturnType<typeof evaluateBenchmark>;
-const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
-
-function MetricCell({ label, value }: { label: string; value: number }) {
-  return <div className="metric-cell"><span>{label}</span><strong>{percent(value)}</strong><div aria-hidden="true"><i style={{ width: percent(value) }}/></div></div>;
-}
 
 export function EvaluationDashboard({ report }: { report: Report }) {
-  const { label, language, message } = useLanguage(); const ru = language === "ru";
+  const { label, language, message } = useLanguage();
+  const ru = language === "ru";
+
   return <div className="research-page evaluation-page">
-    <header className="research-heading"><h1>{ru ? "Метрики, которые можно пересчитать." : "Metrics you can recalculate."}</h1><p>{ru ? `Точность, полнота и F1 считаются одним и тем же кодом в панели оценки, тестах и отчёте. ${report.caseCount} офлайн-фикстур проверяют контракт системы, а не заявляют качество на всём интернете.` : `Precision, recall, and F1 come from the same code used by the dashboard, tests, and report. The ${report.caseCount} offline fixtures test the system contract; they do not estimate performance across the web.`}</p></header>
-    <section className="benchmark-scope"><strong>{report.caseCount}</strong><p>{ru ? "версионированных сценариев" : "versioned scenarios"}</p><span>{message(report.scope)}</span></section>
-    <div className="method-comparison">
-      <MetricPanel title="Claim Trail" subtitle={ru ? "Точная цитата + проверка происхождения" : "Exact quote + provenance validation"} metrics={report.claimTrail} ru={ru}/>
-      <MetricPanel title="LLM-only-style" subtitle={ru ? "Детерминированная непроверяемая базовая модель" : "Deterministic unvalidated baseline"} metrics={report.llmOnly} ru={ru}/>
-    </div>
-    <section className="evaluation-table"><div className="section-heading"><div><h2>{ru ? "Абляции происхождения" : "Provenance ablations"}</h2><p>{ru ? "Один корпус сравнивает обычный RAG, полный граф, вариант без поиска первоисточника и вариант без дедупликации." : "The same corpus compares regular RAG, the full graph, no primary-source discovery, and no deduplication."}</p></div></div><div className="table-scroll"><table><thead><tr><th>{ru ? "Вариант" : "Variant"}</th><th>{ru ? "Корректность цитат" : "Citation correctness"}</th><th>{ru ? "Покрытие" : "Evidence coverage"}</th><th>{ru ? "Независимость" : "Source independence"}</th><th>{ru ? "Контрдоказательства" : "Counterevidence"}</th></tr></thead><tbody>{([
-      [ru ? "Обычный RAG" : "Regular RAG", report.variants.regularRag],
-      [ru ? "Граф происхождения" : "Provenance graph", report.variants.provenanceGraph],
-      [ru ? "Без поиска первоисточника" : "No primary-source discovery", report.variants.withoutPrimarySourceSearch],
-      [ru ? "Без дедупликации" : "No deduplication", report.variants.withoutDeduplication],
-    ] as const).map(([name, metrics]) => <tr key={name}><td>{name}</td><td>{percent(metrics.citationCorrectness)}</td><td>{percent(metrics.evidenceCoverage)}</td><td>{percent(metrics.sourceIndependence)}</td><td>{percent(metrics.counterevidenceDiscovery)}</td></tr>)}</tbody></table></div></section>
-    <section className="evaluation-table"><div className="section-heading"><div><h2>{ru ? "Результаты по сценариям" : "Case-level results"}</h2><p>{ru ? "Эталонные метки, предсказания Claim Trail и базовой модели хранятся в репозитории." : "Gold labels, Claim Trail predictions, and baseline outputs are version controlled."}</p></div></div><div className="table-scroll"><table><thead><tr><th>{ru ? "Сценарий" : "Case"}</th><th>{ru ? "Эталон" : "Gold"}</th><th>Claim Trail</th><th>LLM-only</th><th>{ru ? "Цитата" : "Quote"}</th></tr></thead><tbody>{report.cases.map((item) => <tr key={item.id}><td><Link href={`/analyses/demo:${item.id}`}>{ru ? demoRu[item.id]?.title ?? item.title : item.title}</Link></td><td>{item.gold.relations.map(label).join(" + ")}</td><td>{item.claimTrail.relations.map(label).join(" + ")}</td><td>{item.llmOnly.relations.map(label).join(" + ")}</td><td>{item.claimTrail.fragments.length ? (ru ? "точная" : "exact") : (ru ? "нет" : "none")} / {item.llmOnly.fragments.length ? (ru ? "непроверенная" : "unvalidated") : (ru ? "нет" : "none")}</td></tr>)}</tbody></table></div></section>
-    <section className="evaluation-table"><div className="section-heading"><div><h2>{ru ? "Тест реализуемости: 5 кейсов AVeriTeC" : "Feasibility sprint: 5 AVeriTeC cases"}</h2><p>{ru ? "Кейсы и эталонные метки зафиксированы, но реальный прогон ещё не выдаётся за выполненный." : "Cases and gold labels are fixed, but the live run is not represented as completed."}</p></div><span>{label(report.averitecSprint.status)}</span></div><div className="table-scroll"><table><thead><tr><th>{ru ? "Утверждение" : "Claim"}</th><th>{ru ? "Эталон" : "Gold"}</th><th>{ru ? "Источник" : "Evidence"}</th></tr></thead><tbody>{report.averitecSprint.cases.map((item) => <tr key={item.id}><td>{item.claim}</td><td>{label(item.expectedLabel)}</td><td><a href={item.evidenceUrl} target="_blank" rel="noreferrer">{ru ? "Открыть" : "Open"} ↗</a></td></tr>)}</tbody></table></div><small>{report.averitecSprint.attribution}</small></section>
-    <section className="evaluation-table"><div className="section-heading"><div><h2>{ru ? "Отрицательные результаты" : "Negative results"}</h2><p>{ru ? "Сбои и случаи, где граф не помогает, публикуются рядом с метриками." : "Failures and cases where the graph does not help are published alongside the metrics."}</p></div></div><div className="table-scroll"><table><thead><tr><th>{ru ? "Категория" : "Category"}</th><th>{ru ? "Статус" : "Status"}</th><th>{ru ? "Кейсы" : "Cases"}</th><th>{ru ? "Граница" : "Boundary"}</th></tr></thead><tbody>{report.negativeResults.map((item) => <tr key={item.category}><td>{label(item.category)}</td><td>{label(item.status)}</td><td>{item.caseIds.join(", ") || "—"}</td><td>{message(item.note)}</td></tr>)}</tbody></table></div></section>
-    <section className="research-boundary"><h2>{ru ? "Скорость: честное сравнение до/после" : "Latency: an honest before/after comparison"}</h2>{report.latency.status === "measured" ? <p>{ru ? `Медиана ранней половины: ${report.latency.baselineMedianMs} мс; поздней: ${report.latency.currentMedianMs} мс; изменение: ${report.latency.changePercent!.toFixed(1)}%.` : `Earlier-half median: ${report.latency.baselineMedianMs} ms; later-half median: ${report.latency.currentMedianMs} ms; change: ${report.latency.changePercent!.toFixed(1)}%.`}</p> : <p>{ru ? `Пока недостаточно сопоставимых данных реальных запусков: ${report.latency.samples.length}/${report.latency.minimumSamples}. Интерфейс не подставляет вымышленные цифры.` : `Not enough comparable live data yet: ${report.latency.samples.length}/${report.latency.minimumSamples} runs. The interface does not substitute invented numbers.`}</p>}<p>{report.latency.providerSignature ? `${ru ? "Конфигурация" : "Configuration"}: ${report.latency.providerSignature}. ` : ""}{ru ? "Сравниваются только запуски одной пары поиска и модели; каждый запуск сохраняет общую длительность и время шагов." : "Only runs with the same search/model pair are compared; every run stores total and per-step duration."}</p></section>
-    <section className="research-boundary"><h2>{ru ? "Как читать цифры" : "How to read the numbers"}</h2><p>{ru ? `100% Claim Trail здесь означает, что реализация соблюдает собственные ${report.caseCount} сохранённых контрактов. Это проверочный тест, а не доказательство обобщения. В технической записке зафиксированы версия данных, формулы, базовая модель и ограничения.` : `Claim Trail’s 100% here means the implementation satisfies its ${report.caseCount} stored contracts. This is a smoke benchmark, not proof of generalization. The paper freezes the dataset version, formulas, baseline, and limitations.`}</p><Link href="/paper">{ru ? "Открыть техническую записку" : "Open the technical paper"} →</Link></section>
+    <header className="research-heading">
+      <h1>{ru ? "Проверки контракта отдельно от живых измерений." : "Contract checks kept strictly separate from live measurements."}</h1>
+      <p>
+        {ru
+          ? `Эта страница разделяет три уровня: (1) автоматические проверки структуры на ${report.caseCount} сохранённых фикстурах, (2) контролируемые проверки механизмов на реальном коде и (3) незавершённый слепой прогон реальных утверждений. Офлайн-фикстуры не выдаются за сравнение с живыми LLM.`
+          : `This page separates three layers: (1) automated structural checks across ${report.caseCount} stored fixtures, (2) controlled mechanism runs on real code paths, and (3) unrun blinded live measurements. Offline fixtures are never presented as a live-LLM accuracy benchmark.`}
+      </p>
+    </header>
+
+    {/* Layer 1: Contract checks */}
+    <section className="benchmark-scope">
+      <strong>{report.contractSummary.passedFixtures}/{report.contractSummary.totalFixtures}</strong>
+      <p>{ru ? "контрактных фикстур прошли все инварианты" : "contract fixtures passed all invariants"}</p>
+      <span>{message(report.scope)}</span>
+    </section>
+
+    <section className="contract-check-strip" aria-label={ru ? "Сводка контрактных проверок" : "Contract checks summary"}>
+      <article>
+        <span>01 · {ru ? "ФИКСТУРЫ" : "FIXTURES"}</span>
+        <strong>{report.contractSummary.passedFixtures}/{report.contractSummary.totalFixtures}</strong>
+        <p>{ru ? "Точное число узлов, ролей первоисточников, валидных связей и отсутствие противоречий на одной строке." : "Exact node counts, primary states, valid relations, and zero contradictory reuse of identical text."}</p>
+      </article>
+      <article>
+        <span>02 · PROV JSON-LD</span>
+        <strong>{report.contractSummary.provLinksResolvedFixtures}/{report.contractSummary.totalFixtures}</strong>
+        <p>{ru ? "Каждая внутренняя ссылка в графе PROV разрешается в объявленный узел." : "Every internal PROV JSON-LD reference resolves to a declared entity ID."}</p>
+      </article>
+      <article>
+        <span>03 · {ru ? "СЦЕНАРИЙ «БЕЗ ГРУППЫ»" : "WHAT-IF PURITY"}</span>
+        <strong>{report.mechanisms.counterfactualPurity.passed ? (ru ? "Пройден" : "Passed") : (ru ? "Сбой" : "Failed")}</strong>
+        <p>{ru ? "Пересчёт исключает целую группу копий и не изменяет сохранённый снимок." : "Recalculation excludes entire copy groups without mutating the saved snapshot."}</p>
+      </article>
+      <article>
+        <span>04 · {ru ? "ЗАЩИТА ПРОБЕЛОВ" : "GAP GUARD"}</span>
+        <strong>{report.mechanisms.gapGuardBlocksFabrication ? (ru ? "Активна" : "Active") : (ru ? "Сбой" : "Failed")}</strong>
+        <p>{ru ? "Пробел без подтверждённой цитаты нельзя вручную перевести в SUPPORTS или REFUTES." : "A gap without a validated quote cannot be manually turned into SUPPORTS or REFUTES."}</p>
+      </article>
+    </section>
+
+    <section className="evaluation-table">
+      <div className="section-heading">
+        <div>
+          <h2>{ru ? "1. Проверки структуры по фикстурам" : "1. Structural contract checks by fixture"}</h2>
+          <p>{ru ? "Каждый сценарий проверяется на точный статус, число узлов, роль первоисточника и целостность ссылок PROV." : "Each fixture is checked for exact status, node count, primary-source state, and PROV reference integrity."}</p>
+        </div>
+      </div>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{ru ? "Сценарий" : "Fixture"}</th>
+              <th>{ru ? "Статус" : "Status"}</th>
+              <th>{ru ? "Узлы" : "Nodes"}</th>
+              <th>{ru ? "Первоисточник" : "Primary"}</th>
+              <th>{ru ? "Связи" : "Relations"}</th>
+              <th>PROV-LD</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.cases.map((item) => (
+              <tr key={item.id}>
+                <td><Link href={`/analyses/demo:${item.id}`}>{ru ? demoRu[item.id]?.title ?? item.title : item.title}</Link></td>
+                <td>{label(item.status)}</td>
+                <td>{item.nodeCount}/{item.expectedNodes}</td>
+                <td>{label(item.primaryState)}</td>
+                <td>{item.evidenceRelations.map(label).join(" + ")}</td>
+                <td>{item.provValid ? (ru ? "валиден" : "valid") : (ru ? "ошибка" : "invalid")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {/* Layer 2: Real mechanism illustrations */}
+    <section className="evaluation-table">
+      <div className="section-heading">
+        <div>
+          <h2>{ru ? "2. Иллюстрации механизмов (реальные режимы на одних входах)" : "2. Mechanism illustrations (real code paths on identical inputs)"}</h2>
+          <p>{ru ? "Здесь запускаются реальные ветки алгоритма на сохранённых снимках — это проверка механики, а не оценка точности моделей в интернете." : "Real algorithm modes executed on the same stored inputs—this illustrates mechanism behavior, not live open-web model quality."}</p>
+        </div>
+      </div>
+
+      <div className="mechanism-callout-grid">
+        <article className="metric-panel">
+          <header>
+            <h2>{ru ? "Гейт дословной цитаты" : "Verbatim quote gate"}</h2>
+            <p>{ru ? "Мутация: пересказ + изменённое число" : "Mutation: paraphrase + altered number"}</p>
+          </header>
+          <p className="mechanism-copy">
+            {ru
+              ? `Проверено ${report.mechanisms.paraphraseGate.testedMutations} изменённых цитат. С проверкой дословного совпадения отклонено ${report.mechanisms.paraphraseGate.rejectedByGate}/${report.mechanisms.paraphraseGate.testedMutations}; без проверки все ${report.mechanisms.paraphraseGate.admittedWithoutGate} попали бы в граф.`
+              : `Tested ${report.mechanisms.paraphraseGate.testedMutations} mutated quotes. With the verbatim gate enabled, ${report.mechanisms.paraphraseGate.rejectedByGate}/${report.mechanisms.paraphraseGate.testedMutations} are rejected; without the gate, all ${report.mechanisms.paraphraseGate.admittedWithoutGate} would enter the graph.`}
+          </p>
+        </article>
+
+        <article className="metric-panel">
+          <header>
+            <h2>{ru ? "Группировка копий и перепечаток" : "Copy & reprint grouping"}</h2>
+            <p>{ru ? "calculateEvidenceSummary с lineage против сырого счёта" : "calculateEvidenceSummary with lineage vs raw unclustered count"}</p>
+          </header>
+          <div className="table-scroll">
+            <table className="mini-table">
+              <thead>
+                <tr>
+                  <th>{ru ? "Сценарий" : "Case"}</th>
+                  <th>{ru ? "Страниц" : "Pages"}</th>
+                  <th>{ru ? "Групп (с группировкой)" : "Groups (deduped)"}</th>
+                  <th>{ru ? "Без группировки" : "Raw count"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {report.mechanisms.clusterDeduplication.map((row) => (
+                  <tr key={row.id}>
+                    <td><Link href={`/analyses/demo:${row.id}`}>{ru ? demoRu[row.id]?.title ?? row.title : row.title}</Link></td>
+                    <td>{row.loadedSources}</td>
+                    <td>{row.availableGroupsWithDeduplication} ({ru ? `с арг.: ${row.argumentGroupsWithDeduplication}` : `args: ${row.argumentGroupsWithDeduplication}`})</td>
+                    <td>{row.availableGroupsWithoutDeduplication} ({ru ? `с арг.: ${row.argumentGroupsWithoutDeduplication}` : `args: ${row.argumentGroupsWithoutDeduplication}`})</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    {/* Layer 3: Live measurements & blinded sprint */}
+    <section className="evaluation-table">
+      <div className="section-heading">
+        <div>
+          <h2>{ru ? "3. Живые измерения: слепой спринт (5 кейсов AVeriTeC)" : "3. Live measurements: blinded sprint (5 AVeriTeC cases)"}</h2>
+          <p>
+            {ru
+              ? "Исследовательский вопрос: сколько ошибочных ссылок отсеивает требование дословной цитаты и сколько полезных аргументов при этом теряется? Эталонные метки запечатаны отдельно до фиксации результатов."
+              : report.averitecSprint.researchQuestion}
+          </p>
+        </div>
+        <span>{label(report.averitecSprint.status)}</span>
+      </div>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{ru ? "Код" : "ID"}</th>
+              <th>{ru ? "Утверждение (слепой запуск)" : "Claim (blind run)"}</th>
+              <th>{ru ? "Эталонная метка" : "Gold label"}</th>
+              <th>{ru ? "Статус прогона" : "Run status"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.averitecSprint.cases.map((item) => (
+              <tr key={item.id}>
+                <td><code>{item.id}</code></td>
+                <td>{item.claim}</td>
+                <td>{ru ? "Запечатано до завершения слепого прогона" : "Sealed until blind runs are logged"}</td>
+                <td>{label(report.averitecSprint.status)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <small>{report.averitecSprint.attribution}</small>
+    </section>
+
+    <section className="evaluation-table">
+      <div className="section-heading">
+        <div>
+          <h2>{ru ? "Реестр отрицательных результатов" : "Negative-results register"}</h2>
+          <p>{ru ? "Сбои и случаи, где граф не помогает, публикуются рядом с проверками." : "Failures and cases where the graph does not help are published alongside checks."}</p>
+        </div>
+      </div>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>{ru ? "Категория" : "Category"}</th>
+              <th>{ru ? "Статус" : "Status"}</th>
+              <th>{ru ? "Кейсы" : "Cases"}</th>
+              <th>{ru ? "Граница" : "Boundary"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.negativeResults.map((item) => (
+              <tr key={item.category}>
+                <td>{label(item.category)}</td>
+                <td>{label(item.status)}</td>
+                <td>{item.caseIds.join(", ") || "—"}</td>
+                <td>{message(item.note)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section className="research-boundary">
+      <h2>{ru ? "Скорость: честный замер реальных запусков" : "Latency: honest live-run measurements"}</h2>
+      {report.latency.status === "measured" ? (
+        <p>{ru ? `Медиана ранней половины: ${report.latency.baselineMedianMs} мс; поздней: ${report.latency.currentMedianMs} мс; изменение: ${report.latency.changePercent!.toFixed(1)}%.` : `Earlier-half median: ${report.latency.baselineMedianMs} ms; later-half median: ${report.latency.currentMedianMs} ms; change: ${report.latency.changePercent!.toFixed(1)}%.`}</p>
+      ) : (
+        <p>{ru ? `Пока недостаточно сопоставимых данных реальных запусков: ${report.latency.samples.length}/${report.latency.minimumSamples}. Интерфейс не подставляет вымышленные цифры.` : `Not enough comparable live data yet: ${report.latency.samples.length}/${report.latency.minimumSamples} runs. The interface does not substitute invented numbers.`}</p>
+      )}
+      <p>{report.latency.providerSignature ? `${ru ? "Конфигурация" : "Configuration"}: ${report.latency.providerSignature}. ` : ""}{ru ? "Сравниваются только запуски одной пары поиска и модели; каждый запуск сохраняет раздельные тайминги загрузки, классификации и проверки цитат." : "Only runs with the same search/model pair are compared; every run stores separate timings for fetch, classification, and quote validation."}</p>
+      <Link href="/paper">{ru ? "Открыть техническую записку" : "Open the technical note"} →</Link>
+    </section>
   </div>;
 }
 
-function MetricPanel({ title, subtitle, metrics, ru }: { title: string; subtitle: string; metrics: Report["claimTrail"]; ru: boolean }) {
-  return <section className="metric-panel"><header><h2>{title}</h2><p>{subtitle}</p></header><h3>{ru ? "Классификация" : "Classification"}</h3><div className="metric-grid"><MetricCell label={ru ? "Точность" : "Precision"} value={metrics.classification.precision}/><MetricCell label={ru ? "Полнота" : "Recall"} value={metrics.classification.recall}/><MetricCell label="F1" value={metrics.classification.f1}/></div><h3>{ru ? "Извлечение доказательств" : "Evidence extraction"}</h3><div className="metric-grid"><MetricCell label={ru ? "Точность" : "Precision"} value={metrics.extraction.precision}/><MetricCell label={ru ? "Полнота" : "Recall"} value={metrics.extraction.recall}/><MetricCell label="F1" value={metrics.extraction.f1}/></div></section>;
-}
-
 export function PublicProjectPage({ report }: { report: Report }) {
-  const { language } = useLanguage(); const ru = language === "ru";
+  const { language } = useLanguage();
+  const ru = language === "ru";
   const cases = [
-    { id: "mariner-4", index: "01", verdict: ru ? "ИСТИННОЕ" : "TRUE", title: ru ? "Mariner 4 вернул первые снимки Марса крупным планом" : "Mariner 4 returned the first close-up images of Mars", detail: ru ? "Первоисточник NASA и точная подтверждающая цитата." : "A NASA primary source and an exact supporting quotation." },
-    { id: "sun-planet", index: "02", verdict: ru ? "ЛОЖНОЕ" : "FALSE", title: ru ? "Солнце — планета Солнечной системы" : "The Sun is a planet in the Solar System", detail: ru ? "Первоисточник NASA прямо определяет Солнце как звезду." : "A NASA primary source explicitly identifies the Sun as a star." },
-    { id: "pluto-planets", index: "03", verdict: ru ? "СПОРНОЕ" : "DISPUTED", title: ru ? "Плутон — девятая планета" : "Pluto is the ninth planet", detail: ru ? "Историческое утверждение и современная классификация сосуществуют в одном источнике." : "The historical claim and modern classification coexist in one source." },
+    {
+      id: report.instructionalDemoId,
+      index: "01",
+      verdict: ru ? "УЧЕБНЫЙ ПРИМЕР · «БЕЗ ИСТОЧНИКА»" : "INSTRUCTIONAL · WHAT-IF DEMO",
+      title: ru ? "Что изменится без группы копий? (дата открытия моста)" : "What changes without a copy group? (bridge opening date)",
+      detail: ru
+        ? "3 вымышленные публикации → 2 группы → расхождение. Временно исключите две копии одним кликом и посмотрите, какой аргумент останется."
+        : "3 fictional notices → 2 groups → conflicting evidence. Exclude both copies in one click to see which argument remains.",
+    },
+    {
+      id: "mariner-4",
+      index: "02",
+      verdict: ru ? "ПОДДЕРЖКА" : "SUPPORTED",
+      title: ru ? "Mariner 4 вернул первые снимки Марса крупным планом" : "Mariner 4 returned the first close-up images of Mars",
+      detail: ru ? "Первоисточник NASA и дословная подтверждающая цитата в сохранённом снимке." : "A NASA primary source and a verbatim supporting quotation in the saved snapshot.",
+    },
+    {
+      id: "sun-planet",
+      index: "03",
+      verdict: ru ? "ОПРОВЕРЖЕНИЕ" : "REFUTED",
+      title: ru ? "Солнце — планета Солнечной системы" : "The Sun is a planet in the Solar System",
+      detail: ru ? "Первоисточник NASA прямо определяет Солнце как звезду." : "A NASA primary source explicitly identifies the Sun as a star.",
+    },
+    {
+      id: "pluto-planets",
+      index: "04",
+      verdict: ru ? "РАСХОЖДЕНИЕ" : "MIXED",
+      title: ru ? "Классификация Плутона как планеты" : "Pluto’s classification as a planet",
+      detail: ru ? "Решение МАС 2006 года и геофизическое определение разнесены на отдельные источники и контекст." : "The 2006 IAU resolution and the geophysical definition are separated into distinct sources and context.",
+    },
   ];
+
   return <div className="research-page project-page">
     <section className="landing-hero evidence-desk-hero">
       <aside className="desk-index" aria-hidden="true"><span>CT-01</span><b>EVIDENCE DESK</b><i/></aside>
       <div className="landing-hero-copy">
         <h1 className={`hero-thesis ${ru ? "is-ru" : "is-en"}`}>{ru ? "Факт без адреса — только мнение." : "A fact without an address is only an opinion."}</h1>
-        <div className="desk-record"><span>{ru ? "ЛЕДЖЕР ДОКАЗАТЕЛЬСТВ" : "EVIDENCE LEDGER"}</span><b>v1.0</b></div>
-        <p>{ru ? "Claim Trail не просит модель вынести вердикт. Он сохраняет маршрут от утверждения к версии страницы, точной цитате и проверяемой связи." : "Claim Trail does not ask a model for a verdict. It preserves the route from a claim to a page version, exact quotation, and inspectable relation."}</p>
-        <div className="hero-actions"><Link href="/analyze" className="primary-action">{ru ? "Проверить утверждение" : "Trace a claim"} →</Link><Link href="/graphs/demo:sun-planet" className="text-action">{ru ? "Открыть живой граф" : "Open the live graph"}</Link></div>
-        <dl className="landing-facts"><div><dt>{ru ? "Версия" : "Version"}</dt><dd>{report.benchmarkVersion}</dd></div><div><dt>{ru ? "Тестовый корпус" : "Test corpus"}</dt><dd>{report.caseCount} {ru ? "сценариев" : "scenarios"}</dd></div><div><dt>{ru ? "Целостность" : "Integrity"}</dt><dd>SHA-256</dd></div></dl>
+        <div className="desk-record"><span>{ru ? "ЛЕДЖЕР ДОКАЗАТЕЛЬСТВ" : "EVIDENCE LEDGER"}</span><b>v3.1</b></div>
+        <p>{ru ? "Claim Trail не выносит вердикт вместо читателя. Он показывает, какие дословные цитаты поддерживают тезис, какие страницы исключены и что останется без сильнейшей группы источников." : "Claim Trail does not issue a truth verdict. It shows which verbatim quotations support a claim, which pages were excluded, and what remains without the strongest source group."}</p>
+        <div className="hero-actions">
+          <Link href="/analyze" className="primary-action">{ru ? "Проверить утверждение" : "Trace a claim"} →</Link>
+          <Link href={`/analyses/demo:${report.instructionalDemoId}`} className="text-action">{ru ? "Попробовать «Без этого источника»" : "Try “Without this source”"}</Link>
+        </div>
+        <dl className="landing-facts">
+          <div><dt>{ru ? "Набор проверок" : "Contract suite"}</dt><dd>{report.benchmarkVersion}</dd></div>
+          <div><dt>{ru ? "Офлайн-фикстуры" : "Offline fixtures"}</dt><dd>{report.contractSummary.passedFixtures}/{report.contractSummary.totalFixtures}</dd></div>
+          <div><dt>{ru ? "Целостность" : "Integrity"}</dt><dd>SHA-256 · PROV-LD</dd></div>
+        </dl>
       </div>
       <EvidenceTheatre ru={ru}/>
     </section>
@@ -62,36 +280,112 @@ export function PublicProjectPage({ report }: { report: Report }) {
     <ol className="landing-process" aria-label={ru ? "Этапы анализа" : "Analysis stages"}>{[
       [ru ? "Декомпозиция" : "Decompose", ru ? "Один проверяемый тезис" : "One testable claim"],
       [ru ? "Снимок" : "Snapshot", ru ? "Текст, URL и хеш" : "Text, URL, and hash"],
-      [ru ? "Валидация" : "Validate", ru ? "Точное совпадение цитаты" : "Exact quotation match"],
-      [ru ? "Граф" : "Graph", ru ? "Связи и зависимости" : "Relations and dependencies"],
+      [ru ? "Дословный гейт" : "Verbatim gate", ru ? "Точные координаты в тексте" : "Exact offsets in snapshot"],
+      [ru ? "Проверка без группы" : "What-if check", ru ? "Устойчивость вывода к копиям" : "Sensitivity to source groups"],
     ].map(([title, detail], index) => <li key={title}><span>{String(index + 1).padStart(2, "0")}</span><div><strong>{title}</strong><small>{detail}</small></div></li>)}</ol>
 
     <section className="landing-comparison">
-      <header><h2>{ru ? "Ответ — это конец разговора. Запись доказательств — его начало." : "An answer ends the conversation. An evidence record begins it."}</h2><p>{ru ? "Обычный LLM-only сценарий оставляет красивую формулировку. Claim Trail оставляет объекты, которые можно открыть, пересчитать и оспорить." : "A conventional LLM-only flow leaves polished prose. Claim Trail leaves objects you can open, recalculate, and challenge."}</p></header>
+      <header>
+        <h2>{ru ? "Ответ — это конец разговора. Запись доказательств — его начало." : "An answer ends the conversation. An evidence record begins it."}</h2>
+        <p>{ru ? "Обычный ответ модели оставляет гладкую формулировку. Claim Trail оставляет сохранённые снимки, координаты цитат и пересчёт без любой группы источников." : "A conventional model reply leaves polished prose. Claim Trail leaves saved snapshots, exact quote offsets, and recalculation without any source group."}</p>
+      </header>
       <div className="comparison-ledger">
-        <article><h3>LLM-only</h3><p>{ru ? "Ответ без проверяемого маршрута" : "An answer without an inspectable route"}</p><ul><li>{ru ? "Цитата может быть пересказом" : "A quotation may be paraphrased"}</li><li>{ru ? "Повторные публикации выглядят независимыми" : "Reprints can look independent"}</li><li>{ru ? "Изменение страницы остаётся невидимым" : "Page changes stay invisible"}</li></ul><span className="comparison-end">{ru ? "Текст ответа" : "Answer text"}</span></article>
-        <article className="comparison-auditable"><h3>Claim Trail</h3><p>{ru ? "Маршрут, который можно проверить" : "A route you can inspect"}</p><ol><li><span>01</span>{ru ? "Атомарный тезис" : "Atomic claim"}</li><li><span>02</span>{ru ? "Версия страницы" : "Page version"}</li><li><span>03</span>{ru ? "Точная цитата" : "Exact quotation"}</li><li><span>04</span>{ru ? "Связь + происхождение" : "Relation + provenance"}</li></ol><Link href="/methodology">{ru ? "Посмотреть метод" : "Read the method"} →</Link></article>
+        <article>
+          <h3>{ru ? "Без маршрута происхождения" : "Without provenance"}</h3>
+          <p>{ru ? "Ответ без проверяемой опоры" : "An answer without inspectable grounding"}</p>
+          <ul>
+            <li>{ru ? "Цитата может оказаться пересказом" : "A quotation may be a paraphrase"}</li>
+            <li>{ru ? "Перепечатки выглядят как независимые голоса" : "Reprints look like independent votes"}</li>
+            <li>{ru ? "Непонятно, на чём держится вывод" : "Hard to see which source sustains the state"}</li>
+          </ul>
+          <span className="comparison-end">{ru ? "Текст ответа" : "Answer text"}</span>
+        </article>
+        <article className="comparison-auditable">
+          <h3>Claim Trail</h3>
+          <p>{ru ? "Маршрут, который можно открыть и оспорить" : "A route you can open and challenge"}</p>
+          <ol>
+            <li><span>01</span>{ru ? "Атомарный тезис и снимок страницы" : "Atomic claim and saved snapshot"}</li>
+            <li><span>02</span>{ru ? "Дословная цитата по координатам UTF-16" : "Verbatim quote at UTF-16 offsets"}</li>
+            <li><span>03</span>{ru ? "Группировка копий и перепечаток" : "Grouping of copies and reprints"}</li>
+            <li><span>04</span>{ru ? "Сценарий «Что изменится без этой группы?»" : "“What changes without this group?” simulation"}</li>
+          </ol>
+          <Link href="/methodology">{ru ? "Посмотреть метод" : "Read the method"} →</Link>
+        </article>
       </div>
     </section>
 
     <section className="landing-benchmark">
-      <div className="benchmark-intro"><h2>{ru ? "Проверяем механизм, а не продаём магическую точность." : "We test the mechanism, not sell magical accuracy."}</h2><p>{ru ? <>Один код считает метрики в тестах, панели оценки и технической записке. {report.caseCount} сохранённых сценариев проверяют контракт реализации; это не оценка всего открытого интернета.</> : <>The same code calculates metrics in tests, dashboard, and paper. {report.caseCount} stored scenarios verify the implementation contract; this is not an estimate of the entire open web.</>}</p><Link href="/evaluation">{ru ? "Открыть панель оценки" : "Open the evaluation dashboard"} →</Link></div>
-      <div className="benchmark-ledger" role="table" aria-label={ru ? "Сравнение F1" : "F1 comparison"}>
-        <div className="benchmark-row benchmark-head" role="row"><span role="columnheader">{ru ? "Метод" : "Method"}</span><span role="columnheader">{ru ? "F1 классификации" : "Classification F1"}</span><span role="columnheader">{ru ? "F1 точного извлечения" : "Exact extraction F1"}</span></div>
-        <div className="benchmark-row benchmark-primary" role="row"><strong role="cell">Claim Trail</strong><span role="cell">{percent(report.claimTrail.classification.f1)}</span><span role="cell">{percent(report.claimTrail.extraction.f1)}</span></div>
-        <div className="benchmark-row" role="row"><strong role="cell">LLM-only-style</strong><span role="cell">{percent(report.llmOnly.classification.f1)}</span><span role="cell">{percent(report.llmOnly.extraction.f1)}</span></div>
-        <small>{report.benchmarkVersion} · {ru ? "локальный тест контрактов" : "local contract benchmark"}</small>
+      <div className="benchmark-intro">
+        <h2>{ru ? "Контрактные проверки — без вымышленных процентов." : "Contract verification—without misleading percentages."}</h2>
+        <p>
+          {ru
+            ? "На главной публикуются только проверяемые инварианты кода и честный статус живого спринта. Мы не сравниваем офлайн-фикстуры с живыми LLM в одной таблице."
+            : "This overview publishes only executable code invariants and the honest status of the live sprint. Offline fixtures are never mixed with live LLM accuracy claims."}
+        </p>
+        <Link href="/evaluation">{ru ? "Открыть проверки и методологию" : "Open checks and methodology"} →</Link>
+      </div>
+      <div className="benchmark-ledger" role="table" aria-label={ru ? "Контрактные инварианты" : "Contract invariants"}>
+        <div className="benchmark-row benchmark-head" role="row">
+          <span role="columnheader">{ru ? "Проверка" : "Check"}</span>
+          <span role="columnheader">{ru ? "Результат" : "Result"}</span>
+          <span role="columnheader">{ru ? "Область" : "Scope"}</span>
+        </div>
+        <div className="benchmark-row benchmark-primary" role="row">
+          <strong role="cell">{ru ? "Контрактные фикстуры + PROV-LD" : "Contract fixtures + PROV-LD"}</strong>
+          <span role="cell">{report.contractSummary.passedFixtures}/{report.contractSummary.totalFixtures}</span>
+          <span role="cell">{ru ? "офлайн" : "offline"}</span>
+        </div>
+        <div className="benchmark-row" role="row">
+          <strong role="cell">{ru ? "Отсев пересказов гейтом" : "Paraphrase mutations rejected"}</strong>
+          <span role="cell">{report.mechanisms.paraphraseGate.rejectedByGate}/{report.mechanisms.paraphraseGate.testedMutations}</span>
+          <span role="cell">{ru ? "инвариант" : "invariant"}</span>
+        </div>
+        <div className="benchmark-row" role="row">
+          <strong role="cell">{ru ? "Слепой спринт AVeriTeC" : "Blind AVeriTeC sprint"}</strong>
+          <span role="cell">0/{report.averitecSprint.cases.length}</span>
+          <span role="cell">{ru ? "не запускался" : "not run"}</span>
+        </div>
+        <small>{report.benchmarkVersion} · {ru ? "проверки контракта ≠ оценка открытого интернета" : "contract checks ≠ open-web generalization"}</small>
       </div>
     </section>
 
-    <section className="landing-cases"><div className="section-heading"><div><h2>{ru ? "Три дела. Три разных исхода." : "Three cases. Three different outcomes."}</h2><p>{ru ? "Не скриншоты успеха: каждый кейс открывается как полноценный сохранённый анализ." : "Not success-story screenshots: every case opens as a complete saved analysis."}</p></div></div><div className="landing-case-grid">{cases.map((item, index) => <Link href={"/analyses/demo:" + item.id} className={"landing-case" + (index === 0 ? " landing-case-feature" : "")} key={item.id}><span>{item.index} / {item.verdict}</span><div><h3>{item.title}</h3><p>{item.detail}</p></div><b>{ru ? "Изучить доказательства" : "Inspect the evidence"} →</b></Link>)}</div></section>
-
-    <section className="landing-artifact">
-      <div><h2>{ru ? "Анализ, который переживёт изменение страницы." : "An analysis that survives a changing page."}</h2><p>{ru ? "Канонический URL, SHA-256 и сходство текста объединяют дубликаты и цепочки перепечаток. Снимок сохраняет вход, конфигурацию, версии страниц, цитаты, граф и отчёт выполнения." : "Canonical URL, SHA-256, and text similarity group duplicates and reprint chains. The snapshot preserves input, configuration, page versions, quotations, graph, and run report."}</p><p>{ru ? "Повторы не становятся независимыми голосами, а новая версия источника связывается с предыдущей." : "Reprints do not become independent votes, and a new source version links back to the previous one."}</p></div>
-      <pre aria-label={ru ? "Состав воспроизводимого снимка" : "Reproducible snapshot contents"}><code>{["analysis.snapshot.json", "{", "  \"claim\": \"…\",", "  \"configHash\": \"sha256:…\",", "  \"pageVersions\": [\"…\"],", "  \"exactFragments\": [\"…\"],", "  \"lineageClusters\": [\"…\"],", "  \"runReport\": { \"status\": \"completed\" }", "}"].join("\n")}</code></pre>
+    <section className="landing-cases">
+      <div className="section-heading">
+        <div>
+          <h2>{ru ? "Откройте и проверьте на живом примере." : "Open and test an interactive case."}</h2>
+          <p>{ru ? "Учебный пример (вымышленные объявления) для демонстрации сценария «Без источника» и три контрактных дела." : "An explicitly fictional instructional example for the what-if workflow, alongside three contract cases."}</p>
+        </div>
+      </div>
+      <div className="landing-case-grid">
+        {cases.map((item, index) => (
+          <Link href={"/analyses/demo:" + item.id} className={"landing-case" + (index === 0 ? " landing-case-feature" : "")} key={item.id}>
+            <span>{item.index} / {item.verdict}</span>
+            <div><h3>{item.title}</h3><p>{item.detail}</p></div>
+            <b>{ru ? "Открыть разбор" : "Inspect the case"} →</b>
+          </Link>
+        ))}
+      </div>
     </section>
 
-    <section className="research-boundary landing-boundary"><div><h2>{ru ? "Никакой абсолютной истины. Максимум проверяемости." : "No absolute truth. Maximum inspectability."}</h2><p>{ru ? "Claim Trail не обходит закрытые источники и не выдаёт уверенность классификатора за вероятность правды. Он делает видимыми происхождение данных, ограничения и неопределённость." : "Claim Trail does not bypass restricted sources or present classifier confidence as truth probability. It makes provenance, limitations, and uncertainty visible."}</p></div><div><Link href="/paper">{ru ? "Техническая записка" : "Technical paper"} →</Link><Link href="/analyze">{ru ? "Запустить анализ" : "Run an analysis"} →</Link></div></section>
+    <section className="landing-artifact">
+      <div>
+        <h2>{ru ? "Анализ, который переживёт изменение страницы." : "An analysis that survives a changing page."}</h2>
+        <p>{ru ? "Канонический URL, SHA-256 и сходство текста объединяют дубликаты и цепочки перепечаток. Снимок сохраняет вход, поисковый запрос, версии страниц, дословные цитаты, граф и отчёт с раздельными таймингами." : "Canonical URL, SHA-256, and text similarity group duplicates and reprint chains. The snapshot preserves input, search query, page versions, verbatim quotations, graph, and separate stage timings."}</p>
+        <p>{ru ? "Повторы не становятся отдельными группами, а любая цитата открывается прямо в сохранённом снимке страницы." : "Reprints do not multiply publication groups, and every quotation opens directly inside the saved page snapshot."}</p>
+      </div>
+      <pre aria-label={ru ? "Состав воспроизводимого снимка" : "Reproducible snapshot contents"}><code>{["analysis.snapshot.json", "{", "  \"claim\": \"…\",", "  \"configHash\": \"sha256:…\",", "  \"pageVersions\": [\"…\"],", "  \"exactFragments\": [\"UTF-16 [start, end)\"],", "  \"lineageClusters\": [\"…\"],", "  \"runReport\": { \"quoteMode\": \"indexed_passage\" }", "}"].join("\n")}</code></pre>
+    </section>
+
+    <section className="research-boundary landing-boundary">
+      <div>
+        <h2>{ru ? "Никакой абсолютной истины. Максимум проверяемости." : "No absolute truth. Maximum inspectability."}</h2>
+        <p>{ru ? "Claim Trail не обходит закрытые источники и не показывает вымышленные проценты уверенности. Он делает видимыми происхождение данных, причины исключений и границы вывода." : "Claim Trail does not bypass restricted sources or display fabricated confidence percentages. It keeps provenance, exclusion reasons, and evidence boundaries visible."}</p>
+      </div>
+      <div>
+        <Link href="/paper">{ru ? "Техническая записка" : "Technical note"} →</Link>
+        <Link href="/analyze">{ru ? "Запустить анализ" : "Run an analysis"} →</Link>
+      </div>
+    </section>
   </div>;
 }
 
@@ -124,6 +418,37 @@ function EvidenceTheatre({ ru }: { ru: boolean }) {
 }
 
 export function TechnicalPaperPage({ report }: { report: Report }) {
-  const { language } = useLanguage(); const ru = language === "ru";
-  return <article className="paper-page"><header><h1>Claim Trail: {ru ? "проверяемое происхождение доказательств против непроверяемой базовой модели LLM-only" : "auditable evidence provenance versus an unvalidated LLM-only-style baseline"}</h1><p>{ru ? `Короткая техническая записка по ${report.benchmarkVersion}. Полная версия хранится в docs/technical-paper.md.` : `A concise technical note for ${report.benchmarkVersion}. The full version lives in docs/technical-paper.md.`}</p></header><section><h2>{ru ? "Аннотация" : "Abstract"}</h2><p>{ru ? `Мы оцениваем извлечение точных доказательств и классификацию отношений на ${report.caseCount} версионированных офлайн-сценариях. Claim Trail достигает ${percent(report.claimTrail.classification.f1)} F1 классификации и ${percent(report.claimTrail.extraction.f1)} F1 извлечения на этом тесте контрактов; детерминированная базовая модель LLM-only-style — ${percent(report.llmOnly.classification.f1)} и ${percent(report.llmOnly.extraction.f1)}. Результат проверяет соблюдение контрактов, но не измеряет обобщение на открытом интернете.` : `We evaluate exact-evidence extraction and relation classification on ${report.caseCount} versioned offline scenarios. Claim Trail reaches ${percent(report.claimTrail.classification.f1)} classification F1 and ${percent(report.claimTrail.extraction.f1)} extraction F1 on this contract benchmark; the deterministic LLM-only-style baseline reaches ${percent(report.llmOnly.classification.f1)} and ${percent(report.llmOnly.extraction.f1)}. This verifies contract behavior, not open-web generalization.`}</p></section><section><h2>{ru ? "Метод" : "Method"}</h2><p>{ru ? "Микроусреднённые точность, полнота и F1 считаются по множествам эталонных и предсказанных отношений. Извлечение засчитывается только при точном нормализованном совпадении цитаты. Claim Trail проверяет точное совпадение; базовая модель доверяет сформулированному тексту без проверки происхождения." : "Micro precision/recall/F1 compare gold and predicted relation sets. Extraction counts only an exact normalized quotation match. Claim Trail applies an exact-match gate; the baseline trusts generated wording without provenance validation."}</p></section><section><h2>{ru ? "Ограничения" : "Limitations"}</h2><p>{ru ? "Набор мал, намеренно покрывает известные ветви контракта и использует сохранённые тексты. Базовая модель — воспроизводимая модель поведения, а не актуальный замер конкретной коммерческой LLM. Следующий этап — независимая разметка, несколько разметчиков и слепая оценка реальных запусков." : "The dataset is small, intentionally covers known contract branches, and uses stored text. The baseline is a reproducible behavioral proxy, not a current measurement of a named commercial LLM. Next steps are independent annotation, multiple annotators, and a blinded live evaluation."}</p></section><footer><Link href="/evaluation">{ru ? "Интерактивные метрики" : "Interactive metrics"} →</Link></footer></article>;
+  const { language } = useLanguage();
+  const ru = language === "ru";
+  return <article className="paper-page">
+    <header>
+      <h1>Claim Trail: {ru ? "проверяемый маршрут цитат, группировка копий и анализ чувствительности к источникам" : "verifiable quotation trails, copy grouping, and source-group sensitivity"}</h1>
+      <p>{ru ? `Техническая записка по ${report.benchmarkVersion}. Полный текст хранится в docs/technical-paper.md.` : `Technical note for ${report.benchmarkVersion}. Full text lives in docs/technical-paper.md.`}</p>
+    </header>
+    <section>
+      <h2>{ru ? "Постановка задачи" : "Problem & Design"}</h2>
+      <p>
+        {ru
+          ? "Claim Trail разделяет задачу извлечения на два шага: сервер нумерует непрерывные фрагменты сохранённого снимка страницы, а модель выбирает ID фрагмента и отношение (либо явно сообщает об отсутствии релевантной цитаты). Каждый принятый фрагмент проходит повторную сверку с readableText по полуоткрытым координатам UTF-16."
+          : "Claim Trail splits extraction into two steps: the server numbers contiguous passages inside the saved page snapshot, and the model selects a passage ID and relation (or explicitly reports that no passage is relevant). Every accepted fragment is re-validated against readableText using half-open UTF-16 character ranges."}
+      </p>
+    </section>
+    <section>
+      <h2>{ru ? "Что уже проверено, а что нет" : "What is verified vs. not yet measured"}</h2>
+      <p>
+        {ru
+          ? `Набор из ${report.caseCount} версионированных фикстур и 1 учебного примера проверяет инварианты реализации (${report.contractSummary.passedFixtures}/${report.contractSummary.totalFixtures} фикстур, ${report.contractSummary.provLinksResolvedFixtures}/${report.contractSummary.totalFixtures} валидных графов PROV-LD, ${report.mechanisms.paraphraseGate.rejectedByGate}/${report.mechanisms.paraphraseGate.testedMutations} отклонённых мутаций-пересказов). Эти проверки не измеряют качество на открытом интернете.`
+          : `The suite of ${report.caseCount} versioned contract fixtures plus 1 instructional example verifies implementation invariants (${report.contractSummary.passedFixtures}/${report.contractSummary.totalFixtures} fixtures passing, ${report.contractSummary.provLinksResolvedFixtures}/${report.contractSummary.totalFixtures} valid PROV-LD graphs, ${report.mechanisms.paraphraseGate.rejectedByGate}/${report.mechanisms.paraphraseGate.testedMutations} mutated paraphrases rejected). These checks do not measure open-web generalization.`}
+      </p>
+    </section>
+    <section>
+      <h2>{ru ? "Следующий эмпирический шаг" : "Next empirical step"}</h2>
+      <p>
+        {ru
+          ? "Центральный эмпирический вопрос — сколько ошибочных ссылок отсеивает требование дословной цитаты и сколько полезных аргументов при этом теряется. Первый шаг методики — слепой прогон 5 кейсов AVeriTeC с запечатанными эталонными метками, фиксацией сырых предложений модели до валидации и независимой ручной оценкой существования цитаты и точности связи."
+          : "The central empirical question is how many erroneous citations the verbatim-quote requirement filters out versus how many useful arguments it loses. The first empirical step is a blinded 5-case AVeriTeC methodology run with sealed gold labels, logged pre-validation model proposals, and independent manual scoring of quote existence and relation accuracy."}
+      </p>
+    </section>
+    <footer><Link href="/evaluation">{ru ? "Перейти к проверкам и протоколу" : "Open checks and protocol"} →</Link></footer>
+  </article>;
 }

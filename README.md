@@ -1,29 +1,24 @@
 # Claim Trail
 
-A bilingual (English/Russian), local single-user research prototype for tracing a public factual claim through source provenance and exact evidence fragments.
+A bilingual (English/Russian), local research prototype for tracing a public factual claim through source provenance, verbatim quotations, copy grouping, and counterfactual sensitivity (“What changes without this source?”).
 
-It creates an evidence map, not a truth verdict. `SUPPORTED`, `REFUTED`, `MIXED`, and `INSUFFICIENT` describe the available validated fragments. Confidence is confidence in the classification, never a probability that the claim is true.
+It creates an inspectable evidence record, not a truth verdict. `SUPPORTED`, `REFUTED`, `MIXED`, and `INSUFFICIENT` describe only the validated quotations present in the loaded sample. Hardcoded model confidence percentages are omitted in favor of verifiable provenance signals.
 
 ## What is included
 
-- Explicit claim normalization, decomposition, and atomic-claim confirmation before an analysis starts.
-- A calmer evidence-first graph plus keyboard-first table view, node/edge details, filters, accessible labels, zoom/pan/fit controls, durable analysis URLs, and reduced-motion support.
-- English/Russian UI switcher that persists on the device, with English and Russian claim input.
-- A no-secret readiness ledger for fixtures, storage, search, and model capabilities, plus a typed API error contract that names the failed stage, retryability, and exact invalid field.
-- Accessible inline recovery: invalid values stay in place, focus returns to the affected field, duplicate/stale submissions are blocked, and a failed live run is never silently replaced with demo evidence.
-- Optional direct-article mode: supply one public HTTP(S) article URL to skip Tavily search and run the same safe fetch, model classification, and exact-quotation validation against that page. When PMC serves an access placeholder, Claim Trail may use NCBI's official BioC full-text representation for that same public article.
-- Evidence-complete edges: `SUPPORTS`, `REFUTES`, `QUOTES`, and `DERIVED_FROM` are invalid without a saved exact fragment and proof snapshot containing URL, attribution, publication/retrieval time, document position, relation explanation, and temporal status.
-- Manual relation corrections, retained automatic values, and revert.
-- Product JSON, Markdown, W3C PROV-inspired JSON-LD, and reproducible snapshot exports.
-- SHA-256 page versions, change detection, primary/duplicate/reprint lineage, citation-cycle and indirect-self-citation findings, structured run reports, and independence by source cluster.
-- Executable precision/recall/F1 benchmark, four RAG/provenance ablations, negative-results register, evaluation dashboard, technical paper, and three public case studies.
-- 15 version-controlled offline fixtures, including a three-case sports-supplement track, which never call the network, search, or a model provider.
-- PostgreSQL-backed history when `DATABASE_URL` is set; a process-local fallback keeps offline demos usable before PostgreSQL is started.
-- Opt-in Tavily search and Groq strict Structured Outputs adapters for live analysis. With no server-side keys, live mode stops transparently with an `INSUFFICIENT` partial result and does not invent sources.
+- **Explicit claim normalization, decomposition, and confirmation** before any provider is called, plus a one-click “Check next claim” transition preserving context and URL mode.
+- **Indexed passage selection & verbatim UTF-16 gate:** the server numbers contiguous passages `[P1]`, `[P2]`, … in the saved page snapshot; Groq selects a passage ID and relation (or explicitly reports “no relevant passage”) without retyping text or supplying offsets. Every accepted fragment is re-validated against `readableText` and canonicalized to `readableText.slice(start, end)`.
+- **“Test without this source” (counterfactual recalculation):** temporarily excludes an entire publication group (including detected duplicates and reprints) in the browser using the same pure summary function, showing `Baseline → Without group` and which quote(s) remain—without calling the model, mutating the database, or altering exports. Includes a standalone fictional instructional demo (`demo:bridge-opening-what-if`).
+- **Readable Evidence Route + Snapshot Reader:** natural reading order (`Publication | Fragment | Claim`) with `>= 14px` HTML rows and SVG connectors for 1–6 sources, vertical mobile flow, isolated 3-node / 2-edge trail highlighting, an accessible modal that opens the saved snapshot directly at the highlighted quote without fetching the web, plus a full graph view at `/graphs/[id]` and keyboard-first table view.
+- **Honest publication-group counting & audit trail:** separates loaded pages, validated fragments, all loaded groups, and publication groups with `SUPPORTS`/`REFUTES` arguments (`0` when none exist); records separate timings and machine outcome codes for `fetch`, `classify`, and `evidence`.
+- **Manual corrections with audit integrity:** forbids converting a fragment-less gap into `SUPPORTS`/`REFUTES`, preserves original author (including `fixture`) and original explanation separately from manual notes, and restores cleanly on revert.
+- **Exports:** product JSON, structured Markdown (separating arguments from structural links and preserving manual notes), fully validated W3C PROV JSON-LD (zero unresolved internal references), and reproducible snapshots.
+- **15 version-controlled offline contract fixtures + 1 standalone instructional demo**, plus contract checks, controlled mechanism illustrations, and a blinded 5-case AVeriTeC sprint protocol (`docs/feasibility-sprint.md`).
+- **PostgreSQL persistence** with paginated summary listing (`listSummaries`), targeted URL-version lookups (`latestSourceVersionsByUrls`), non-destructive seeding (`saveIfAbsent`), and an explicit read-only **`PUBLIC_DEMO_MODE=true`** guard for internet demos.
 
 ## Run locally
 
-Requirements: Bun 1.2+, Docker Desktop, and a browser. The default binds the container only to `127.0.0.1:55432`, avoiding both local PostgreSQL on 5432 and IPv6 `localhost` ambiguity. If 55432 is occupied, adjust the host port and `DATABASE_URL` together before starting the stack.
+Requirements: Bun 1.2+, Docker Desktop, and a browser.
 
 ```bash
 bun install
@@ -31,19 +26,17 @@ cp .env.example .env.local
 bun run dev
 ```
 
-`bun run dev` starts the loopback-only PostgreSQL container on `55432`, waits until it is healthy, applies the migration, seeds the 15 demo fixtures, then starts the web app. Open `http://localhost:3000` for the public project landing or `/analyze` to choose an offline demo case. Every saved analysis also has a shareable local route at `/analyses/<id>`. Demo mode requires no API keys and makes no network calls.
+`bun run dev` starts loopback-only PostgreSQL (`127.0.0.1:55432`) and local **SearXNG** (`127.0.0.1:8888`), runs migrations, seeds missing demo records without overwriting local edits, and starts the Next.js app on `http://localhost:3000`.
 
-The public research surfaces are `/`, `/evaluation`, and `/paper`; the legacy `/project` address permanently redirects to `/`. Recalculate the versioned benchmark with `bun run test:evaluation` and `bun run evaluate`.
-
-To shut down the local database:
+To shut down the local containers:
 
 ```bash
 bun run db:down
 ```
 
-## Optional live mode
+## Optional live mode & search policy
 
-Set these variables only in `.env.local`; they never reach the client bundle or exports:
+Set provider variables only in `.env.local`; they never reach the client bundle or exports:
 
 ```bash
 SEARCH_PROVIDER=searxng
@@ -52,29 +45,30 @@ GROQ_API_KEY=...
 GROQ_MODEL=openai/gpt-oss-20b
 ```
 
-By default, `bun run dev` starts a loopback-only local **SearXNG** container (`127.0.0.1:8888`) alongside PostgreSQL (`127.0.0.1:55432`) so web search requires zero paid search keys. If SearXNG is unavailable or returns no article URLs, the pipeline falls back transparently to open public-knowledge search (Wikipedia EN/RU + Europe PMC Open Access) and logs the fallback in the run report. Tavily (`SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY`) remains supported as an optional provider.
-
-Live mode classifies at most four canonical public HTTP(S) URLs by default so one analysis stays within the typical free-plan token budget; `MAX_LIVE_SOURCES` can raise the cap to six. If an article URL is supplied, search is skipped and only `GROQ_API_KEY` is required. The fetcher rejects non-HTTP(S), localhost, private/reserved addresses, unsafe redirects, non-success HTTP responses, access/anti-bot pages, non-HTML responses, and oversized responses before model classification (while permitting RFC 2544 Fake-IP TUN DNS resolution on desktop VPNs unless `BLOCK_FAKE_IP_DNS=true`). It does not log in, solve CAPTCHAs, bypass paywalls, or render raw third-party HTML. Groq receives only a bounded relevant excerpt from each current source; Cyrillic and Latin claim terms can both anchor that excerpt. Model-authored summaries, explanations, and source-role notes are validated against the selected RU/EN interface language; exact quotations and source titles remain unchanged. This app does not retain provider raw logs. The adapter uses Chat Completions with strict JSON Schema output, one bounded `429` retry, and one language-correction retry. See [Groq Structured Outputs](https://console.groq.com/docs/structured-outputs) and [rate limits](https://console.groq.com/docs/rate-limits).
+- **Local SearXNG** queries external public search engines without paid API keys. Candidate URLs are deduplicated, ranked by keyword relevance and domain diversity, and processed from a queue (`MAX_LIVE_FETCH_ATTEMPTS=8`, `MAX_LIVE_SOURCES=4` classifications by default). If SearXNG fails, returns nothing, or yields zero usable pages, the pipeline falls back transparently to open public-knowledge search (Wikipedia EN/RU + Europe PMC Open Access).
+- **Optional query refinement:** on step 2, you may add search keywords (for example, English terms or `systematic review` for Russian scientific claims) without translating or altering the confirmed claim.
+- **Strict Tavily opt-in:** a leftover `TAVILY_API_KEY` does **not** activate paid Tavily search unless `SEARCH_PROVIDER=tavily` is explicitly set.
+- **Direct article mode:** supplying one public HTTP(S) URL skips search and fallback entirely and inspects only that page (using NCBI's official BioC full-text API for PMC when HTML is blocked, and Wikipedia's API for EN/RU Wikipedia).
+- **Public demo hosting (`PUBLIC_DEMO_MODE=true`):** restricts all routes to read-only built-in demo records, disables live provider calls, edits, deletions, personal history, and Fake-IP TUN DNS compatibility.
 
 ## Verify
 
 ```bash
 bun run check
+bun run evaluate
 ```
 
-This runs TypeScript checks, core/web/evaluation tests, fixture validation, and the production build.
-
-The product-hardening specification and dependency-ordered implementation tickets are saved in `docs/portfolio-product-hardening-spec.md` and `docs/portfolio-product-hardening-tickets.md`. Browser QA evidence is under `artifacts/product-audit/phase25/`.
+`bun run check` runs TypeScript type-checking, core/web/evaluation tests, strict fixture & PROV-LD validation, and the Next.js production build.
 
 ## Project map
 
-- `apps/web` — Next.js 16 UI, route handlers, PostgreSQL repository, safe fetcher, provider adapters, and the i18n presentation layer.
-- `packages/core` — versioned domain schema, validation, graph status rules, corrections, and exports.
-- `packages/fixtures` — 15 JSON-backed offline cases and fixture validator.
-- `packages/evaluation` — executable benchmark, metrics, bounded baseline, and case-study selection.
-- `infra` — Docker Compose and PostgreSQL migration.
-- `docs` — architecture, methodology, evaluation, limits, and demo script.
+- `apps/web` — Next.js 16 UI, workspace projection, readable route map, snapshot reader, API routes, PostgreSQL repository, safe fetcher, and provider adapters.
+- `packages/core` — versioned domain schema, verbatim UTF-16 quote gate, unified summary & counterfactual engine, corrections, PROV-LD validator, and exports.
+- `packages/fixtures` — 15 JSON-backed contract fixtures, 1 standalone instructional counterfactual demo, and strict validator.
+- `packages/evaluation` — executable contract suite, controlled mechanism checks, blinded AVeriTeC sprint manifest (with sealed gold key), latency summary, and negative-results register.
+- `infra` — Docker Compose (PostgreSQL + SearXNG) and SQL migration.
+- `docs` — architecture, methodology, feasibility sprint, technical note, and iteration plans.
 
 ## Honest limits
 
-The included fixture sources are reproducible stored snapshots for contract testing. The 100% Claim Trail fixture score is not an estimate of open-web generalization, and the deterministic LLM-only-style comparison is not a live named-model benchmark. Before a public feasibility claim, run an independently annotated evaluation. The prototype deliberately excludes PDFs, social monitoring, accounts, medical/legal/financial guidance, universal source trust scores, and production hosting.
+The 15 stored contract fixtures verify implementation invariants, not open-web generalization, and are never compared directly against live LLMs on the dashboard or landing page. Before making empirical quality claims, execute the blinded AVeriTeC feasibility sprint (`docs/feasibility-sprint.md`) and expand to an independently annotated live dataset. The prototype deliberately excludes PDFs, social monitoring, user accounts, paywall/CAPTCHA bypasses, and universal source trust scores.

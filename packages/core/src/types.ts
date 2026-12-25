@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const SCHEMA_VERSION = "3.0.0";
+export const PIPELINE_VERSION = "3.1.0";
 
 export const nodeTypeSchema = z.enum([
   "CLAIM", "PERSON", "ORGANIZATION", "PUBLICATION", "PRIMARY_SOURCE",
@@ -35,10 +36,14 @@ export type FragmentPosition = z.infer<typeof fragmentPositionSchema>;
 export const temporalStatusSchema = z.enum(["pre_event", "post_event", "same_time", "unknown", "not_applicable"]);
 export type TemporalStatus = z.infer<typeof temporalStatusSchema>;
 
+export const fragmentMatchMethodSchema = z.enum(["exact", "normalized_whitespace_case", "indexed_passage", "none"]);
+export type FragmentMatchMethod = z.infer<typeof fragmentMatchMethodSchema>;
+
 export const edgeProofSchema = z.object({
   fragmentId: z.string().min(1), sourceId: z.string().min(1), exactText: z.string().min(1).max(1000),
   sourceUrl: z.string().url(), author: z.string().nullable(), publishedAt: z.string().nullable(), retrievedAt: z.string(),
   position: fragmentPositionSchema, relationExplanation: z.string().min(1), temporalStatus: temporalStatusSchema,
+  matchMethod: fragmentMatchMethodSchema.optional(),
 });
 export type EdgeProof = z.infer<typeof edgeProofSchema>;
 
@@ -47,6 +52,8 @@ export const graphEdgeSchema = z.object({
   relationType: relationTypeSchema, explanation: z.string().min(1), confidence: z.number().min(0).max(1),
   evidenceFragmentId: z.string().nullable().default(null), createdBy: z.enum(["automatic", "manual", "fixture"]),
   validationState: validationStateSchema, originalRelationType: relationTypeSchema.nullable().default(null),
+  originalCreatedBy: z.enum(["automatic", "manual", "fixture"]).nullable().optional(),
+  originalExplanation: z.string().nullable().optional(),
   note: z.string().nullable().default(null), proof: edgeProofSchema.nullable().optional(),
 });
 export type GraphEdge = z.infer<typeof graphEdgeSchema>;
@@ -88,6 +95,7 @@ export const runStepSchema = z.object({
   id: z.string().min(1), stage: z.string().min(1).optional(), label: z.string().min(1),
   status: z.enum(["completed", "skipped", "failed"]), startedAt: z.string(), completedAt: z.string(),
   durationMs: z.number().int().nonnegative(), sourceId: z.string().nullable().default(null), detail: z.string().nullable().default(null),
+  outcomeCode: z.string().min(1).optional(),
 });
 export type RunStep = z.infer<typeof runStepSchema>;
 
@@ -95,6 +103,12 @@ export const runReportSchema = z.object({
   startedAt: z.string(), completedAt: z.string(), durationMs: z.number().int().nonnegative(),
   searchProvider: z.string(), modelProvider: z.string(), requestedSources: z.number().int().nonnegative(),
   fetchedSources: z.number().int().nonnegative(), validatedFragments: z.number().int().nonnegative(), steps: z.array(runStepSchema),
+  searchQueries: z.array(z.string()).optional(),
+  candidateCount: z.number().int().nonnegative().optional(),
+  fetchAttempts: z.number().int().nonnegative().optional(),
+  classifiedSources: z.number().int().nonnegative().optional(),
+  quoteMode: z.enum(["indexed_passage", "verbatim"]).optional(),
+  selectionNotes: z.array(z.string()).optional(),
 });
 export type RunReport = z.infer<typeof runReportSchema>;
 
@@ -108,13 +122,27 @@ export type ReproducibilityManifest = z.infer<typeof reproducibilitySchema>;
 export const fragmentSchema = z.object({
   id: z.string(), sourceId: z.string(), exactText: z.string().min(1).max(1000), prefix: z.string(), suffix: z.string(),
   validationState: validationStateSchema, explanation: z.string().nullable().default(null), position: fragmentPositionSchema.nullable().optional(),
+  matchMethod: fragmentMatchMethodSchema.optional(),
 });
 export type EvidenceFragment = z.infer<typeof fragmentSchema>;
+
+export const acceptedSourceRolesSchema = z.object({
+  primary: z.number().int().nonnegative(),
+  secondary: z.number().int().nonnegative(),
+  unknown: z.number().int().nonnegative(),
+});
+export type AcceptedSourceRoles = z.infer<typeof acceptedSourceRolesSchema>;
 
 export const evidenceSummarySchema = z.object({
   status: evidenceStatusSchema, supportingCount: z.number().int().nonnegative(), refutingCount: z.number().int().nonnegative(),
   independentSourceCount: z.number().int().nonnegative(), primarySourceState: z.enum(["found", "unavailable", "not_found", "unknown"]),
   unresolvedConflicts: z.number().int().nonnegative(), explanation: z.string(),
+  fetchedSourceCount: z.number().int().nonnegative().optional(),
+  totalSourceCount: z.number().int().nonnegative().optional(),
+  validatedFragmentCount: z.number().int().nonnegative().optional(),
+  availableClusterCount: z.number().int().nonnegative().optional(),
+  clusterMethod: z.enum(["lineage", "copy_edges", "heuristic_unclustered"]).optional(),
+  acceptedSourceRoles: acceptedSourceRolesSchema.optional(),
 });
 export type EvidenceSummary = z.infer<typeof evidenceSummarySchema>;
 
@@ -130,7 +158,7 @@ export type AnalysisStatus = z.infer<typeof analysisStatusSchema>;
 
 export const analysisSchema = z.object({
   id: z.string(), originalInput: z.string(), confirmedClaim: z.string(), status: analysisStatusSchema,
-  mode: z.enum(["demo", "live"]), locale: z.enum(["en", "ru"]).optional(), requestedSourceUrl: z.string().url().nullable().optional(), createdAt: z.string(), updatedAt: z.string(), pipelineVersion: z.string(),
+  mode: z.enum(["demo", "live"]), locale: z.enum(["en", "ru"]).optional(), requestedSourceUrl: z.string().url().nullable().optional(), searchQuery: z.string().max(500).nullable().optional(), createdAt: z.string(), updatedAt: z.string(), pipelineVersion: z.string(),
   warnings: z.array(z.string()).default([]), errors: z.array(z.string()).default([]), evidenceSummary: evidenceSummarySchema.nullable(),
   nodes: z.array(graphNodeSchema).default([]), edges: z.array(graphEdgeSchema).default([]), sources: z.array(sourceSchema).default([]),
   fragments: z.array(fragmentSchema).default([]), events: z.array(z.object({ stage: analysisStatusSchema, message: z.string(), at: z.string() })).default([]),
