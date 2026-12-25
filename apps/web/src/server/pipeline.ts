@@ -177,9 +177,11 @@ export async function runLiveAnalysis(
     })),
   };
 
-  const defaultProviders = dependencies ? null : configuredProviders();
-  const search = dependencies !== undefined ? (dependencies.search ?? null) : defaultProviders!.search;
-  const model = dependencies !== undefined ? (dependencies.model ?? null) : defaultProviders!.model;
+  const needsDefaultSearch = dependencies?.search === undefined;
+  const needsDefaultModel = dependencies?.model === undefined;
+  const defaultProviders = (needsDefaultSearch || needsDefaultModel) ? configuredProviders() : null;
+  const search = needsDefaultSearch ? defaultProviders!.search : (dependencies?.search ?? null);
+  const model = needsDefaultModel ? defaultProviders!.model : (dependencies?.model ?? null);
   const fallbackSearch = dependencies?.fallbackSearch !== undefined
     ? dependencies.fallbackSearch
     : new OpenKnowledgeSearchProvider();

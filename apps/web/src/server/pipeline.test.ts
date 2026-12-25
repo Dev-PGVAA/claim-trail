@@ -251,4 +251,60 @@ describe("Acceptance A — end-to-end runLiveAnalysis with mocked providers", ()
     expect(result.evidenceSummary?.independentSourceCount).toBe(1);
     expect(result.runReport?.searchProvider).toContain("open-knowledge");
   });
+
+  test("falls back to configuredProviders() when dependencies only supply latestVersionsForUrls (POST /api/analyses path)", async () => {
+    const prevGroq = process.env.GROQ_API_KEY;
+    const prevSearxng = process.env.SEARXNG_URL;
+    const prevProvider = process.env.SEARCH_PROVIDER;
+    const prevFetch = globalThis.fetch;
+    process.env.GROQ_API_KEY = "test-key";
+    process.env.SEARCH_PROVIDER = "searxng";
+    process.env.SEARXNG_URL = "http://127.0.0.1:8888";
+    let sawGroq = false;
+    globalThis.fetch = async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.startsWith("https://api.groq.com/")) {
+        sawGroq = true;
+        return Response.json({
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                relation: "SUPPORTS",
+                noRelevantPassage: false,
+                passageId: "P1",
+                explanation: "Подтверждает утверждение.",
+                summary: "Статья о креатине.",
+                sourceRole: "primary",
+                sourceRoleExplanation: "Официальный обзор.",
+              }),
+            },
+          }],
+        });
+      }
+      return Response.json({ results: [] });
+    };
+    try {
+      const result = await runLiveAnalysis(
+        claim,
+        claim,
+        "ru",
+        [],
+        [claim],
+        "https://ods.od.nih.gov/factsheets/creatine",
+        null,
+        {
+          fetchArticle: async (url) => fakeFetched(url, "NIH ODS", `Креатин повышает результативность в коротких интенсивных подходах.${longPad}`),
+          latestVersionsForUrls: async () => [],
+        },
+      );
+      expect(sawGroq).toBe(true);
+      expect(result.runReport?.modelProvider).not.toBe("unconfigured");
+      expect(result.evidenceSummary?.status).toBe("SUPPORTED");
+    } finally {
+      globalThis.fetch = prevFetch;
+      if (prevGroq === undefined) delete process.env.GROQ_API_KEY; else process.env.GROQ_API_KEY = prevGroq;
+      if (prevSearxng === undefined) delete process.env.SEARXNG_URL; else process.env.SEARXNG_URL = prevSearxng;
+      if (prevProvider === undefined) delete process.env.SEARCH_PROVIDER; else process.env.SEARCH_PROVIDER = prevProvider;
+    }
+  });
 });
