@@ -142,7 +142,8 @@ function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "r
 
   const hasSources = sources.length > 0;
   const hasEvidence = orderedEvidence.length > 0;
-  const colGap = 112;
+  const onlyGapEvidence = hasEvidence && orderedEvidence.every((node) => node.type === "MISSING_EVIDENCE");
+  const colGap = 212;
   const colStep = nodeWidth + colGap;
 
   let nextCol = 0;
@@ -179,6 +180,7 @@ function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "r
       xClaim: xClaim + offsetX,
       hasSources,
       hasEvidence,
+      onlyGapEvidence,
     },
   };
 }
@@ -379,7 +381,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
           <filter id="node-shadow" x="-12%" y="-18%" width="124%" height="148%"><feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#181914" floodOpacity=".11"/></filter>
         </defs>
         {zones.hasSources && <text className="graph-zone" x={zones.xSources - nodeWidth / 2} y="34">{t("sourcesZone")}</text>}
-        {zones.hasEvidence && <text className="graph-zone" x={zones.xEvidence - nodeWidth / 2} y="34">{t("evidenceZone")}</text>}
+        {zones.hasEvidence && <text className="graph-zone" x={zones.xEvidence - nodeWidth / 2} y="34">{zones.onlyGapEvidence ? (language === "ru" ? "ПРОБЕЛ В ДАННЫХ" : "EVIDENCE GAP") : t("evidenceZone")}</text>}
         <text className="graph-zone" x={zones.xClaim - nodeWidth / 2} y="34">{t("claimZone")}</text>
         {edges.map((edge) => {
           const fromBox = boxes.get(edge.fromNodeId); const toBox = boxes.get(edge.toNodeId);

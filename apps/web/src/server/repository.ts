@@ -3,6 +3,7 @@ import type { Analysis, EvidenceSummary, SourceVersion } from "@claim/core";
 import { allDemoCases, loadDemoCase } from "@claim/fixtures";
 import { prepareFixtureAnalysis } from "./provenance";
 import { isBuiltInDemoId, isPublicDemoMode } from "./runtime-mode";
+import { ensureRootEnvLoaded } from "./env";
 
 export type AnalysisSummary = {
   id: string;
@@ -238,6 +239,7 @@ declare global {
 }
 
 export function getRepository(): AnalysisRepository {
+  ensureRootEnvLoaded();
   if (isPublicDemoMode()) {
     if (!globalThis.publicDemoRepository) {
       globalThis.publicDemoRepository = new MemoryRepository();

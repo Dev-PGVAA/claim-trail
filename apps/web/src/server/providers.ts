@@ -1,6 +1,7 @@
 import { canonicalizeUrl, safePublicUrl } from "@claim/core";
 import { z } from "zod";
 import { isPublicDemoMode } from "./runtime-mode";
+import { ensureRootEnvLoaded } from "./env";
 
 export type SearchResult = { url: string; title: string; rank: number; snippet: string };
 export type SearchOptions = { extraQuery?: string | null };
@@ -664,6 +665,7 @@ export class GroqResponsesProvider implements StructuredModelProvider {
 }
 
 export function configuredProviders() {
+  ensureRootEnvLoaded();
   if (isPublicDemoMode()) {
     return { search: null, model: null, tavilyKeyPresentButInactive: false };
   }

@@ -1,5 +1,6 @@
 import { configuredProviders } from "./providers";
 import { isPublicDemoMode } from "./runtime-mode";
+import { ensureRootEnvLoaded } from "./env";
 
 export type ReadinessSnapshot = {
   publicDemoMode: boolean;
@@ -10,6 +11,7 @@ export type ReadinessSnapshot = {
 };
 
 export function getReadinessSnapshot(fixtureCount: number): ReadinessSnapshot {
+  ensureRootEnvLoaded();
   const publicDemoMode = isPublicDemoMode();
   const { search, model, tavilyKeyPresentButInactive } = configuredProviders();
   return {

@@ -63,8 +63,9 @@ function formatDate(value: string, language: "en" | "ru") {
   return new Intl.DateTimeFormat(language === "ru" ? "ru-RU" : "en-US", { day: "numeric", month: "short", year: "numeric" }).format(parsed);
 }
 
-function formatDuration(durationMs: number | undefined, language: "en" | "ru") {
-  if (!durationMs || durationMs <= 0) return language === "ru" ? "офлайн-снимок" : "offline snapshot";
+function formatDuration(durationMs: number | undefined, mode: Analysis["mode"], language: "en" | "ru") {
+  if (mode === "demo") return language === "ru" ? "офлайн-снимок" : "offline snapshot";
+  if (durationMs === undefined || durationMs < 0) return "—";
   const seconds = (durationMs / 1000).toFixed(2);
   return language === "ru" ? `${seconds.replace(".", ",")} с` : `${seconds} s`;
 }
@@ -1372,12 +1373,16 @@ function DetailDrawer({
       tone: "neutral",
     });
   }
+  const fromNode = analysis.nodes.find((item) => item.id === edge!.fromNodeId);
+  const isSystemGap = !edge!.evidenceFragmentId && (edge!.relationType === "INSUFFICIENT" || fromNode?.type === "MISSING_EVIDENCE");
   signals.push({
     text: isManual
       ? (ru ? "Связь исправлена вручную" : "Relation corrected manually")
       : edge!.createdBy === "fixture"
         ? (ru ? "Связь задана в фикстуре" : "Relation from fixture")
-        : (ru ? "Связь предложена моделью" : "Relation suggested by model"),
+        : isSystemGap
+          ? (ru ? "Системная фиксация пробела" : "System gap record")
+          : (ru ? "Связь предложена моделью" : "Relation suggested by model"),
     tone: isManual ? "manual" : "neutral",
   });
 
@@ -1593,7 +1598,7 @@ function CollapsibleRunReport({
     id: `legacy:${index}`, stage: event.stage, label: event.message, status: event.stage === "failed" ? "failed" as const : "completed" as const, durationMs: 0, detail: null, outcomeCode: undefined,
   }));
   const maxStepMs = Math.max(1, ...steps.map((step) => step.durationMs));
-  const durationLabel = formatDuration(report?.durationMs, language);
+  const durationLabel = formatDuration(report?.durationMs, analysis.mode, language);
 
   return <details className="collapsible-audit">
     <summary className="collapsible-audit-summary">
