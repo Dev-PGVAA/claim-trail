@@ -68,11 +68,21 @@ export function accessBarrierProblem(text: string) {
   return null;
 }
 
+export function isFakeIpTunnelAddress(value: string) {
+  const address = value.toLocaleLowerCase().replace(/^\[|\]$/g, "").replace(/%.+$/, "");
+  if (address.includes(":")) return /^fc00:(?:0{0,4}:){0,6}/.test(address);
+  const parts = address.split(".").map(Number);
+  return parts.length === 4 && parts[0] === 198 && (parts[1] === 18 || parts[1] === 19) && parts.every((part) => Number.isInteger(part) && part >= 0 && part <= 255);
+}
+
 async function assertPublicTarget(value: string) {
   const checked = safePublicUrl(value);
   if (!checked.ok) throw new Error(checked.reason);
   const addresses = await lookup(checked.url.hostname, { all: true });
-  if (!addresses.length || addresses.some((result) => isBlockedNetworkAddress(result.address))) throw new Error("The source host resolves to a blocked network address.");
+  const allowFakeIp = process.env.BLOCK_FAKE_IP_DNS !== "true";
+  if (!addresses.length || addresses.some((result) => isBlockedNetworkAddress(result.address) && !(allowFakeIp && isFakeIpTunnelAddress(result.address)))) {
+    throw new Error("The source host resolves to a blocked network address.");
+  }
   return checked.url;
 }
 

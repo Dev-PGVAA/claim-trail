@@ -15,5 +15,15 @@ services:
     volumes:
       - claim-provenance-postgres:/var/lib/postgresql/data
 
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      - SEARXNG_BASE_URL=http://127.0.0.1:8888/
+    restart: unless-stopped
+
 volumes:
   claim-provenance-postgres:

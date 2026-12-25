@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { extractSearchKeywords, GroqResponsesProvider, relevantDocumentSlice, TavilySearchProvider } from "./providers";
+import { extractSearchKeywords, GroqResponsesProvider, relevantDocumentSlice, SearxngSearchProvider, TavilySearchProvider } from "./providers";
 
 const originalFetch = globalThis.fetch;
 const originalModelInputCharacters = process.env.MODEL_INPUT_CHARACTERS;
@@ -50,6 +50,21 @@ describe("TavilySearchProvider", () => {
     const slice = relevantDocumentSlice("Creatine supplements can improve performance during repeated short bursts of intense activity.", `${intro}${target}${outro}`);
     expect(slice).toContain("creatine enhances performance");
     expect(extractSearchKeywords("Креатин повышает результативность в коротких подходах")).toContain("креатин");
+  });
+});
+
+describe("SearxngSearchProvider", () => {
+  test("queries local SearXNG JSON API and filters out non-article and unsafe URLs", async () => {
+    globalThis.fetch = async () => Response.json({
+      results: [
+        { url: "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/", title: "NIH ODS", content: "Creatine facts" },
+        { url: "https://example.org/brochure.pdf", title: "PDF" },
+        { url: "https://www.youtube.com/watch?v=123", title: "Video" },
+        { url: "http://127.0.0.1:8080/internal", title: "Local" },
+      ],
+    });
+    await expect(new SearxngSearchProvider("http://127.0.0.1:8888").search("Creatine improves intense exercise performance."))
+      .resolves.toEqual([{ url: "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-Consumer/", title: "NIH ODS", rank: 1, snippet: "Creatine facts" }]);
   });
 });
 

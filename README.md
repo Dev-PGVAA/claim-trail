@@ -46,12 +46,15 @@ bun run db:down
 Set these variables only in `.env.local`; they never reach the client bundle or exports:
 
 ```bash
-TAVILY_API_KEY=...
+SEARCH_PROVIDER=searxng
+SEARXNG_URL=http://127.0.0.1:8888
 GROQ_API_KEY=...
 GROQ_MODEL=openai/gpt-oss-20b
 ```
 
-Live mode classifies at most four canonical public HTTP(S) URLs by default so one analysis stays within the typical free-plan token budget; `MAX_LIVE_SOURCES` can raise the cap to six. If an article URL is supplied, Tavily is skipped and only `GROQ_API_KEY` is required; without a URL, both Tavily and Groq are required. The fetcher rejects non-HTTP(S), localhost, private/reserved addresses, unsafe redirects, non-success HTTP responses, access/anti-bot pages, non-HTML responses, and oversized responses before model classification. It does not log in, solve CAPTCHAs, bypass paywalls, or render raw third-party HTML. Groq receives only a bounded relevant excerpt from each current source; Cyrillic and Latin claim terms can both anchor that excerpt. Model-authored summaries, explanations, and source-role notes are validated against the selected RU/EN interface language; exact quotations and source titles remain unchanged. This app does not retain provider raw logs. The adapter uses Chat Completions with strict JSON Schema output, one bounded `429` retry, and one language-correction retry. See [Groq Structured Outputs](https://console.groq.com/docs/structured-outputs) and [rate limits](https://console.groq.com/docs/rate-limits).
+By default, `bun run dev` starts a loopback-only local **SearXNG** container (`127.0.0.1:8888`) alongside PostgreSQL (`127.0.0.1:55432`) so web search requires zero paid search keys. If SearXNG is unavailable or returns no article URLs, the pipeline falls back transparently to open public-knowledge search (Wikipedia EN/RU + Europe PMC Open Access) and logs the fallback in the run report. Tavily (`SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY`) remains supported as an optional provider.
+
+Live mode classifies at most four canonical public HTTP(S) URLs by default so one analysis stays within the typical free-plan token budget; `MAX_LIVE_SOURCES` can raise the cap to six. If an article URL is supplied, search is skipped and only `GROQ_API_KEY` is required. The fetcher rejects non-HTTP(S), localhost, private/reserved addresses, unsafe redirects, non-success HTTP responses, access/anti-bot pages, non-HTML responses, and oversized responses before model classification (while permitting RFC 2544 Fake-IP TUN DNS resolution on desktop VPNs unless `BLOCK_FAKE_IP_DNS=true`). It does not log in, solve CAPTCHAs, bypass paywalls, or render raw third-party HTML. Groq receives only a bounded relevant excerpt from each current source; Cyrillic and Latin claim terms can both anchor that excerpt. Model-authored summaries, explanations, and source-role notes are validated against the selected RU/EN interface language; exact quotations and source titles remain unchanged. This app does not retain provider raw logs. The adapter uses Chat Completions with strict JSON Schema output, one bounded `429` retry, and one language-correction retry. See [Groq Structured Outputs](https://console.groq.com/docs/structured-outputs) and [rate limits](https://console.groq.com/docs/rate-limits).
 
 ## Verify
 

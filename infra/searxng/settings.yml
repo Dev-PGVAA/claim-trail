@@ -1,0 +1,19 @@
+use_default_settings: true
+
+general:
+  instance_name: "Claim Trail Local Search"
+  enable_metrics: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  default_lang: "auto"
+  formats:
+    - html
+    - json
+
+server:
+  secret_key: "claim-trail-local-loopback-dev-key-change-if-exposed"
+  limiter: false
+  image_proxy: false
+  public_instance: false

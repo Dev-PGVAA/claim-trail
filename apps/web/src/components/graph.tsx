@@ -16,11 +16,11 @@ type CurveGeometry = { d: string; mid: Point };
 
 const sourceTypes = new Set(["PERSON", "ORGANIZATION", "PUBLICATION", "PRIMARY_SOURCE"]);
 const evidenceTypes = new Set(["EVIDENCE_FRAGMENT", "MISSING_EVIDENCE", "COUNTERCLAIM"]);
-const nodeWidth = 286;
-const lineHeight = 17;
+const nodeWidth = 304;
+const lineHeight = 19;
 const maxNodeLines = 4;
 
-function wrapText(value: string, limit = 33, maxLines = maxNodeLines) {
+function wrapText(value: string, limit = 31, maxLines = maxNodeLines) {
   const words = value.trim().split(/\s+/).flatMap((word) => word.length > limit ? (word.match(new RegExp(`.{1,${limit}}`, "g")) ?? [word]) : [word]);
   const lines: string[] = [];
   for (const word of words) {
@@ -69,24 +69,24 @@ function nodeMeta(node: GraphNode, analysis: Analysis, language: "en" | "ru"): {
   if (node.type === "MISSING_EVIDENCE") {
     return {
       badge: ru ? "ПРОБЕЛ" : "GAP",
-      footer: ru ? "Источник или цитата не подтверждены" : "No verified quote available",
+      footer: ru ? "Нет подтверждённой цитаты" : "No verified quote available",
     };
   }
   return { badge: `${Math.round(node.confidence * 100)}%`, footer: null };
 }
 
-function measureColumn(items: GraphNode[], analysis: Analysis, language: "en" | "ru", gap = 24) {
+function measureColumn(items: GraphNode[], analysis: Analysis, language: "en" | "ru", gap = 26) {
   const measured = items.map((node) => {
     const lines = wrapText(node.label);
     const { footer, badge } = nodeMeta(node, analysis, language);
-    const height = 42 + lines.length * lineHeight + (footer ? 28 : 10);
+    const height = 46 + lines.length * lineHeight + (footer ? 30 : 12);
     return { node, lines, height, footer, badge };
   });
   const totalHeight = measured.reduce((sum, item, idx) => sum + item.height + (idx > 0 ? gap : 0), 0);
   return { measured, totalHeight };
 }
 
-function placeColumn(measured: ReturnType<typeof measureColumn>["measured"], x: number, startY: number, gap = 24) {
+function placeColumn(measured: ReturnType<typeof measureColumn>["measured"], x: number, startY: number, gap = 26) {
   const boxes = new Map<string, NodeBox>();
   let cursor = startY;
   for (const item of measured) {
@@ -113,17 +113,19 @@ function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "r
   const centerM = measureColumn(claims, analysis, language, 32);
   const rightM = measureColumn(evidence, analysis, language);
 
-  const maxColHeight = Math.max(leftM.totalHeight, centerM.totalHeight, rightM.totalHeight, 260);
-  const topPad = 78;
-  const bottomPad = 48;
-  const height = Math.max(420, topPad + maxColHeight + bottomPad);
-  const startFor = (colHeight: number) => topPad + Math.max(0, (maxColHeight - colHeight) / 2);
-
   const hasSources = sources.length > 0;
   const hasEvidence = evidence.length > 0;
-  const xSources = hasEvidence ? 190 : 390;
-  const xClaim = hasSources && hasEvidence ? 600 : hasSources ? 810 : hasEvidence ? 390 : 600;
-  const xEvidence = hasSources ? 1010 : 810;
+  const colGap = 136;
+  const colStep = nodeWidth + colGap;
+
+  let nextCol = 0;
+  const xSources = hasSources ? nextCol++ * colStep + nodeWidth / 2 : 0;
+  const xClaim = nextCol++ * colStep + nodeWidth / 2;
+  const xEvidence = hasEvidence ? nextCol++ * colStep + nodeWidth / 2 : 0;
+
+  const maxColHeight = Math.max(leftM.totalHeight, centerM.totalHeight, rightM.totalHeight, 170);
+  const topPad = 70;
+  const startFor = (colHeight: number) => topPad + Math.max(0, (maxColHeight - colHeight) / 2);
 
   const boxes = new Map<string, NodeBox>([
     ...placeColumn(leftM.measured, xSources, startFor(leftM.totalHeight)),
@@ -131,7 +133,27 @@ function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "r
     ...placeColumn(rightM.measured, xEvidence, startFor(rightM.totalHeight)),
   ]);
 
-  return { boxes, height, zones: { xSources, xClaim, xEvidence, hasSources, hasEvidence } };
+  const activeCols = Math.max(1, nextCol);
+  const contentWidth = activeCols * nodeWidth + (activeCols - 1) * colGap;
+  const padX = 48;
+  const padBottom = 46;
+  const viewWidth = Math.max(760, contentWidth + padX * 2);
+  const offsetX = (viewWidth - contentWidth) / 2;
+  for (const box of boxes.values()) box.x += offsetX;
+  const viewHeight = Math.max(360, topPad + maxColHeight + padBottom);
+
+  return {
+    boxes,
+    viewWidth,
+    viewHeight,
+    zones: {
+      xSources: xSources + offsetX,
+      xClaim: xClaim + offsetX,
+      xEvidence: xEvidence + offsetX,
+      hasSources,
+      hasEvidence,
+    },
+  };
 }
 
 function edgePoints(from: NodeBox, to: NodeBox) {
@@ -165,14 +187,22 @@ function edgeCurve(from: Point, to: Point, sameColumn: boolean, offsetIndex = 0)
     };
   }
   const direction = to.x > from.x ? 1 : -1;
-  const bend = Math.max(64, Math.abs(to.x - from.x) * .42);
-  const spreadY = offsetIndex === 0 ? 0 : (offsetIndex % 2 === 1 ? 1 : -1) * Math.ceil(offsetIndex / 2) * 28;
+  const bend = Math.max(54, Math.abs(to.x - from.x) * .42);
+  const spreadY = offsetIndex === 0 ? 0 : (offsetIndex % 2 === 1 ? 1 : -1) * Math.ceil(offsetIndex / 2) * 32;
   const cx1 = from.x + bend * direction; const cy1 = from.y + spreadY;
   const cx2 = to.x - bend * direction; const cy2 = to.y + spreadY;
   return {
     d: `M ${from.x} ${from.y} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${to.x} ${to.y}`,
     mid: { x: .125 * from.x + .375 * cx1 + .375 * cx2 + .125 * to.x, y: .125 * from.y + .375 * cy1 + .375 * cy2 + .125 * to.y },
   };
+}
+
+function markerForRelation(relation: GraphEdge["relationType"]) {
+  if (relation === "SUPPORTS") return "url(#arrow-supports)";
+  if (relation === "REFUTES" || relation === "CONTRADICTS") return "url(#arrow-refutes)";
+  if (relation === "QUOTES" || relation === "ADDS_CONTEXT") return "url(#arrow-cobalt)";
+  if (relation === "INSUFFICIENT") return "url(#arrow-amber)";
+  return "url(#arrow-neutral)";
 }
 
 function connectedTrail(focus: Selection, edges: GraphEdge[]) {
@@ -232,8 +262,8 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
   const nodes = useMemo(() => analysis.nodes.filter((node) => filters.has(node.type) && !(collapseDuplicates && derivedNodeIds.has(node.id))), [analysis.nodes, filters, collapseDuplicates, derivedNodeIds]);
   const nodeIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes]);
   const edges = useMemo(() => analysis.edges.filter((edge) => nodeIds.has(edge.fromNodeId) && nodeIds.has(edge.toNodeId) && filters.has(edge.relationType)), [analysis.edges, nodeIds, filters]);
-  const { boxes, height, zones } = useMemo(() => graphLayout(nodes, analysis, language), [nodes, analysis, language]);
-  const canvasHeight = Math.min(720, Math.max(440, height));
+  const { boxes, viewWidth, viewHeight, zones } = useMemo(() => graphLayout(nodes, analysis, language), [nodes, analysis, language]);
+  const canvasHeight = Math.min(680, Math.max(430, viewHeight + 36));
   const hasUnexplainedGap = analysis.fragments.length === 0 && analysis.edges.length === 0;
   const focus = hovered ?? selected;
   const trail = useMemo(() => connectedTrail(focus, edges), [focus, edges]);
@@ -258,7 +288,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
 
   function changeScale(delta: number) {
     setScale((value) => {
-      const next = Math.round(Math.min(1.75, Math.max(.6, value + delta)) * 100) / 100;
+      const next = Math.round(Math.min(1.8, Math.max(.65, value + delta)) * 100) / 100;
       scaleRef.current = next;
       return next;
     });
@@ -327,15 +357,20 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
       </div>
     </div>
     <div className="graph-canvas" style={{ height: canvasHeight }} onWheel={handleWheel} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={stopPan} onPointerCancel={stopPan} onLostPointerCapture={stopPan}>
+      <span className="canvas-watermark" aria-hidden="true">{language === "ru" ? "ПЕРЕТАСКИВАНИЕ · CTRL+КОЛЕСО · КЛИК ПО УЗЛУ" : "DRAG TO PAN · CTRL+WHEEL · CLICK ANY NODE"}</span>
       {hasUnexplainedGap && <div className="graph-empty-state" role="status" onPointerDown={(event) => event.stopPropagation()}><strong>{t("graphNoEvidenceTitle")}</strong><p>{t("graphNoEvidenceText")}</p><Link href={`/analyze?claim=${encodeURIComponent(analysis.confirmedClaim)}`}>{t("retryAnalysis")}<span aria-hidden="true">→</span></Link></div>}
-      <svg ref={svgRef} viewBox={`0 0 1200 ${height}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={t("graphHelp")} style={{ transform: graphTransform(offset, scale) }}>
+      <svg ref={svgRef} viewBox={`0 0 ${viewWidth} ${viewHeight}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={t("graphHelp")} style={{ transform: graphTransform(offset, scale) }}>
         <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z"/></marker>
-          <filter id="node-shadow" x="-12%" y="-18%" width="124%" height="145%"><feDropShadow dx="0" dy="6" stdDeviation="8" floodColor="#1b1d1a" floodOpacity=".09"/></filter>
+          <marker id="arrow-supports" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#347452"/></marker>
+          <marker id="arrow-refutes" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9e3d3e"/></marker>
+          <marker id="arrow-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2f63ac"/></marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#80641d"/></marker>
+          <marker id="arrow-neutral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6f6b61"/></marker>
+          <filter id="node-shadow" x="-12%" y="-18%" width="124%" height="148%"><feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#181914" floodOpacity=".11"/></filter>
         </defs>
-        {zones.hasSources && <text className="graph-zone" x={zones.xSources - nodeWidth / 2} y="38">{t("sourcesZone")}</text>}
-        <text className="graph-zone" x={zones.xClaim - nodeWidth / 2} y="38">{t("claimZone")}</text>
-        {zones.hasEvidence && <text className="graph-zone" x={zones.xEvidence - nodeWidth / 2} y="38">{t("evidenceZone")}</text>}
+        {zones.hasSources && <text className="graph-zone" x={zones.xSources - nodeWidth / 2} y="34">{t("sourcesZone")}</text>}
+        <text className="graph-zone" x={zones.xClaim - nodeWidth / 2} y="34">{t("claimZone")}</text>
+        {zones.hasEvidence && <text className="graph-zone" x={zones.xEvidence - nodeWidth / 2} y="34">{t("evidenceZone")}</text>}
         {edges.map((edge) => {
           const fromBox = boxes.get(edge.fromNodeId); const toBox = boxes.get(edge.toNodeId);
           if (!fromBox || !toBox) return null;
@@ -344,7 +379,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
           const active = selected?.kind === "edge" && selected.id === edge.id;
           const inTrail = !trail || trail.activeEdges.has(edge.id);
           const textLabel = label(edge.relationType);
-          const pillWidth = Math.max(66, Math.min(168, textLabel.length * 6.8 + 18));
+          const pillWidth = Math.max(76, Math.min(184, textLabel.length * 7.4 + 22));
           return <g
             key={edge.id}
             className={`edge edge-${edge.relationType.toLowerCase()} ${active ? "is-selected" : ""} ${trail && inTrail ? "is-trail" : ""} ${!inTrail ? "is-dimmed" : ""}`}
@@ -357,9 +392,9 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
             onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect({ kind: "edge", id: edge.id }); } }}
           >
             <path className="edge-hit" d={curve.d}/>
-            <path className="edge-line" d={curve.d} markerEnd="url(#arrow)"/>
-            <rect className="edge-pill" x={curve.mid.x - pillWidth / 2} y={curve.mid.y - 10} width={pillWidth} height="20" rx="2"/>
-            <text x={curve.mid.x} y={curve.mid.y + 3} textAnchor="middle">{textLabel}</text>
+            <path className="edge-line" d={curve.d} markerEnd={markerForRelation(edge.relationType)}/>
+            <rect className="edge-pill" x={curve.mid.x - pillWidth / 2} y={curve.mid.y - 11} width={pillWidth} height="22" rx="2"/>
+            <text x={curve.mid.x} y={curve.mid.y + 3.5} textAnchor="middle">{textLabel}</text>
           </g>;
         })}
         {nodes.map((node) => {
@@ -368,7 +403,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
           const top = box.y - box.height / 2;
           const active = selected?.kind === "node" && selected.id === node.id;
           const inTrail = !trail || trail.activeNodes.has(node.id);
-          const footerY = top + box.height - 11;
+          const footerY = top + box.height - 12;
           return <g
             key={node.id}
             className={`graph-node node-${node.type.toLowerCase()} ${active ? "is-selected" : ""} ${trail && inTrail ? "is-trail" : ""} ${!inTrail ? "is-dimmed" : ""}`}
@@ -381,14 +416,15 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
             onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect({ kind: "node", id: node.id }); } }}
             filter="url(#node-shadow)"
           >
+            {active && <rect className="node-halo" x={left - 5} y={top - 5} width={box.width + 10} height={box.height + 10} rx="6"/>}
             <rect className="node-card" x={left} y={top} width={box.width} height={box.height} rx="4"/>
-            <rect className="node-accent" x={left} y={top} width="4" height={box.height} rx="1"/>
-            <text x={left + 16} y={top + 20} className="node-type">{label(node.type)}</text>
-            {box.badge && <text x={left + box.width - 14} y={top + 20} textAnchor="end" className="node-badge">{box.badge}</text>}
-            <text x={left + 16} y={top + 42} className="node-label">{box.lines.map((line, index) => <tspan key={`${node.id}:${index}`} x={left + 16} dy={index === 0 ? 0 : lineHeight}>{line}</tspan>)}</text>
+            <rect className="node-accent" x={left} y={top} width="5" height={box.height} rx="1"/>
+            <text x={left + 18} y={top + 22} className="node-type">{label(node.type)}</text>
+            {box.badge && <text x={left + box.width - 14} y={top + 22} textAnchor="end" className="node-badge">{box.badge}</text>}
+            <text x={left + 18} y={top + 46} className="node-label">{box.lines.map((line, index) => <tspan key={`${node.id}:${index}`} x={left + 18} dy={index === 0 ? 0 : lineHeight}>{line}</tspan>)}</text>
             {box.footer && <>
-              <line className="node-divider" x1={left + 16} y1={footerY - 14} x2={left + box.width - 14} y2={footerY - 14}/>
-              <text x={left + 16} y={footerY} className="node-footer">{box.footer.length > 38 ? `${box.footer.slice(0, 37)}…` : box.footer}</text>
+              <line className="node-divider" x1={left + 18} y1={footerY - 15} x2={left + box.width - 14} y2={footerY - 15}/>
+              <text x={left + 18} y={footerY} className="node-footer">{box.footer.length > 36 ? `${box.footer.slice(0, 35)}…` : box.footer}</text>
             </>}
           </g>;
         })}

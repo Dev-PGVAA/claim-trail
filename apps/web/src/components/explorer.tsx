@@ -55,11 +55,19 @@ export function AnalyzeFlow({ initialClaim = "" }: { initialClaim?: string }) {
   const [issue, setIssue] = useState<RequestError | null>(null);
   const [pending, setPending] = useState<PendingAction>(null);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [elapsedMs, setElapsedMs] = useState(0);
   const claimRef = useRef<HTMLTextAreaElement>(null);
   const sourceRef = useRef<HTMLInputElement>(null);
   const confirmedRef = useRef<HTMLTextAreaElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const requestSequence = useRef(0);
+
+  useEffect(() => {
+    if (stage !== "running") { setElapsedMs(0); return; }
+    const started = Date.now();
+    const timer = window.setInterval(() => setElapsedMs(Date.now() - started), 100);
+    return () => window.clearInterval(timer);
+  }, [stage]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -149,7 +157,7 @@ export function AnalyzeFlow({ initialClaim = "" }: { initialClaim?: string }) {
   return <div className="analyze-page">
     {stage === "input" && <><section className="analyze-intro"><h1>{t("analyzeTitle")}</h1><p>{t("analyzeLede")}</p></section><CapabilityLedger readiness={readiness} language={language}/><form onSubmit={normalize} className="claim-form" noValidate><div className="input-meta"><label htmlFor="claim">{t("claimLabel")}</label><span>{t("characterLimit")}</span></div><textarea ref={claimRef} id="claim" value={claim} onChange={(event) => { setClaim(event.target.value); setFieldErrors((current) => ({ ...current, claim: undefined })); }} maxLength={500} placeholder={t("claimExample")} required autoFocus aria-invalid={Boolean(fieldErrors.claim)} aria-describedby={fieldErrors.claim ? "claim-error" : undefined}/>{fieldErrors.claim && <FieldNote id="claim-error" message={fieldErrors.claim}/>}<div className="source-field"><div className="input-meta"><label htmlFor="source-url">{t("sourceUrlLabel")}</label><span>{t("sourceUrlOptional")}</span></div><input ref={sourceRef} id="source-url" type="url" inputMode="url" value={sourceUrl} onChange={(event) => { setSourceUrl(event.target.value); setFieldErrors((current) => ({ ...current, sourceUrl: undefined })); }} placeholder={t("sourceUrlPlaceholder")} aria-invalid={Boolean(fieldErrors.sourceUrl)} aria-describedby={fieldErrors.sourceUrl ? "source-url-hint source-url-error" : "source-url-hint"}/><p id="source-url-hint">{t("sourceUrlHint")}</p>{fieldErrors.sourceUrl && <FieldNote id="source-url-error" message={fieldErrors.sourceUrl}/>}</div><div className="form-row"><span>{claim.trim().length}/500</span><button type="submit" disabled={Boolean(pending)}>{pending === "normalize" ? (language === "ru" ? "Проверяем…" : "Checking…") : t("analyze")}<span aria-hidden="true">→</span></button></div></form>{issue && <IssueLedger issue={issue} language={language} message={translateMessage(issue.message)}/>}<DemoGallery language={language} onLoad={loadDemo} disabled={Boolean(pending)}/></>}
     {stage === "confirm" && <section className="confirm-card"><span className="desk-kicker">02 · {language === "ru" ? "ПРОВЕРКА ФОРМУЛИРОВКИ" : "WORDING CHECK"}</span><h1>{t("confirmTitle")}</h1><p>{t("confirmLede")}</p>{trimmedSourceUrl && <div className="confirmed-source"><span>{t("suppliedSource")}</span><a href={trimmedSourceUrl} target="_blank" rel="noreferrer">{trimmedSourceUrl}</a></div>}{atomicClaims.length > 1 && <fieldset className="atomic-picker"><legend>{language === "ru" ? "Декомпозиция утверждения" : "Claim decomposition"}</legend><p>{language === "ru" ? "Выберите один атомарный тезис. Все варианты сохранятся в отчёте." : "Choose one atomic claim. Every option stays in the audit record."}</p>{atomicClaims.map((item, index) => <label key={`${item}:${index}`}><input type="radio" name="atomic-claim" checked={normalized === item} onChange={() => { setNormalized(item); setFieldErrors((current) => ({ ...current, confirmedClaim: undefined })); }}/><span><b>{String(index + 1).padStart(2, "0")}</b>{item}</span></label>)}</fieldset>}<label htmlFor="normalized">{t("normalizedClaim")}</label><textarea ref={confirmedRef} id="normalized" value={normalized} onChange={(event) => { setNormalized(event.target.value); setFieldErrors((current) => ({ ...current, confirmedClaim: undefined })); }} maxLength={500} aria-invalid={Boolean(fieldErrors.confirmedClaim)} aria-describedby={fieldErrors.confirmedClaim ? "confirmed-error" : undefined}/>{fieldErrors.confirmedClaim && <FieldNote id="confirmed-error" message={fieldErrors.confirmedClaim}/>} {message && <p className="message" role="status">{translateMessage(message)}</p>}{issue && <IssueLedger issue={issue} language={language} message={translateMessage(issue.message)} onRetry={issue.retryable ? createAnalysis : undefined}/>}<div className="confirm-actions"><button className="quiet" disabled={Boolean(pending)} onClick={() => { setIssue(null); setStage("input"); }}>{t("cancel")}</button><button disabled={Boolean(pending)} onClick={createAnalysis}>{pending === "analysis" ? (language === "ru" ? "Запускаем…" : "Starting…") : t("confirmAnalyze")}<span aria-hidden="true">→</span></button></div></section>}
-    {stage === "running" && <section className="progress-card" aria-live="polite"><span className="desk-kicker">03 · {language === "ru" ? "ЗАПУСК" : "RUN"}</span><div className="progress-orbit"><span/><span/><span/></div><h1>{t("runningTitle")}</h1><p className="progress-truth">{language === "ru" ? "Запрос отправлен. Точный статус каждого шага появится в сохранённом отчёте после ответа сервера — проценты здесь не симулируются." : "Request sent. Exact step results will appear in the saved run report after the server responds—no percentages are simulated here."}</p><ol>{(language === "ru" ? trimmedSourceUrl ? ["Нормализация", "Статья", "Загрузка", "Извлечение", "Связи", "Проверка", "Граф"] : ["Нормализация", "Поиск", "Загрузка", "Извлечение", "Связи", "Проверка", "Граф"] : trimmedSourceUrl ? ["Normalize", "Article", "Fetch", "Extract", "Link", "Validate", "Graph"] : ["Normalize", "Search", "Fetch", "Extract", "Link", "Validate", "Graph"]).map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span>{item}</li>)}</ol><p>{message}</p></section>}
+    {stage === "running" && <section className="progress-card" aria-live="polite"><div className="progress-top"><span className="desk-kicker">03 · {language === "ru" ? "ЗАПУСК" : "RUN"}</span><span className="progress-timer">{(elapsedMs / 1000).toFixed(1)}s</span></div><div className="progress-orbit"><span/><span/><span/></div><h1>{t("runningTitle")}</h1><p className="progress-truth">{language === "ru" ? "Запрос отправлен. Точный статус каждого шага появится в сохранённом отчёте после ответа сервера — проценты здесь не симулируются." : "Request sent. Exact step results will appear in the saved run report after the server responds—no percentages are simulated here."}</p><ol>{(language === "ru" ? trimmedSourceUrl ? ["Нормализация", "Статья", "Загрузка", "Извлечение", "Связи", "Проверка", "Граф"] : ["Нормализация", "Поиск", "Загрузка", "Извлечение", "Связи", "Проверка", "Граф"] : trimmedSourceUrl ? ["Normalize", "Article", "Fetch", "Extract", "Link", "Validate", "Graph"] : ["Normalize", "Search", "Fetch", "Extract", "Link", "Validate", "Graph"]).map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span>{item}</li>)}</ol><p>{message}</p></section>}
   </div>;
 }
 
@@ -221,6 +229,7 @@ export function AnalysisWorkspace({ initialAnalysis }: { initialAnalysis: Analys
   const [collapseDuplicates, setCollapseDuplicates] = useState(false);
   const [hideContext, setHideContext] = useState(false);
   const [showUncertain, setShowUncertain] = useState(true);
+  const [typesOpen, setTypesOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [mutatingEdge, setMutatingEdge] = useState(false);
@@ -301,13 +310,111 @@ export function AnalysisWorkspace({ initialAnalysis }: { initialAnalysis: Analys
   const totalPolar = supportCount + refuteCount;
   const validFragmentCount = analysis.fragments.filter((fragment) => fragment.validationState === "valid").length;
   const verdictStatus = (summary?.status ?? "INSUFFICIENT").toLowerCase();
+  const searchEngine = analysis.runReport?.searchProvider;
   const contentLanguage = analysis.locale && analysis.locale !== language ? t("analysisContentLanguage", { language: t(analysis.locale === "ru" ? "russianLanguage" : "englishLanguage") }) : null;
-  return <div className="workspace-page"><header className="workspace-heading"><div><div className="workspace-kicker-row"><span className="mode-label is-accent">CT / DOSSIER</span><span className="mode-label">{analysis.mode === "demo" ? t("offlineFixture") : t("liveAnalysis")}</span><span className="mode-label">{formatDate(analysis.createdAt, language)}</span>{contentLanguage && <span className="mode-label">{contentLanguage}</span>}</div><h1 lang={analysis.locale}>{analysis.confirmedClaim}</h1><div className="workspace-status"><StatusBadge status={summary?.status}/><span>{t("supportRefute", { support: supportCount, refute: refuteCount })}</span><span>·</span><span>{analysis.sources.length} {ru ? "ист." : analysis.sources.length === 1 ? "source" : "sources"}</span></div></div><div className="workspace-actions">{analysis.mode === "live" && <button className="primary-action" onClick={retryAnalysis} disabled={retrying}>{retrying ? t("retryingAnalysis") : t("retryAnalysis")}</button>}<Link href={`/graphs/${encodedId}`}>{t("openGraph")}</Link><button onClick={copyGraphLink}>{copied ? t("copied") : t("copyGraphLink")}</button><a href={`/api/analyses/${encodedId}/export.json`}>JSON</a><a href={`/api/analyses/${encodedId}/report.md`}>Markdown</a><a href={`/api/analyses/${encodedId}/prov.json`}>PROV JSON-LD</a><a href={`/api/analyses/${encodedId}/snapshot.json`}>{t("snapshotExport")}</a></div></header>
-    {actionMessage && <p className="message action-error" role="alert">{actionMessage}</p>}{analysis.errors.length > 0 && <section className="warnings error-ledger"><span className="ledger-tag">{ru ? "ОШИБКИ ЗАПУСКА" : "RUN ERRORS"}</span><div>{analysis.errors.map((item, index) => <p key={`${item}:${index}`}>{translateMessage(item)}</p>)}</div></section>}{analysis.warnings.length > 0 && <section className="warnings limit-ledger"><span className="ledger-tag">{ru ? "ГРАНИЦЫ И ЗАМЕЧАНИЯ" : "LIMITS & NOTES"}</span><div>{analysis.warnings.map((item, index) => <p key={`${item}:${index}`}>{translateMessage(item)}</p>)}</div></section>}
-    <div className="workspace-grid"><aside className="filter-rail"><h2>{t("viewControls")}</h2><div className="segmented"><button className={view === "graph" ? "selected" : ""} onClick={() => setView("graph")}>{t("graphView")}</button><button className={view === "table" ? "selected" : ""} onClick={() => setView("table")}>{t("tableView")}</button></div><div className="filter-group"><Toggle label={t("primarySourcesOnly")} checked={primaryOnly} onChange={setPrimaryOnly}/><Toggle label={t("collapseDuplicates")} checked={collapseDuplicates} onChange={setCollapseDuplicates}/><Toggle label={t("hideContext")} checked={hideContext} onChange={setHideContext}/><Toggle label={t("showUncertain")} checked={showUncertain} onChange={setShowUncertain}/></div><div className="filter-group"><h3>{t("typesRelations")}</h3>{["PRIMARY_SOURCE", "PUBLICATION", "EVIDENCE_FRAGMENT", "MISSING_EVIDENCE", "QUOTES", "SUPPORTS", "REFUTES", "ADDS_CONTEXT", "DERIVED_FROM", "INSUFFICIENT"].map((value) => <label className="check" key={value}><input type="checkbox" checked={filters.has(value)} onChange={() => toggle(value)}/><span>{label(value)}</span></label>)}</div></aside>
-      <div className="workspace-surface">{view === "graph" ? <ProvenanceGraph analysis={active} selected={selected} onSelect={setSelected} filters={filters} collapseDuplicates={collapseDuplicates}/> : <EvidenceTable analysis={active} onSelect={(id) => setSelected({ kind: "edge", id })}/>}<section className={`evidence-summary verdict-ledger verdict-${verdictStatus}`}><div className="verdict-top"><div><span className="drawer-label">{t("evidenceStatus")}</span><strong>{status(summary?.status)}</strong></div><span className="verdict-stamp">{summary?.status ?? "INSUFFICIENT"}</span></div><p>{t("summaryExplanation")}</p>{totalPolar > 0 && <div className="verdict-meter" aria-label={t("supportRefute", { support: supportCount, refute: refuteCount })}><div className="verdict-meter-track"><i className="meter-support" style={{ width: `${(supportCount / totalPolar) * 100}%` }}/><i className="meter-refute" style={{ width: `${(refuteCount / totalPolar) * 100}%` }}/></div><div className="verdict-meter-labels"><span className="meter-support-text">{ru ? `Подтверждают: ${supportCount}` : `Support: ${supportCount}`}</span><span className="meter-refute-text">{ru ? `Опровергают: ${refuteCount}` : `Refute: ${refuteCount}`}</span></div></div>}<dl><div><dt>{t("primarySource")}</dt><dd>{label(summary?.primarySourceState)}</dd></div><div><dt>{t("independentSources")}</dt><dd>{summary?.independentSourceCount ?? 0}</dd></div><div><dt>{ru ? "Проверенные цитаты" : "Validated quotes"}</dt><dd>{validFragmentCount}</dd></div><div><dt>{t("unresolvedConflicts")}</dt><dd>{summary?.unresolvedConflicts ?? 0}</dd></div></dl></section></div>
+  const proofCards = useMemo(() => analysis.edges
+    .filter((edge) => edge.validationState === "valid" && evidenceRelations.includes(edge.relationType) && edge.evidenceFragmentId)
+    .map((edge) => {
+      const fragment = analysis.fragments.find((item) => item.id === edge.evidenceFragmentId);
+      const source = fragment ? analysis.sources.find((item) => item.id === fragment.sourceId) : undefined;
+      return fragment ? { edge, fragment, source } : null;
+    })
+    .filter((item): item is NonNullable<typeof item> => Boolean(item)), [analysis.edges, analysis.fragments, analysis.sources]);
+  const filterTypeKeys = ["PRIMARY_SOURCE", "PUBLICATION", "EVIDENCE_FRAGMENT", "MISSING_EVIDENCE", "QUOTES", "SUPPORTS", "REFUTES", "ADDS_CONTEXT", "DERIVED_FROM", "INSUFFICIENT"] as const;
+  const activeTypeCount = filterTypeKeys.filter((value) => filters.has(value)).length;
+
+  return <div className="workspace-page">
+    <section className={`dossier-hero verdict-${verdictStatus}`}>
+      <div className="dossier-hero-main">
+        <div className="workspace-kicker-row">
+          <span className="mode-label is-accent">CT / DOSSIER</span>
+          <span className="mode-label">{analysis.mode === "demo" ? t("offlineFixture") : t("liveAnalysis")}</span>
+          {searchEngine && <span className="mode-label">{searchEngine}</span>}
+          <span className="mode-label">{formatDate(analysis.createdAt, language)}</span>
+          {contentLanguage && <span className="mode-label">{contentLanguage}</span>}
+        </div>
+        <h1 lang={analysis.locale}>{analysis.confirmedClaim}</h1>
+        <div className="workspace-actions">
+          {analysis.mode === "live" && <button className="primary-action" onClick={retryAnalysis} disabled={retrying}>{retrying ? t("retryingAnalysis") : t("retryAnalysis")}</button>}
+          <Link href={`/graphs/${encodedId}`}>{t("openGraph")}</Link>
+          <button onClick={copyGraphLink}>{copied ? t("copied") : t("copyGraphLink")}</button>
+          <a href={`/api/analyses/${encodedId}/export.json`}>JSON</a>
+          <a href={`/api/analyses/${encodedId}/report.md`}>Markdown</a>
+          <a href={`/api/analyses/${encodedId}/prov.json`}>PROV JSON-LD</a>
+          <a href={`/api/analyses/${encodedId}/snapshot.json`}>{t("snapshotExport")}</a>
+        </div>
+      </div>
+      <aside className={`hero-verdict-card verdict-${verdictStatus}`} aria-label={t("evidenceStatus")}>
+        <div className="hero-verdict-head">
+          <span>{t("evidenceStatus")}</span>
+          <b className="hero-verdict-stamp">{summary?.status ?? "INSUFFICIENT"}</b>
+        </div>
+        <strong>{status(summary?.status)}</strong>
+        <p>{t("summaryExplanation")}</p>
+        <div className="hero-verdict-bar" aria-label={t("supportRefute", { support: supportCount, refute: refuteCount })}>
+          <div className="hero-verdict-track">
+            {totalPolar > 0 ? <>
+              <i className="meter-support" style={{ width: `${(supportCount / totalPolar) * 100}%` }}/>
+              <i className="meter-refute" style={{ width: `${(refuteCount / totalPolar) * 100}%` }}/>
+            </> : <i className="meter-empty" style={{ width: "100%" }}/>}
+          </div>
+          <div className="hero-verdict-counts">
+            <span className="is-support">{ru ? `За: ${supportCount}` : `Support: ${supportCount}`}</span>
+            <span className="is-refute">{ru ? `Против: ${refuteCount}` : `Refute: ${refuteCount}`}</span>
+          </div>
+        </div>
+        <dl className="hero-verdict-kpis">
+          <div><dt>{ru ? "Источники" : "Sources"}</dt><dd>{analysis.sources.length}</dd></div>
+          <div><dt>{ru ? "Цитаты" : "Quotes"}</dt><dd>{validFragmentCount}</dd></div>
+          <div><dt>{ru ? "Независимые" : "Independent"}</dt><dd>{summary?.independentSourceCount ?? 0}</dd></div>
+        </dl>
+      </aside>
+    </section>
+
+    {actionMessage && <p className="message action-error" role="alert">{actionMessage}</p>}
+    {analysis.errors.length > 0 && <section className="warnings error-ledger"><span className="ledger-tag">{ru ? "ОШИБКИ ЗАПУСКА" : "RUN ERRORS"}</span><div>{analysis.errors.map((item, index) => <p key={`${item}:${index}`}>{translateMessage(item)}</p>)}</div></section>}
+    {analysis.warnings.length > 0 && <section className="warnings limit-ledger"><span className="ledger-tag">{ru ? "ГРАНИЦЫ И ЗАМЕЧАНИЯ" : "LIMITS & NOTES"}</span><div>{analysis.warnings.map((item, index) => <p key={`${item}:${index}`}>{translateMessage(item)}</p>)}</div></section>}
+
+    {proofCards.length > 0 && <section className="proof-ribbon" aria-label={ru ? "Проверенные доказательства" : "Validated evidence trail"}>
+      {proofCards.map(({ edge, fragment, source }, index) => {
+        const isSelected = selected?.kind === "edge" && selected.id === edge.id;
+        return <button key={edge.id} type="button" className={`proof-card ${isSelected ? "is-selected" : ""}`} onClick={() => setSelected({ kind: "edge", id: edge.id })}>
+          <div className="proof-card-top">
+            <span className="proof-index">{String(index + 1).padStart(2, "0")}</span>
+            <RelationBadge relation={edge.relationType} manual={edge.createdBy === "manual"}/>
+            {source && <small>{source.domain}</small>}
+          </div>
+          <p>“{fragment.exactText}”</p>
+          <div className="proof-card-foot">
+            <span>{source?.title ?? t("unknownSource")}</span>
+            {fragment.position && <code>{fragment.position.start}–{fragment.position.end}</code>}
+          </div>
+        </button>;
+      })}
+    </section>}
+
+    <div className="studio-grid">
+      <div className="studio-main">
+        <div className="studio-bar">
+          <div className="segmented">
+            <button className={view === "graph" ? "selected" : ""} onClick={() => setView("graph")}>{t("graphView")}</button>
+            <button className={view === "table" ? "selected" : ""} onClick={() => setView("table")}>{t("tableView")}</button>
+          </div>
+          <div className="studio-chips">
+            <button type="button" className={`filter-chip ${primaryOnly ? "active" : ""}`} aria-pressed={primaryOnly} onClick={() => setPrimaryOnly((value) => !value)}>{t("primarySourcesOnly")}</button>
+            <button type="button" className={`filter-chip ${collapseDuplicates ? "active" : ""}`} aria-pressed={collapseDuplicates} onClick={() => setCollapseDuplicates((value) => !value)}>{t("collapseDuplicates")}</button>
+            <button type="button" className={`filter-chip ${hideContext ? "active" : ""}`} aria-pressed={hideContext} onClick={() => setHideContext((value) => !value)}>{t("hideContext")}</button>
+            <button type="button" className={`filter-chip ${showUncertain ? "active" : ""}`} aria-pressed={showUncertain} onClick={() => setShowUncertain((value) => !value)}>{t("showUncertain")}</button>
+            <button type="button" className={`filter-chip ${typesOpen ? "active" : ""}`} aria-expanded={typesOpen} onClick={() => setTypesOpen((value) => !value)}>{t("typesRelations")} ({activeTypeCount}/{filterTypeKeys.length})</button>
+          </div>
+        </div>
+        {typesOpen && <div className="type-drawer">{filterTypeKeys.map((value) => <label className="check" key={value}><input type="checkbox" checked={filters.has(value)} onChange={() => toggle(value)}/><span>{label(value)}</span></label>)}</div>}
+        {view === "graph" ? <ProvenanceGraph analysis={active} selected={selected} onSelect={setSelected} filters={filters} collapseDuplicates={collapseDuplicates}/> : <EvidenceTable analysis={active} onSelect={(id) => setSelected({ kind: "edge", id })}/>}
+      </div>
       <DetailDrawer analysis={analysis} node={selectedNode} edge={selectedEdge} onSelect={setSelected} onCorrect={correct} onRevert={revert} busy={mutatingEdge}/>
-    </div><AnalysisAudit analysis={analysis}/><SourceSummaries analysis={analysis}/></div>;
+    </div>
+    <AnalysisAudit analysis={analysis}/><SourceSummaries analysis={analysis}/>
+  </div>;
 }
 
 export function GraphShareView({ analysis }: { analysis: Analysis }) {
@@ -332,10 +439,6 @@ export function NotFoundPage() {
 function DemoGallery({ language, onLoad, disabled = false }: { language: "en" | "ru"; onLoad: (item: DemoCase) => void; disabled?: boolean }) {
   const { t } = useLanguage();
   return <section className="demo-gallery"><div className="section-heading"><div><h2>{t("demoHeading")}</h2><p>{t("demoLede")}</p></div><span>{t("demos")}</span></div><div className="case-grid">{demoCases.map((item) => { const localized = language === "ru" ? demoRu[item.id] : null; return <button className="case-card" key={item.id} disabled={disabled} onClick={() => onLoad(item)}><span>{localized?.category ?? item.category}</span><strong>{localized?.title ?? item.title}</strong><StatusBadge status={item.status}/></button>; })}</div></section>;
-}
-
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
-  return <label className="toggle"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)}/><span aria-hidden="true"/><b>{label}</b></label>;
 }
 
 function FragmentExcerpt({ fragment, language }: { fragment: Analysis["fragments"][number]; language: "en" | "ru" }) {

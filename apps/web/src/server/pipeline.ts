@@ -13,6 +13,7 @@ function localizedSourceError(message: string, locale: "en" | "ru") {
   if (/^The source returned HTTP \d+\.$/.test(message)) return `Источник вернул HTTP ${message.match(/\d+/)?.[0]}.`;
   if (/^Structured model provider returned \d+\.$/.test(message)) return `Провайдер модели вернул HTTP ${message.match(/\d+/)?.[0]}.`;
   if (/^Search provider returned \d+\.$/.test(message)) return `Провайдер поиска вернул HTTP ${message.match(/\d+/)?.[0]}.`;
+  if (/^Local SearXNG returned \d+\.$/.test(message)) return `Локальный SearXNG вернул HTTP ${message.match(/\d+/)?.[0]}.`;
   const translations: Record<string, string> = {
     "The source returned an access or anti-bot page instead of the requested article.": "Источник вернул страницу ограничения доступа или антибот-проверки вместо запрошенной статьи.",
     "The source redirect could not be followed safely.": "Не удалось безопасно перейти по перенаправлению источника.",
@@ -20,6 +21,8 @@ function localizedSourceError(message: string, locale: "en" | "ru") {
     "The source response exceeds the configured size limit.": "Ответ источника превышает установленный безопасный размер.",
     "The source host resolves to a blocked network address.": "Адрес источника ведёт в заблокированную сеть.",
     "Search provider timed out.": "Провайдер поиска не ответил вовремя.",
+    "Local SearXNG search timed out.": "Локальный SearXNG не ответил вовремя.",
+    "Local SearXNG instance is unreachable.": "Локальный контейнер SearXNG недоступен (проверь Docker).",
     "Structured model provider timed out.": "Провайдер модели не ответил вовремя.",
     "The PMC article could not be retrieved through HTML or the official full-text endpoint.": "Статью PMC не удалось загрузить ни как HTML, ни через официальный полнотекстовый endpoint.",
     "Source failed.": "Источник не удалось обработать.",
@@ -75,24 +78,36 @@ export async function runLiveAnalysis(originalInput: string, confirmedClaim: str
     if (directSourceUrl) {
       results = await candidateSources(confirmedClaim, directSourceUrl, null);
     } else if (search) {
+      const providerLabel = search.identifier === "searxng" ? "SearXNG" : "Tavily";
       try {
         results = await candidateSources(confirmedClaim, null, search);
+        if (!results.length) {
+          recordStep("search", localized(locale, `Primary search (${providerLabel})`, `Основной поиск (${providerLabel})`), "skipped", searchStarted, null, localized(locale, "No candidate URLs returned", "Подходящих URL не найдено"));
+          const fallbackStarted = Date.now();
+          const openProvider = new OpenKnowledgeSearchProvider();
+          results = await openProvider.search(confirmedClaim);
+          if (results.length) {
+            activeSearchIdentifier = openProvider.identifier;
+            analysis.warnings.push(localized(locale, `${providerLabel} returned no usable article links; used open public-knowledge search (Wikipedia + Europe PMC).`, `${providerLabel} не вернул подходящих статей; выполнен переход на открытый поиск (Wikipedia + Europe PMC).`));
+            recordStep("search", localized(locale, "Open-knowledge fallback (Wikipedia + Europe PMC)", "Резервный открытый поиск (Wikipedia + Europe PMC)"), "completed", fallbackStarted, null, localized(locale, `${results.length} candidate URLs found`, `Найдено кандидатов URL: ${results.length}`));
+          }
+        }
       } catch (primarySearchError) {
         const detail = localizedSourceError(primarySearchError instanceof Error ? primarySearchError.message : "Search failed.", locale);
-        recordStep("search", localized(locale, "Primary search provider (Tavily)", "Основной поиск (Tavily)"), "failed", searchStarted, null, detail);
+        recordStep("search", localized(locale, `Primary search (${providerLabel})`, `Основной поиск (${providerLabel})`), "failed", searchStarted, null, detail);
         const fallbackStarted = Date.now();
         const openProvider = new OpenKnowledgeSearchProvider();
         results = await openProvider.search(confirmedClaim);
         if (!results.length) throw primarySearchError;
         activeSearchIdentifier = openProvider.identifier;
-        analysis.warnings.push(localized(locale, `Primary search failed (${detail}); switched transparently to open public-knowledge search (Wikipedia + Europe PMC).`, `Основной поиск не ответил (${detail}); выполнен прозрачный переход на открытый поиск (Wikipedia + Europe PMC).`));
+        analysis.warnings.push(localized(locale, `${providerLabel} search failed (${detail}); switched transparently to open public-knowledge search (Wikipedia + Europe PMC).`, `Поиск через ${providerLabel} не сработал (${detail}); выполнен прозрачный переход на открытый поиск (Wikipedia + Europe PMC).`));
         recordStep("search", localized(locale, "Open-knowledge fallback (Wikipedia + Europe PMC)", "Резервный открытый поиск (Wikipedia + Europe PMC)"), "completed", fallbackStarted, null, localized(locale, `${results.length} candidate URLs found`, `Найдено кандидатов URL: ${results.length}`));
       }
     } else {
       const openProvider = new OpenKnowledgeSearchProvider();
       results = await openProvider.search(confirmedClaim);
       activeSearchIdentifier = openProvider.identifier;
-      analysis.warnings.push(localized(locale, "TAVILY_API_KEY is not configured; used open public-knowledge search (Wikipedia + Europe PMC).", "TAVILY_API_KEY не настроен; использован открытый поиск (Wikipedia + Europe PMC)."));
+      analysis.warnings.push(localized(locale, "Local SearXNG is not configured; used open public-knowledge search (Wikipedia + Europe PMC).", "Локальный SearXNG не настроен; использован открытый поиск (Wikipedia + Europe PMC)."));
     }
     const maximumSources = Math.min(6, Math.max(1, Number(process.env.MAX_LIVE_SOURCES ?? 4) || 4));
     const unique = [...new Map(results.map((result) => [canonicalizeUrl(result.url), result])).values()].slice(0, maximumSources);

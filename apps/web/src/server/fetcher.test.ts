@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { accessBarrierProblem, browserCompatibleHeaders, extractHtmlMetadata, extractPmcBioCMetadata, extractPmcBioCText, extractPmcBioCTitle, extractReadableText, pmcIdFromUrl, sourceResponseProblem, wikipediaArticleFromUrl } from "./fetcher";
+import { accessBarrierProblem, browserCompatibleHeaders, extractHtmlMetadata, extractPmcBioCMetadata, extractPmcBioCText, extractPmcBioCTitle, extractReadableText, isFakeIpTunnelAddress, pmcIdFromUrl, sourceResponseProblem, wikipediaArticleFromUrl } from "./fetcher";
 
 describe("public article response validation", () => {
   test("rejects HTML error responses before their body can become evidence", () => {
@@ -43,5 +43,13 @@ describe("public article response validation", () => {
     expect(wikipediaArticleFromUrl("https://ru.wikipedia.org/wiki/%D0%9A%D1%80%D0%B5%D0%B0%D1%82%D0%B8%D0%BD")).toEqual({ lang: "ru", title: "Креатин" });
     expect(wikipediaArticleFromUrl("https://en.wikipedia.org/wiki/Creatine")).toEqual({ lang: "en", title: "Creatine" });
     expect(wikipediaArticleFromUrl("https://en.wikipedia.org/wiki/Special:Search")).toBeNull();
+  });
+
+  test("identifies RFC 2544 Fake-IP TUN addresses without allowing loopback or LAN", () => {
+    expect(isFakeIpTunnelAddress("198.18.0.42")).toBe(true);
+    expect(isFakeIpTunnelAddress("198.19.12.5")).toBe(true);
+    expect(isFakeIpTunnelAddress("127.0.0.1")).toBe(false);
+    expect(isFakeIpTunnelAddress("192.168.1.1")).toBe(false);
+    expect(isFakeIpTunnelAddress("169.254.169.254")).toBe(false);
   });
 });

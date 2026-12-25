@@ -118,6 +118,50 @@ async function isOutputParseFailure(response: Response) {
   } catch { return false; }
 }
 
+const nonArticleHostPattern = /(?:^|\.)(?:youtube\.com|youtu\.be|tiktok\.com|instagram\.com|facebook\.com|x\.com|twitter\.com|vk\.com|t\.me|pinterest\.com|reddit\.com)$/i;
+
+function isLikelyPublicArticleUrl(url: URL) {
+  if (nonArticleHostPattern.test(url.hostname)) return false;
+  if (/\.(?:pdf|png|jpe?g|gif|webp|svg|mp4|mp3|zip|docx?|xlsx?|pptx?)$/i.test(url.pathname)) return false;
+  return true;
+}
+
+export class SearxngSearchProvider implements SearchProvider {
+  readonly identifier = "searxng";
+  constructor(private readonly baseUrl: string) {}
+  async search(claim: string): Promise<SearchResult[]> {
+    const timeoutMs = boundedNumber(process.env.SEARCH_TIMEOUT_MS, 15_000, 1_000, 60_000);
+    const hasCyrillic = /\p{Script=Cyrillic}/u.test(claim);
+    const cleanBase = this.baseUrl.replace(/\/+$/, "");
+    const queryUrl = `${cleanBase}/search?q=${encodeURIComponent(claim)}&format=json&language=${hasCyrillic ? "ru-RU" : "en-US"}`;
+    let response: Response;
+    try {
+      response = await fetch(queryUrl, {
+        headers: { accept: "application/json", "user-agent": "ClaimTrail/1.0 (local-searxng)" },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) throw new Error("Local SearXNG search timed out.");
+      throw new Error("Local SearXNG instance is unreachable.");
+    }
+    if (!response.ok) throw new Error(`Local SearXNG returned ${response.status}.`);
+    const payload = await response.json() as { results?: Array<{ url?: string; title?: string; content?: string }> };
+    const seen = new Set<string>();
+    const results: SearchResult[] = [];
+    for (const item of payload.results ?? []) {
+      if (!item.url) continue;
+      const checked = safePublicUrl(item.url);
+      if (!checked.ok || !isLikelyPublicArticleUrl(checked.url)) continue;
+      const href = checked.url.toString();
+      if (seen.has(href)) continue;
+      seen.add(href);
+      results.push({ url: href, title: item.title?.trim() || checked.url.hostname, rank: results.length + 1, snippet: item.content?.trim() ?? "" });
+      if (results.length >= 12) break;
+    }
+    return results;
+  }
+}
+
 export class TavilySearchProvider implements SearchProvider {
   readonly identifier = "tavily";
   constructor(private readonly apiKey: string) {}
@@ -197,7 +241,24 @@ export class OpenKnowledgeSearchProvider implements SearchProvider {
       });
     };
 
-    const [wikiPrimary, epmcPrimary] = await Promise.allSettled([
+    const searchWikipediaTitle = async (lang: "en" | "ru", term: string): Promise<SearchResult[]> => {
+      if (!term.trim()) return [];
+      const url = `https://${lang}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(term)}&limit=3&namespace=0&format=json`;
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
+      if (!response.ok) return [];
+      const data = await response.json() as [string, string[], string[], string[]];
+      const titles = Array.isArray(data?.[1]) ? data[1] : [];
+      const urls = Array.isArray(data?.[3]) ? data[3] : [];
+      return titles.flatMap((title, index) => {
+        const rawUrl = urls[index];
+        if (!title || !rawUrl) return [];
+        const checked = safePublicUrl(rawUrl);
+        return checked.ok ? [{ url: checked.url.toString(), title: `${title} — Wikipedia`, rank: index + 1, snippet: "" }] : [];
+      });
+    };
+
+    const [wikiTitleHits, wikiPrimary, epmcPrimary] = await Promise.allSettled([
+      leadOne ? searchWikipediaTitle(wikiLang, leadOne) : Promise.resolve([]),
       searchWikipedia(wikiLang, shortQuery),
       searchEuropePmc(shortQuery),
     ]);
@@ -211,9 +272,10 @@ export class OpenKnowledgeSearchProvider implements SearchProvider {
         }
       }
     };
+    if (wikiTitleHits.status === "fulfilled") addWiki(wikiTitleHits.value);
     if (wikiPrimary.status === "fulfilled") addWiki(wikiPrimary.value);
     for (const altQuery of [properNouns, leadTwo, leadOne]) {
-      if (wikiResults.length >= 3) break;
+      if (wikiResults.length >= 4) break;
       if (altQuery && altQuery !== shortQuery) addWiki(await searchWikipedia(wikiLang, altQuery).catch(() => []));
     }
     const epmcResults = epmcPrimary.status === "fulfilled" ? epmcPrimary.value : [];
@@ -276,10 +338,20 @@ export class GroqResponsesProvider implements StructuredModelProvider {
 }
 
 export function configuredProviders() {
+  const preferred = process.env.SEARCH_PROVIDER?.trim().toLowerCase();
+  const searxngUrl = process.env.SEARXNG_URL?.trim();
   const tavilyKey = process.env.TAVILY_API_KEY?.trim();
   const groqKey = process.env.GROQ_API_KEY?.trim();
+  let search: SearchProvider | null = null;
+  if (preferred === "tavily" && tavilyKey) {
+    search = new TavilySearchProvider(tavilyKey);
+  } else if (preferred === "searxng" || searxngUrl) {
+    search = new SearxngSearchProvider(searxngUrl || "http://127.0.0.1:8888");
+  } else if (tavilyKey) {
+    search = new TavilySearchProvider(tavilyKey);
+  }
   return {
-    search: tavilyKey ? new TavilySearchProvider(tavilyKey) : null,
+    search,
     model: groqKey ? new GroqResponsesProvider(groqKey) : null,
   };
 }
