@@ -1,0 +1,126 @@
+{
+  "baselineSnapshot": "f6e7f02833ed1457c03ad375dac74bff143353e0282efd7406821ded668bd2ac",
+  "totalCases": 60,
+  "baselineReadable": 33,
+  "additionalCases": [
+    "averitec-dev-224",
+    "averitec-dev-161",
+    "averitec-dev-259",
+    "averitec-dev-482",
+    "averitec-dev-26"
+  ],
+  "combinedReadable": 38,
+  "combinedExcludingNewFactlyArticle": 37,
+  "rows": [
+    {
+      "id": "averitec-dev-224",
+      "kind": "publisher-move",
+      "requestedUrl": "https://fmino.gov.ng/nigerias-independence-day/",
+      "outcome": "readable_html",
+      "fetchedAt": "2026-12-26T21:25:51.294Z",
+      "sha256": "db4b8e79337911c55ff0ef591f564175a07702f9d95439f7d8f55e19a91c6bb6"
+    },
+    {
+      "id": "averitec-dev-161",
+      "kind": "publisher-move",
+      "requestedUrl": "https://edition.cnn.com/2016/07/24/politics/robby-mook-russia-dnc-emails-trump/index.html",
+      "outcome": "size_limit",
+      "fetchedAt": "2026-12-26T21:25:53.608Z"
+    },
+    {
+      "id": "averitec-dev-161",
+      "kind": "retry",
+      "requestedUrl": "https://www.washingtonpost.com/world/national-security/clinton-campaign-dnc-paid-for-research-that-led-to-russia-dossier/2017/10/24/226fabf0-b8e4-11e7-a908-a3470754bbb9_story.html?utm_term=.40e9f58836c2&itid=lk_inline_manual_13",
+      "outcome": "timeout",
+      "fetchedAt": "2026-12-26T21:25:54.853Z"
+    },
+    {
+      "id": "averitec-dev-161",
+      "kind": "additional-annotation",
+      "requestedUrl": "https://www.foxnews.com/politics/dni-brennan-notes-cia-memo-clinton",
+      "outcome": "readable_html",
+      "fetchedAt": "2026-12-26T21:26:02.860Z",
+      "sha256": "ac65be62b8684a9484bb0e46a12a9c1e8ddc7408baee1d5e74533f8f788293b9"
+    },
+    {
+      "id": "averitec-dev-49",
+      "kind": "retry",
+      "requestedUrl": "https://www.metmuseum.org/toah/hd/uspr/hd_uspr.htm",
+      "outcome": "http_429",
+      "fetchedAt": "2026-12-26T21:26:03.920Z"
+    },
+    {
+      "id": "averitec-dev-379",
+      "kind": "additional-annotation",
+      "requestedUrl": "https://www.congress.gov/bill/116th-congress/house-bill/6395/text",
+      "outcome": "http_403",
+      "fetchedAt": "2026-12-26T21:26:04.171Z"
+    },
+    {
+      "id": "averitec-dev-403",
+      "kind": "retry",
+      "requestedUrl": "https://www.saps.gov.za/newsroom/msspeechdetail.php?nid=28140",
+      "outcome": "transport_error",
+      "fetchedAt": "2026-12-26T21:26:04.468Z"
+    },
+    {
+      "id": "averitec-dev-259",
+      "kind": "direct-link",
+      "requestedUrl": "https://financialservices.gov.in/insurance-divisions/Government-Sponsored-Socially-Oriented-Insurance-Schemes/Pradhan-Mantri-Jeevan-Jyoti-Bima-Yojana(PMJJBY)",
+      "outcome": "transport_error",
+      "fetchedAt": "2026-12-26T21:26:05.020Z"
+    },
+    {
+      "id": "averitec-dev-259",
+      "kind": "direct-link",
+      "requestedUrl": "https://financialservices.gov.in/insurance-divisions/Government-Sponsored-Socially-Oriented-Insurance-Schemes/Pradhan-Mantri-Suraksha-Bima-Yojana(PMSBY)",
+      "outcome": "transport_error",
+      "fetchedAt": "2026-12-26T21:26:05.995Z"
+    },
+    {
+      "id": "averitec-dev-259",
+      "kind": "additional-annotation",
+      "requestedUrl": "https://factly.in/covid-19-related-deaths-are-covered-under-pmjjby-but-not-under-pmsby/",
+      "outcome": "readable_html",
+      "fetchedAt": "2026-12-26T21:26:06.462Z",
+      "sha256": "9a62aaab3a4d0bc5fed24f30361bd82fb09d0308a920f4ef83dcf495220e8d1a"
+    },
+    {
+      "id": "averitec-dev-482",
+      "kind": "publisher-move",
+      "requestedUrl": "https://kffhealthnews.org/morning-breakout/all-democratic-candidates-support-health-care-for-undocumented-immigrants-we-do-ourselves-no-favors-when-millions-cant-access-care/",
+      "outcome": "readable_html",
+      "fetchedAt": "2026-12-26T21:26:06.726Z",
+      "sha256": "e1b7334fec67183ce9ffe31d5d649e5c298988bdf6f214062b0971ea8ee7add1"
+    },
+    {
+      "id": "averitec-dev-33",
+      "kind": "retry",
+      "requestedUrl": "https://archive.ph/iA8lL",
+      "outcome": "timeout",
+      "fetchedAt": "2026-12-26T21:26:08.046Z"
+    },
+    {
+      "id": "averitec-dev-428",
+      "kind": "corrected-url",
+      "requestedUrl": "https://fopcovid19.org/news/covid-19-line-of-duty-deaths/",
+      "outcome": "http_403",
+      "fetchedAt": "2026-12-26T21:26:16.053Z"
+    },
+    {
+      "id": "averitec-dev-26",
+      "kind": "publisher-move",
+      "requestedUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7521351/",
+      "outcome": "readable_html",
+      "fetchedAt": "2026-12-26T21:26:16.339Z",
+      "sha256": "fafc240d6c70aa42f7d1ea01d1e73cb570c9a482e312126c72a1a03e9f85a076"
+    },
+    {
+      "id": "averitec-dev-208",
+      "kind": "additional-annotation",
+      "requestedUrl": "https://www.theglobaleconomy.com/Nigeria/gdp_per_capita_ppp/",
+      "outcome": "short_text",
+      "fetchedAt": "2026-12-26T21:26:16.727Z"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+[
+  {
+    "id": "averitec-dev-224",
+    "kind": "publisher-move",
+    "url": "https://fmino.gov.ng/nigerias-independence-day/"
+  },
+  {
+    "id": "averitec-dev-161",
+    "kind": "publisher-move",
+    "url": "https://edition.cnn.com/2016/07/24/politics/robby-mook-russia-dnc-emails-trump/index.html"
+  },
+  {
+    "id": "averitec-dev-161",
+    "kind": "retry",
+    "url": "https://www.washingtonpost.com/world/national-security/clinton-campaign-dnc-paid-for-research-that-led-to-russia-dossier/2017/10/24/226fabf0-b8e4-11e7-a908-a3470754bbb9_story.html?utm_term=.40e9f58836c2&itid=lk_inline_manual_13"
+  },
+  {
+    "id": "averitec-dev-161",
+    "kind": "additional-annotation",
+    "url": "https://www.foxnews.com/politics/dni-brennan-notes-cia-memo-clinton"
+  },
+  {
+    "id": "averitec-dev-49",
+    "kind": "retry",
+    "url": "https://www.metmuseum.org/toah/hd/uspr/hd_uspr.htm"
+  },
+  {
+    "id": "averitec-dev-379",
+    "kind": "additional-annotation",
+    "url": "https://www.congress.gov/bill/116th-congress/house-bill/6395/text"
+  },
+  {
+    "id": "averitec-dev-403",
+    "kind": "retry",
+    "url": "https://www.saps.gov.za/newsroom/msspeechdetail.php?nid=28140"
+  },
+  {
+    "id": "averitec-dev-259",
+    "kind": "direct-link",
+    "url": "https://financialservices.gov.in/insurance-divisions/Government-Sponsored-Socially-Oriented-Insurance-Schemes/Pradhan-Mantri-Jeevan-Jyoti-Bima-Yojana(PMJJBY)"
+  },
+  {
+    "id": "averitec-dev-259",
+    "kind": "direct-link",
+    "url": "https://financialservices.gov.in/insurance-divisions/Government-Sponsored-Socially-Oriented-Insurance-Schemes/Pradhan-Mantri-Suraksha-Bima-Yojana(PMSBY)"
+  },
+  {
+    "id": "averitec-dev-259",
+    "kind": "additional-annotation",
+    "url": "https://factly.in/covid-19-related-deaths-are-covered-under-pmjjby-but-not-under-pmsby/"
+  },
+  {
+    "id": "averitec-dev-482",
+    "kind": "publisher-move",
+    "url": "https://kffhealthnews.org/morning-breakout/all-democratic-candidates-support-health-care-for-undocumented-immigrants-we-do-ourselves-no-favors-when-millions-cant-access-care/"
+  },
+  {
+    "id": "averitec-dev-33",
+    "kind": "retry",
+    "url": "https://archive.ph/iA8lL"
+  },
+  {
+    "id": "averitec-dev-428",
+    "kind": "corrected-url",
+    "url": "https://fopcovid19.org/news/covid-19-line-of-duty-deaths/"
+  },
+  {
+    "id": "averitec-dev-26",
+    "kind": "publisher-move",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7521351/"
+  },
+  {
+    "id": "averitec-dev-208",
+    "kind": "additional-annotation",
+    "url": "https://www.theglobaleconomy.com/Nigeria/gdp_per_capita_ppp/"
+  }
+]
