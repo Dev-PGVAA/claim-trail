@@ -51,3 +51,5 @@ The first pass reached three claims before HTTP 429. Resuming only unfinished pa
 Four predictions changed to Not Enough Evidence. Three lost a match with the reference label (AVeriTeC 341 and 121, and the Russian UN admission case). Both predictions missed the reference on AVeriTeC 60. A matching label alone cannot validate a quotation.
 
 Both methods reuse the same verbatim proposals. Supplied URLs, retrieval losses and a Russian subset drawn entirely from the supported class limit generalization. [Benchmark protocol and results](benchmark.md)
+
+A follow-up removed the fixed 40-passage cutoff while retaining the 4,800-character budget. On 37 frozen pairs this exposed 779 additional passages across 28 pairs. In a separate matched-input repeat on the New Zealand snapshot, the model selected an exact quotation reporting an allegation as a refutation. The rebuttal was outside the selected span. The next evaluation should score whether each selected passage independently supports its assigned relation. [Follow-up protocol](feasibility-sprint.md)

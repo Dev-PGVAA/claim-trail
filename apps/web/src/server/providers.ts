@@ -304,11 +304,13 @@ export function extractIndexedPassages(claim: string, readableText: string): { p
     if (!text.trim()) continue;
     const id = `P${passages.length + 1}`;
     const line = `[${id}] ${text.replace(/\s+/g, " ")}`;
-    if (passages.length > 0 && line.length + 1 > budget) break;
+    // A fixed passage cap loses evidence on pages with many short paragraphs.
+    // Charge for the actual separator and label, preserving the character limit.
+    const cost = line.length + (lines.length ? 1 : 0);
+    if (cost > budget) break;
     passages.push({ id, start: range.start, end: range.end, text });
     lines.push(line);
-    budget -= line.length + 1;
-    if (passages.length >= 40) break;
+    budget -= cost;
   }
 
   return { passages, formatted: lines.join("\n") };

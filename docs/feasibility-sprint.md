@@ -84,3 +84,9 @@ Log real feedback below without rewriting disagreement into endorsement:
 ## Attribution and boundary
 
 The five sprint claims are selected from AVeriTeC by Schlichtkrull, Guo, and Vlachos (2023), licensed CC BY-NC 4.0. Stored contract fixtures verify implementation invariants only; empirical performance claims require recorded live runs under this blinded protocol.
+
+## Follow-up on the frozen New Zealand snapshot
+
+Removing the 40-passage cap exposed all 72 passages through UTF-16 offset 3,134. The formatted input used 3,542 of 4,800 characters. After removing passage labels and collapsing whitespace, the visible text matched the verbatim input. No gold labels were opened.
+
+In one fresh paired run on groq:openai/gpt-oss-20b, verbatim returned INSUFFICIENT. Indexed selected P48 [1904, 2189) as REFUTES. The stored text matches exactly, but the passage reports an allegation. The rebuttal appears in the following passage. Manual review therefore rejects the relation as unsupported by P48 alone. An exploratory prompt emphasizing local support repeated the same error and was reverted. This single repeat does not establish a model quality gain. The decision remains narrow.
