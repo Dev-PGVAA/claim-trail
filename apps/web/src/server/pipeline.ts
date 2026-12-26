@@ -502,8 +502,30 @@ export async function runLiveAnalysis(
         continue;
       }
 
+      let relation = classification.relation;
+      let explanation = classification.explanation;
+      const reviewMetadata: Record<string, unknown> = {};
+      if (model.reviewRelation && relation !== "INSUFFICIENT") {
+        const proposed = relation;
+        let reviewed;
+        try {
+          reviewed = await model.reviewRelation(confirmedClaim, fragment.exactText);
+        } catch {
+          reviewed = "unavailable";
+        }
+        reviewMetadata.passageReview = { proposed, reviewed, originalExplanation: explanation };
+        if (reviewed !== proposed) {
+          relation = "INSUFFICIENT";
+          explanation = reviewed === "unavailable"
+            ? localized(locale, "Passage review unavailable. Treat the relation as unverified.", "Повторная проверка недоступна. Связь не подтверждена.")
+            : localized(locale, `Passage-only review returned ${reviewed} instead of ${proposed}. Check the quotation manually.`, `По одной цитате получено ${reviewed} вместо ${proposed}. Проверьте связь вручную.`);
+          fragment.explanation = explanation;
+          analysis.warnings.push(`${sourceLabel}: ${explanation}`);
+        }
+      }
+
       analysis.fragments.push(fragment);
-      analysis.nodes.push({ id: fragmentId, type: "EVIDENCE_FRAGMENT", label: fragment.exactText, createdBy: "automatic", confidence: 0.7, metadata: { sourceId, ...(classification.passageId ? { passageId: classification.passageId } : {}) } });
+      analysis.nodes.push({ id: fragmentId, type: "EVIDENCE_FRAGMENT", label: fragment.exactText, createdBy: "automatic", confidence: 0.7, metadata: { sourceId, ...reviewMetadata, ...(classification.passageId ? { passageId: classification.passageId } : {}) } });
       analysis.edges.push({
         id: `edge:${id()}`,
         fromNodeId: fragmentId,
@@ -521,8 +543,8 @@ export async function runLiveAnalysis(
         id: `edge:${id()}`,
         fromNodeId: fragmentId,
         toNodeId: claimNodeId,
-        relationType: classification.relation,
-        explanation: classification.explanation,
+        relationType: relation,
+        explanation,
         confidence: 0.7,
         evidenceFragmentId: fragmentId,
         createdBy: "automatic",
@@ -530,8 +552,8 @@ export async function runLiveAnalysis(
         originalRelationType: null,
         note: null,
       });
-      recordStep("evidence", sourceLabel, "completed", validateStarted, sourceId, localized(locale, `Validated ${classification.relation} fragment`, `Проверена цитата со связью ${classification.relation}`), "quote_validated");
-      emit({ type: "quote_validated", stage: "evidence", label: sourceLabel, domain: finalDomain, relation: classification.relation, detail: localized(locale, "Exact match ✓ verified in snapshot", "Точное совпадение ✓ проверено в снимке"), status: "ok", outcomeCode: "quote_validated" });
+      recordStep("evidence", sourceLabel, "completed", validateStarted, sourceId, localized(locale, `Validated ${relation} fragment`, `Проверена цитата со связью ${relation}`), "quote_validated");
+      emit({ type: "quote_validated", stage: "evidence", label: sourceLabel, domain: finalDomain, relation, detail: localized(locale, "Exact match ✓ verified in snapshot", "Точное совпадение ✓ проверено в снимке"), status: "ok", outcomeCode: "quote_validated" });
     }
   };
 

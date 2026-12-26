@@ -1,3 +1,4 @@
+import { reviewPassage, type PassageRelation } from "./relation-review";
 import { canonicalizeUrl, safePublicUrl } from "@claim/core";
 import { z } from "zod";
 import { isPublicDemoMode } from "./runtime-mode";
@@ -59,6 +60,7 @@ export interface StructuredModelProvider {
   readonly identifier: string;
   readonly quoteMode?: "indexed_passage" | "verbatim";
   classify(claim: string, text: string, locale?: "en" | "ru"): Promise<ModelClassificationResult | null>;
+  reviewRelation?: (claim: string, quote: string) => Promise<PassageRelation>;
   suggestScientificQuery?(claim: string): Promise<string | null>;
 }
 
@@ -601,12 +603,16 @@ export class OpenKnowledgeSearchProvider implements SearchProvider {
 export class GroqResponsesProvider implements StructuredModelProvider {
   readonly identifier: string;
   readonly quoteMode: "indexed_passage" | "verbatim";
+  readonly reviewRelation?: StructuredModelProvider["reviewRelation"];
   constructor(
     private readonly apiKey: string,
     private readonly model = process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-20b",
-    options?: { quoteMode?: "indexed_passage" | "verbatim" },
+    options?: { quoteMode?: "indexed_passage" | "verbatim"; reviewRelations?: boolean },
   ) {
     this.identifier = `groq:${model}`;
+    if (options?.reviewRelations) {
+      this.reviewRelation = (claim, quote) => reviewPassage(this.apiKey, this.model, claim, quote);
+    }
     this.quoteMode = options?.quoteMode ?? "indexed_passage";
   }
 
@@ -796,7 +802,7 @@ export function configuredProviders() {
 
   return {
     search,
-    model: groqKey ? new GroqResponsesProvider(groqKey) : null,
+    model: groqKey ? new GroqResponsesProvider(groqKey, undefined, { reviewRelations: process.env.REVIEW_PASSAGE_RELATIONS === "true" }) : null,
     tavilyKeyPresentButInactive,
   };
 }

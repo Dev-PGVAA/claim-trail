@@ -264,3 +264,25 @@ describe("GroqResponsesProvider (A3 indexed passage selection)", () => {
     }
   });
 });
+
+describe("Passage-only review requests", () => {
+  test("disabled by default and sends only the claim and stored quote when enabled", async () => {
+    expect(new GroqResponsesProvider("test").reviewRelation).toBeUndefined();
+    let payload!: { messages: { content: string }[] };
+    globalThis.fetch = async (_, options) => {
+      payload = JSON.parse(String(options?.body));
+      return Response.json({ choices: [{ message: { content: '{"relation":"ADDS_CONTEXT"}' } }] });
+    };
+    const provider = new GroqResponsesProvider("test", "review-model", { reviewRelations: true });
+    expect(await provider.reviewRelation!("Claim", "Exact quote")).toBe("ADDS_CONTEXT");
+    expect(JSON.parse(payload.messages[1].content)).toEqual({ claim: "Claim", passage: "Exact quote" });
+  });
+
+  test("rejects extra output fields and HTTP errors", async () => {
+    const provider = new GroqResponsesProvider("test", "review-model", { reviewRelations: true });
+    globalThis.fetch = async () => Response.json({ choices: [{ message: { content: '{"relation":"SUPPORTS","other":true}' } }] });
+    await expect(provider.reviewRelation!("Claim", "Quote")).rejects.toThrow();
+    globalThis.fetch = async () => new Response("private", { status: 429 });
+    await expect(provider.reviewRelation!("Claim", "Quote")).rejects.toThrow("Passage review HTTP 429");
+  });
+});
