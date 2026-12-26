@@ -1,56 +1,44 @@
-# Contributing to Claim Trail (`source-graph`)
+# Contributing to Claim Trail
 
-Thanks for your interest in contributing to **Claim Trail**. Because this project is a provenance-first research tool, changes are reviewed not only for code quality but also for adherence to our evidence-integrity invariants.
+Contributions, bug reports, and security reviews are welcome.
 
-## Local Development Setup
+## Development Setup
 
-Requirements: **Bun `1.2+`** and **Docker** (optional if you only run tests or `PUBLIC_DEMO_MODE=true`).
+Requirements: Bun `1.2+` and Docker (optional when running tests or `PUBLIC_DEMO_MODE=true`).
 
-```bash
+```sh
 bun install
 cp .env.example .env.local
 bun run dev
 ```
 
-To run the read-only demo without PostgreSQL or SearXNG:
+Run the full verification and evaluation suite before opening a PR:
 
-```bash
-PUBLIC_DEMO_MODE=true bun --cwd apps/web dev
-```
-
-## Workspace Boundaries
-
-- `packages/core` — **pure TypeScript only** (no network, no filesystem, no React/Next.js imports). Houses domain types, URL validation, the verbatim UTF-16 quote gate, lineage clustering, counterfactual simulation, sensitivity diagnosis, and exports.
-- `packages/fixtures` — version-controlled offline contract fixtures (`cases.json`) and strict schema/invariant validation.
-- `packages/evaluation` — executable contract suite, controlled mechanism checks, and blinded sprint manifest.
-- `apps/web` — Next.js 16 App Router UI, SSR-safe RU/EN i18n, SSE & REST API routes, SSRF-hardened fetcher, provider adapters, and PostgreSQL repository.
-
-## Non-Negotiable Provenance Invariants
-
-Before opening a pull request, make sure your change preserves all of the following:
-
-1. **Verbatim UTF-16 quote gate:** Every `SUPPORTS` or `REFUTES` edge must validate against `readableText` and canonicalize to `readableText.slice(start, end)`. Never allow ungrounded or paraphrased model quotes to enter the evidence graph.
-2. **No synthetic confidence percentages:** Do not render model-generated confidence percentages in the UI or exports; surface verifiable provenance signals instead.
-3. **Gap fabrication guard:** Fragment-less `MISSING_EVIDENCE` gaps must never be converted into `SUPPORTS` or `REFUTES` via UI or API.
-4. **Pure counterfactuals:** "What changes without this source?" simulations must remain pure client-side recalculations—never calling models, mutating database rows, or altering exported baseline records.
-5. **Fetcher & demo-mode safety:** Never weaken SSRF / private-IP / redirect / size-limit checks in `apps/web/src/server/fetcher.ts`, never expose server secrets to client bundles, and keep `PUBLIC_DEMO_MODE=true` strictly read-only.
-6. **Bilingual parity (EN / RU):** Keep user-facing strings localized in both English and Russian without SSR hydration mismatches, and never translate or mutate a confirmed user claim or exact source quotation.
-7. **Honest evaluation:** Keep offline contract checks strictly separated from empirical open-web benchmarks; do not frame fixture pass rates as live LLM accuracy.
-
-## Verification Checklist
-
-Run the full check suite before submitting a PR:
-
-```bash
+```sh
 bun run check
 bun run evaluate
 ```
 
-All TypeScript checks, unit/integration tests (`packages/core`, `apps/web`, `packages/evaluation`), fixture & PROV-LD validations, and the Next.js production build must pass.
+To test the read-only demo without starting PostgreSQL or SearXNG:
 
-## Submitting Pull Requests
+```sh
+PUBLIC_DEMO_MODE=true bun --cwd apps/web dev
+```
 
-- Keep PRs focused on a single feature, bug fix, or documentation update.
-- Use clear commit messages (e.g., `feat: ...`, `fix: ...`, `docs: ...`, `test: ...`).
-- Add regression tests in `packages/core/test/core.test.ts` or `apps/web/src/**/*.test.ts` for any bug fix or new pipeline behavior.
-- Fill out the [Pull Request template](.github/PULL_REQUEST_TEMPLATE.md).
+## Non-Negotiable Invariants
+
+Before opening a pull request, make sure your changes preserve these guarantees:
+
+1. **Verbatim UTF-16 quote gate:** Every `SUPPORTS` or `REFUTES` edge must validate against `readableText` and canonicalize to `readableText.slice(start, end)`.
+2. **No synthetic confidence percentages:** Never render hardcoded or model-generated `%` confidence scores in the UI or exports; surface verifiable provenance signals instead.
+3. **Gap fabrication guard:** Never allow fragment-less `MISSING_EVIDENCE` gaps to be promoted into `SUPPORTS` or `REFUTES` via UI or API.
+4. **Pure counterfactuals:** "What changes without this source?" recalculations must stay pure client-side functions—no model calls, no database mutations, and no altered baseline exports.
+5. **Pure core boundary:** Keep `packages/core` free of network, filesystem, and React/Next.js dependencies.
+6. **Fetcher & demo-mode isolation:** Never weaken SSRF, private-IP, redirect, or byte-cap checks in `apps/web/src/server/fetcher.ts`, and keep `PUBLIC_DEMO_MODE=true` strictly read-only.
+7. **Bilingual parity & honest evaluation:** Keep EN/RU copy synchronized without SSR hydration mismatches, never mutate confirmed claims or exact quotes on language switch, and keep offline contract fixtures strictly separate from live benchmarks.
+
+## Pull Request Checklist
+
+- `bun run check` passes (typecheck, core/web/evaluation tests, fixture & PROV-LD validation, Next.js build)
+- `bun run evaluate` runs cleanly
+- New behavior and bug fixes include focused unit or route tests

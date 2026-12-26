@@ -1,260 +1,143 @@
-<div align="center">
+<p align="center">
+  <img src="assets/banner.jpg" alt="Claim Trail — Verifiable Claim Provenance, Copy Clustering &amp; Counterfactual Sensitivity" width="100%" />
+</p>
 
-# Claim Trail (`source-graph`)
-
-**Auditable claim-to-source provenance explorer — trace public factual claims to primary sources, exact verbatim quotations, copy clusters, and counterfactual sensitivity.**
-
-[![CI](https://github.com/Dev-PGVAA/source-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/Dev-PGVAA/source-graph/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-0e75b6.svg?style=flat)](./LICENSE)
-[![Next.js 16](https://img.shields.io/badge/Next.js-16-111111?style=flat&logo=nextdotjs)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Bun](https://img.shields.io/badge/Bun-1.2+-f9f1e1?style=flat&logo=bun&logoColor=14151a)](https://bun.sh/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![W3C PROV-LD](https://img.shields.io/badge/Export-W3C%20PROV%20JSON--LD-2e7d32?style=flat)](https://www.w3.org/TR/prov-overview/)
-
-[Why Claim Trail](#why-claim-trail) · [Key Features](#key-features) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Live Pipeline](#live-mode--search-policy) · [API & Exports](#api--exports) · [Evaluation](#verification--honest-evaluation) · [Docs](#documentation)
-
-</div>
+<p align="center">
+  <a href="https://github.com/Dev-PGVAA/source-graph/actions/workflows/ci.yml"><img src="https://github.com/Dev-PGVAA/source-graph/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/stack-Next.js%2016%20%7C%20TypeScript%20%7C%20Bun%20%7C%20PostgreSQL-lightgrey.svg" alt="Next.js 16 | TypeScript | Bun | PostgreSQL" />
+  <img src="https://img.shields.io/badge/export-W3C%20PROV%20JSON--LD-22c55e.svg" alt="W3C PROV JSON-LD" />
+</p>
 
 ---
 
-## Why Claim Trail?
+Claim Trail (`source-graph`) is a bilingual (English/Russian), local-first research workspace for tracing public factual claims back to primary sources, exact verbatim quotations, duplicate/reprint clusters, and counterfactual sensitivity. It creates an inspectable evidence record—not an AI truth verdict—running a pure TypeScript provenance core (`@claim/core`) behind a Next.js 16 Evidence Desk, PostgreSQL storage, loopback SearXNG + Europe PMC discovery, and validated W3C PROV JSON-LD exports.
 
-Most AI verification tools return a black-box verdict, a synthetic confidence percentage, and a paraphrased citation that may not exist in the underlying page—or count five syndicated rewrites of one press release as "five independent sources."
+## Features
 
-**Claim Trail creates an inspectable evidence record, not a truth verdict.**
+### Counterfactual Sensitivity & Fragility Diagnosis
+- **Multi-group "What changes without this source?":** Temporarily exclude one or multiple source clusters in the browser via pure client-side recalculation (`simulateWithoutSourceGroups`), removing all detected duplicates and reprints in a cluster at once without calling a model, mutating PostgreSQL, or altering exports.
+- **Automatic fragility diagnosis:** Runs sensitivity sweeps (`analyzeSensitivity`) automatically and flags single-cluster tipping points (e.g., `MIXED -> SUPPORTED`) or zero-primary-source reliance directly inside the verdict card with one-click stress-test actions.
+- **Standalone interactive demo:** Ships with `demo:bridge-opening-what-if`, contrasting two clustered reprints (`SUPPORTS`) against one conflicting official notice (`REFUTES`).
 
-- `SUPPORTED`, `REFUTED`, `MIXED`, and `INSUFFICIENT` summarize **only** the verbatim-verified quotations present in the loaded sample.
-- **No fabricated `%` model confidence scores** appear in the UI or exports; every claim edge exposes verifiable provenance signals instead.
-- Every `SUPPORTS` / `REFUTES` link must pass a strict **UTF-16 verbatim substring gate** against the archived plain-text snapshot.
-- Duplicates and reprints are collapsed into **source groups** before counting independent arguments—and any combination of groups can be temporarily excluded in the browser to see whether the conclusion holds up.
+### Primary-Source Tracing & Live Pipeline
+- **Anti-SEO candidate ranking:** Deduplicates results, enforces domain diversity, and demotes e-commerce storefronts and thin SEO pages below reporting and institutional sources.
+- **Outbound Citation Hop (up to 2 hops):** Extracts scientific and institutional links (`PMC`, `PubMed`, `NIH`, `WHO`, `NASA`, `USGS`, `doi.org`, plus `PMC`/`PMID` references) from secondary articles, fetches the primary record automatically, and records explicit `CITES` lineage edges.
+- **Cross-lingual Europe PMC discovery:** For Russian scientific claims, expands discovery to peer-reviewed open-access papers via Europe PMC without translating or mutating the confirmed Russian claim.
+- **Live SSE stream & paragraph audit:** `POST /api/analyses/stream` streams candidate discovery, fetches, citation hops, and `EXACT MATCH` locks in real time; multi-claim inputs can be confirmed individually or audited as an entire paragraph into a unified claim-by-claim dossier.
 
----
+### Verbatim UTF-16 Gate & Snapshot Reader
+- **Indexed passage selection:** The server segments each archived snapshot into numbered contiguous passages (`[P1]`, `[P2]`, …). Groq selects a passage ID and relation—or explicitly reports `no_relevant_quote`—without retyping text or inventing character offsets.
+- **Canonical UTF-16 verification:** Every accepted fragment is re-validated against `readableText` and canonicalized to half-open UTF-16 offsets `readableText.slice(start, end)`. Hardcoded `%` model confidence scores are omitted in favor of verifiable provenance signals.
+- **Offline Snapshot Reader:** Opens the saved plain-text snapshot in an accessible modal directly at the highlighted verbatim quote without touching the web.
 
-## Key Features
+### Evidence Desk Workspace & Bilingual UI
+- **Multiple evidence views:** Natural reading-order route (`Publication | Fragment | Claim`) with isolated 3-node / 2-edge trail highlighting, full provenance graph (`/graphs/[id]`), and keyboard-first evidence table.
+- **SSR-safe EN / RU switching:** Persists language in cookie `claim-trail-language` read during SSR (zero hydration flash), keeps confirmed claims and quotes untouched, marks original-language (`EN`) citations under Russian claims, and highlights numeric-precision callouts when quotes contain percentages or ranges absent from the claim.
 
-### 1. Interactive "What Changes Without This Source?" + Fragility Diagnosis
-- Temporarily exclude one or multiple source clusters in the browser via pure client-side recalculation (`simulateWithoutSourceGroups`) without calling a model, mutating PostgreSQL, or altering exports.
-- Excluding a group removes all detected duplicates and reprints belonging to that cluster at once, displaying live `Baseline → Simulated` deltas across the verdict card, support/refute bar, and KPI counters.
-- **Automatic sensitivity diagnosis** (`analyzeSensitivity`) proactively surfaces fragile findings—such as a single cluster flipping `MIXED → SUPPORTED`, or `0` primary sources supporting a claim—with one-click stress-test actions.
-- Ships with a standalone interactive demo right out of the box: `/analyses/demo:bridge-opening-what-if`.
+### Audit-Safe Corrections & W3C PROV Exports
+- **Audited manual overrides:** Reviewers can adjust a relation with a note while preserving original author (`fixture` or model) and original explanation separately, with one-click revert. Converting a fragment-less `MISSING_EVIDENCE` gap into `SUPPORTS` or `REFUTES` is blocked in UI and enforced with HTTP `422`.
+- **Four reproducible export formats:** Product JSON (without full article bodies), structured Markdown report, validated W3C PROV JSON-LD (`prov:Entity`, `prov:Activity`, `prov:Agent`, `prov:wasDerivedFrom`, `prov:wasQuotedFrom`, `prov:hadPrimarySource` with zero unresolved internal links), and self-contained Replay Snapshots.
 
-### 2. Follow the Trail to Primary Sources (Citation Hop + Europe PMC + Anti-SEO)
-- **Anti-SEO ranking:** demotes e-commerce storefronts and thin SEO pages below substantive reporting and institutional records.
-- **Citation Hop (up to 2 hops):** extracts outbound scientific and primary-source links (`PMC`, `PubMed`, `NIH`, `WHO`, `NASA`, `USGS`, `doi.org`, and `PMC`/`PMID` references) from secondary articles, fetches the underlying primary source automatically, and creates explicit `CITES` edges in the provenance graph.
-- **Cross-lingual Europe PMC discovery:** for Russian scientific claims, discovers relevant open-access peer-reviewed literature via **Europe PMC** without translating or mutating the confirmed Russian claim text.
+### Evaluation Suite & Honest Scope
+- **Three-layer verification:** Separates (1) `15` offline contract fixtures + `1` instructional demo, (2) controlled mechanism checks running real code paths (`16/16` paraphrased quote mutations rejected, duplicate/reprint cluster deduplication, counterfactual purity, gap fabrication guard), and (3) a sealed 5-case blinded AVeriTeC sprint protocol (`docs/feasibility-sprint.md`).
 
-### 3. Indexed Passage Selection, Verbatim UTF-16 Gate & Snapshot Reader
-- The server segments each captured snapshot into numbered contiguous passages (`[P1]`, `[P2]`, …). The classifier selects a passage ID and relation—or explicitly reports `no_relevant_quote`—without retyping text or inventing character offsets.
-- Every accepted fragment is re-validated against `readableText` and canonicalized to exact half-open UTF-16 offsets `readableText.slice(start, end)`.
-- **Snapshot Reader modal:** opens the archived plain-text snapshot offline and scrolls directly to the highlighted verbatim quotation.
+## Requirements & Runtime Modes
 
-### 4. Real-Time SSE Investigation Stream & Paragraph / AI-Answer Audit
-- **Live Server-Sent Events (`POST /api/analyses/stream`):** streams candidate discovery, fetches, citation hops, classification steps, and `EXACT MATCH` quote locks in real time with cancellation support.
-- **Multi-claim decomposition & paragraph audit:** paste a multi-sentence claim or AI-generated answer, confirm the decomposed atomic claims, and either check claims one by one ("Check next claim →") or audit the entire paragraph into a unified claim-by-claim dossier.
+| Mode | Command / Config | Included | Notes |
+|---|---|---|---|
+| **Local Full Stack** | `bun run dev` | Next.js 16 Evidence Desk, PostgreSQL 16 (`127.0.0.1:55432`), local SearXNG (`127.0.0.1:8888`), migrations, non-destructive demo seed | Full offline & live workspace with persistent history, manual overrides, and source-version SHA-256 tracking |
+| **Live AI + Search** | `GROQ_API_KEY=...` in `.env.local` | Local SearXNG -> Wikipedia EN/RU + Europe PMC fallback, Citation Hop, Groq indexed-passage classification, SSE stream, Direct URL mode | `TAVILY_API_KEY` stays inactive unless `SEARCH_PROVIDER=tavily` is explicitly set; Direct URL skips search entirely |
+| **Public Read-Only Demo** | `PUBLIC_DEMO_MODE=true bun --cwd apps/web dev` | All 15 contract fixtures + `demo:bridge-opening-what-if`, What-If counterfactuals, Snapshot Reader, exports, `/evaluation` | Zero Docker / zero secrets required; blocks writes, deletions, live runs (`403`), personal history, and Fake-IP DNS |
 
-### 5. Evidence Desk Workspace & SSR-Safe Bilingual UI (EN / RU)
-- **Readable Evidence Route (`Publication | Fragment | Claim`)** with isolated 3-node / 2-edge trail highlighting, plus a **full interactive graph** (`/graphs/[id]`) and **keyboard-first table view**.
-- Cookie-backed **SSR-safe English / Russian switching** (`claim-trail-language`) with zero hydration flash, original-language (`EN`) quotation badges under Russian claims, and numeric-precision callouts when quotes contain specific percentages/ranges absent from the broader claim.
+- **Build & runtime tools:** [Bun](https://bun.sh/) `1.2+` and Docker (Docker Desktop / OrbStack / Colima) for local PostgreSQL + SearXNG
+- **Optional live providers:** `GROQ_API_KEY` (default model `openai/gpt-oss-20b`), optional `SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY`
 
-### 6. Audit-Safe Manual Corrections & Standards-Based Exports
-- Human reviewers can override a relation with a note while preserving the original author (`fixture` or model) and original explanation separately, with clean one-click revert.
-- Hard invariant guard (`422` on API + disabled in UI): a fragment-less `MISSING_EVIDENCE` gap can never be promoted into `SUPPORTS` or `REFUTES`.
-- **Four export formats:** Product JSON, structured Markdown report, validated **W3C PROV JSON-LD** (`prov:Entity`, `prov:Activity`, `prov:Agent`, `prov:wasDerivedFrom`, `prov:wasQuotedFrom`, `prov:hadPrimarySource` with zero unresolved internal links), and self-contained Replay Snapshots.
+## Build & Run
 
-### 7. Defense-in-Depth Safe Fetcher & `PUBLIC_DEMO_MODE`
-- HTTP(S)-only safe fetcher with DNS/IP validation blocking `localhost`, private/reserved IP ranges, unsafe redirects, oversized payloads, raw HTML rendering, and recognizable anti-bot/paywall placeholders.
-- Official API fallbacks for **NCBI BioC (PMC)**, **NCBI E-utilities (PubMed)**, and **Wikipedia EN/RU** under identical timeout and byte limits.
-- **`PUBLIC_DEMO_MODE=true`:** locks all routes to built-in read-only demo records and disables live provider calls, edits, deletions, personal history, and Fake-IP DNS support for safe public hosting.
-
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-  subgraph Client["Next.js 16 Evidence Desk (SSR-safe EN/RU)"]
-    UI["Route Map · Table · Graph · Snapshot Reader"]
-    WhatIf["Pure Client What-If & Fragility Engine"]
-    SSE["Live SSE Stream & Paragraph Audit"]
-  end
-
-  subgraph Server["Next.js App & Route Handlers"]
-    API["REST + SSE API & Export Routes"]
-    Pipeline["Live Pipeline (Search · Anti-SEO · Citation Hop)"]
-    Fetcher["SSRF-Safe Fetcher (HTML · BioC · PubMed · Wiki)"]
-  end
-
-  subgraph Core["@claim/core (Pure Domain Engine)"]
-    Gate["Indexed Passage & Verbatim UTF-16 Gate"]
-    Graph["Lineage Clustering · Summary · Counterfactuals"]
-    Exports["W3C PROV JSON-LD · Markdown · Snapshot"]
-  end
-
-  subgraph Infra["Storage, Providers & Verification"]
-    PG["PostgreSQL 16 (JSONB + Source Versions)"]
-    Providers["Local SearXNG · Europe PMC · Groq · opt-in Tavily"]
-    Eval["@claim/fixtures (15+1) & @claim/evaluation"]
-  end
-
-  UI --> API
-  WhatIf -. "pure functions" .-> Graph
-  SSE -->|"POST /api/analyses/stream"| Pipeline
-  API --> Pipeline
-  API --> Exports
-  API --> PG
-  Pipeline --> Fetcher
-  Pipeline --> Providers
-  Pipeline --> Gate
-  Gate --> Graph
-  Eval --> Core
-```
-
----
-
-## Quick Start
-
-### Prerequisites
-- **[Bun](https://bun.sh/) `1.2+`**
-- **Docker** (Docker Desktop / OrbStack / Colima) for local PostgreSQL + SearXNG
-
-### 1. Run locally (with PostgreSQL + local SearXNG)
-
-```bash
-git clone git@github.com:Dev-PGVAA/source-graph.git
-cd source-graph
+```sh
+# 1. Install workspace dependencies
 bun install
+
+# 2. Copy local environment template
 cp .env.example .env.local
+
+# 3. Start PostgreSQL + SearXNG, run migrations, seed demos, and launch http://localhost:3000
 bun run dev
 ```
 
-`bun run dev` automatically:
-1. Starts loopback-only **PostgreSQL 16** (`127.0.0.1:55432`) and local **SearXNG** (`127.0.0.1:8888`).
-2. Applies SQL migrations and seeds missing demo analyses non-destructively (`saveIfAbsent`).
-3. Launches the web app on **`http://localhost:3000`**.
+> Provider secrets are auto-loaded from the repository root `.env.local` on the server only and never enter the client bundle or exports. Stop local containers with `bun run db:down`.
 
-Shut down local containers when finished:
+### Verification & Public Demo Mode
 
-```bash
-bun run db:down
-```
+```sh
+# Run TypeScript checks, 80 unit/route/evaluation tests, strict fixture & PROV-LD validation, and production build
+bun run check
 
-### 2. Zero-DB read-only public demo mode
+# Print the structured contract & controlled-mechanism evaluation report
+bun run evaluate
 
-Want to inspect the UI, counterfactual What-If engine, exports, and evaluation dashboard without Docker or API keys?
-
-```bash
+# Preview read-only public demo mode without Docker or API keys
 PUBLIC_DEMO_MODE=true bun --cwd apps/web dev
 ```
 
-### 3. Built-in demos worth opening first
+### Built-in Demo Routes
 
-| Route | What it demonstrates |
-|---|---|
-| `/analyses/demo:bridge-opening-what-if` | Flagship counterfactual demo: 2 clustered reprints (`SUPPORTED`) vs. 1 conflicting official notice (`REFUTED`) → live `MIXED → REFUTED` / `SUPPORTED` recalculation |
-| `/analyses/demo:pluto-planets` | Multi-stance evidence (`SUPPORTS`, `REFUTES`, `CONTEXT`) with distinct verbatim quotes and manual override audit trail |
-| `/analyses/demo:everest-height` | Primary-source filtering, Snapshot Reader quote highlighting, and W3C PROV JSON-LD export |
-| `/analyses/demo:unknown-radio` | Explicit evidence gap (`0` argument groups, `MISSING_EVIDENCE` fabrication guard) |
-| `/evaluation` | 3-tier verification dashboard: contract fixtures, controlled mechanism checks, and sealed AVeriTeC sprint protocol |
+- `/analyses/demo:bridge-opening-what-if` — Flagship counterfactual demo (2 clustered reprints vs. 1 conflicting official notice)
+- `/analyses/demo:pluto-planets` — Multi-stance evidence (`SUPPORTS`, `REFUTES`, `CONTEXT`) with distinct verbatim quotes and override audit trail
+- `/analyses/demo:everest-height` — Primary-source filtering, Snapshot Reader quote highlighting, and W3C PROV JSON-LD export
+- `/analyses/demo:unknown-radio` — Explicit evidence gap (`0` argument groups, `MISSING_EVIDENCE` fabrication guard)
+- `/evaluation` — Contract suite, controlled mechanism checks, latency summary, and sealed AVeriTeC sprint protocol
 
----
+## API & Export Reference
 
-## Live Mode & Search Policy
-
-Provider secrets belong **only** in `.env.local` (auto-loaded from the repository root) and never enter the client bundle or exports.
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `DATABASE_URL` | `postgres://claim:claim@127.0.0.1:55432/claim_provenance` | Local PostgreSQL instance |
-| `SEARCH_PROVIDER` | `searxng` | `searxng` (local Docker, no paid key) or explicit `tavily` |
-| `SEARXNG_URL` | `http://127.0.0.1:8888` | Local loopback SearXNG endpoint |
-| `GROQ_API_KEY` | *(empty)* | Enables live indexed-passage classification & claim assistance |
-| `GROQ_MODEL` | `openai/gpt-oss-20b` | Structured classifier model |
-| `TAVILY_API_KEY` | *(empty)* | Ignored unless `SEARCH_PROVIDER=tavily` is explicitly set |
-| `MAX_LIVE_FETCH_ATTEMPTS` | `8` | Max candidate URLs fetched per run |
-| `MAX_LIVE_SOURCES` | `4` | Max fetched pages sent for classification |
-| `PUBLIC_DEMO_MODE` | `false` | Locks the deployment to built-in read-only demo fixtures |
-
-**Pipeline guarantees in live mode:**
-- **Transparent fallback:** if local SearXNG is unavailable or returns no usable candidates, discovery falls back transparently to open public-knowledge search (Wikipedia EN/RU + Europe PMC Open Access).
-- **Optional query refinement:** on step 2 of `/analyze`, you can attach extra search terms (e.g., English scientific keywords for a Russian claim) without modifying the confirmed claim wording.
-- **Direct article mode:** providing a single public HTTP(S) URL skips search and fallback entirely and audits only that document.
-
----
-
-## API & Exports
-
-| Endpoint | Method | Description |
-|---|---|---|
-| `/api/claims/normalize` | `POST` | Normalize & decompose a statement into confirmable atomic claims |
-| `/api/analyses` | `GET` / `POST` | Paginated analysis summaries / synchronous live analysis run |
-| `/api/analyses/stream` | `POST` | Real-time SSE pipeline stream (search, fetch, citation hop, quote match) |
-| `/api/analyses/[id]/edges/[edgeId]` | `PATCH` | Record an audit-logged manual relation override (blocks gap fabrication) |
-| `/api/analyses/[id]/corrections/[edgeId]/revert` | `POST` | Revert a manual override and restore original attribution/explanation |
-| `/api/analyses/[id]/export.json` | `GET` | Product JSON export (omits raw full-page snapshots) |
-| `/api/analyses/[id]/report.md` | `GET` | Structured Markdown report separating arguments, structural links, and notes |
-| `/api/analyses/[id]/prov.json` | `GET` | Validated W3C PROV JSON-LD provenance graph |
-| `/api/analyses/[id]/snapshot.json` | `GET` | Self-contained replay snapshot including archived readable text |
-| `/api/evaluation` | `GET` | Live contract, mechanism, and blinded-sprint evaluation summary |
-| `/api/readiness` | `GET` | Runtime mode, database, search, and model readiness diagnostics |
-
----
-
-## Verification & Honest Evaluation
-
-Run the full verification and evaluation suite locally:
-
-```bash
-bun run check
-bun run evaluate
+```sh
+POST   /api/claims/normalize                        # Normalize & decompose input into confirmable atomic claims
+GET    /api/analyses                                # Paginated lightweight analysis summaries (omits readableText)
+POST   /api/analyses                                # Run synchronous live analysis (search or single direct URL)
+POST   /api/analyses/stream                         # Real-time SSE pipeline stream (search, fetch, hop, quote match)
+PATCH  /api/analyses/:id/edges/:edgeId              # Audit-logged manual relation override (422 on gap fabrication)
+POST   /api/analyses/:id/corrections/:edgeId/revert # Revert manual override and restore original attribution
+GET    /api/analyses/:id/export.json                # Product JSON export (omits raw full-page snapshots)
+GET    /api/analyses/:id/report.md                  # Structured Markdown report with manual notes & lineage
+GET    /api/analyses/:id/prov.json                  # Validated W3C PROV JSON-LD provenance graph
+GET    /api/analyses/:id/snapshot.json              # Self-contained replay snapshot including saved readableText
+GET    /api/evaluation                              # Contract, mechanism, and blinded-sprint evaluation payload
+GET    /api/readiness                               # Runtime mode, database, search, and model readiness check
 ```
 
-`bun run check` executes TypeScript strict type-checking across workspaces, **80 automated tests** (`@claim/core`, `@claim/web`, `@claim/evaluation`), strict fixture & PROV-LD link validation, and the Next.js production build.
+## Local Data & Security Model
 
-### Three-layer evaluation discipline
-1. **Offline contract suite (`15` fixtures + `1` instructional demo):** verifies schema invariants, edge rules, and zero-dangling-reference PROV JSON-LD export (`15/15` passing).
-2. **Controlled mechanism checks (real code paths on stored snapshots):**
-   - Verbatim paraphrase gate: **`16 / 16`** paraphrased/mutated quotes rejected (`100%` rejection vs. admitted without gate).
-   - Lineage deduplication: duplicate/reprint chains collapse accurately into single argument-bearing source groups.
-   - Counterfactual purity: `demo:bridge-opening-what-if` transitions deterministically (`MIXED → REFUTED` without copy cluster, `MIXED → SUPPORTED` without conflicting notice) with zero state mutation.
-   - Gap fabrication guard: blocks promoting `MISSING_EVIDENCE` into `SUPPORTS`/`REFUTES`.
-3. **Blinded external protocol:** a 5-case AVeriTeC feasibility sprint manifest with a sealed gold key (`docs/feasibility-sprint.md`), kept strictly separate from offline contract checks.
+- **SSRF-hardened safe fetcher:** Accepts public `http:`/`https:` URLs only; rejects `localhost`, loopback, link-local, private/reserved IP ranges across DNS resolution and redirects, enforces byte and timeout caps, strips raw HTML to plain text, and uses official NCBI BioC / E-utilities and Wikipedia APIs when available.
+- **Strict secret isolation:** `GROQ_API_KEY`, `TAVILY_API_KEY`, and `DATABASE_URL` stay server-side in `.env.local` and never appear in client bundles, snapshots, or exports.
+- **Loopback-only local infrastructure:** Docker Compose binds PostgreSQL (`127.0.0.1:55432`) and local SearXNG (`127.0.0.1:8888`) strictly to loopback.
+- **Read-only hosting guard:** Setting `PUBLIC_DEMO_MODE=true` restricts every route to built-in fixtures and disables live fetches, provider calls, edits, deletions, personal history, and Fake-IP TUN DNS support.
+- **Never commit local state:** Keep `.env`, `.env.local`, `data/`, and local PostgreSQL dumps out of version control.
 
-> [!NOTE]
-> **Honest Scope & Limitations**
-> The 15 version-controlled fixtures test **implementation invariants**, not open-web generalization, and are never framed as a live benchmark against frontier LLMs. Claim Trail deliberately excludes PDF parsing, social-media monitoring, user accounts, universal domain trust scores, and paywall/CAPTCHA/login bypasses.
-
----
-
-## Repository Structure
+## Project Layout
 
 ```text
-source-graph/
-├── apps/web/               # Next.js 16 App Router UI, Evidence Desk, SSE & REST APIs, safe fetcher, PostgreSQL repo
-├── packages/core/          # Pure TypeScript domain model, verbatim UTF-16 gate, clustering, counterfactuals, PROV-LD/MD exports
-├── packages/fixtures/      # 15 contract fixtures + 1 counterfactual instructional demo + strict validator
-├── packages/evaluation/    # Contract runner, controlled mechanism suite, sealed AVeriTeC sprint manifest
-├── infra/                  # Loopback Docker Compose (PostgreSQL 16 + SearXNG) & SQL migrations
-├── scripts/                # Local dev orchestrator (DB + SearXNG + migrations + seed + Next.js)
-└── docs/                   # Architecture, methodology, technical note, feasibility sprint, negative results
+apps/web/                   Next.js 16 App Router UI, Evidence Desk, SSE/REST APIs, safe fetcher, PostgreSQL repo
+  src/app/                  Pages (/, /analyze, /analyses/[id], /graphs/[id], /evaluation, /methodology) & API routes
+  src/components/           Evidence Route map, Snapshot Reader modal, What-If explorer, graph, table, SSR-safe i18n
+  src/server/               Pipeline, SSRF-safe fetcher, SearXNG/Europe PMC/Groq/Tavily adapters, repository & readiness
+packages/core/              Pure TypeScript domain schema, verbatim UTF-16 gate, clustering, counterfactuals & exports
+packages/fixtures/          15 contract fixtures + 1 counterfactual instructional demo + strict PROV-LD validator
+packages/evaluation/        Contract runner, controlled mechanism checks, latency aggregator & sealed AVeriTeC sprint
+infra/                      Loopback Docker Compose (PostgreSQL 16 + SearXNG) and SQL migrations
+scripts/                    Local dev orchestrator (with-postgres.mjs) and screenshot capture helper
+docs/                       Architecture, methodology, technical note, feasibility sprint, case studies & negative results
 ```
-
-## Documentation
-
-- [Architecture](docs/architecture.md) — system boundaries, fetcher security model, and PROV-LD mapping
-- [Methodology & Limitations](docs/methodology.md) — source roles, duplicate/reprint clustering rules, and non-goals
-- [Technical Note](docs/technical-paper.md) — pipeline `3.1.0` design, formal invariants, and threats to validity
-- [Evaluation](docs/evaluation.md) — contract suite vs. mechanism checks vs. external benchmarks
-- [Feasibility Sprint (Blinded AVeriTeC Protocol)](docs/feasibility-sprint.md) — protocol for measuring quote-gate precision/recall tradeoffs
-- [Case Studies](docs/case-studies.md) & [Negative Results Register](docs/negative-results.md)
-
----
 
 ## Contributing & Security
 
-- Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for workspace conventions and non-negotiable provenance invariants.
-- For security issues (SSRF, secret handling, `PUBLIC_DEMO_MODE` isolation), please see [SECURITY.md](SECURITY.md) rather than opening a public issue.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for local verification commands and non-negotiable provenance invariants.
+- See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+
+## Scope & Limitations
+
+Claim Trail builds a human-verifiable evidence map from available public snapshots; it does not establish absolute truth or assign universal source trust scores. The 15 stored contract fixtures verify implementation invariants—not open-web accuracy—and are never compared directly against live LLMs. The prototype deliberately excludes PDF parsing, social-media monitoring, user accounts, and paywall, login, or CAPTCHA bypasses.
 
 ## License
 
-Released under the [MIT License](LICENSE) © 2026 [Artem Volkov](https://github.com/Dev-PGVAA).
+Released under the [MIT License](LICENSE).

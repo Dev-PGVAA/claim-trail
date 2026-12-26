@@ -41,6 +41,7 @@
     "db:down": "docker compose -f infra/docker-compose.yml down",
     "db:migrate": "bun --cwd apps/web --env-file ../../.env.local db:migrate",
     "db:seed": "bun --cwd apps/web --env-file ../../.env.local db:seed",
+    "screenshots": "bun scripts/capture-screenshots.mjs",
     "check": "bun run typecheck && bun run test && bun run test:evaluation && bun run test:fixtures && bun run build"
   }
 }
