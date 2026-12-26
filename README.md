@@ -90,6 +90,7 @@ Claim Trail (`claim-trail`) is a bilingual (English/Russian), local-first resear
 
 - **Build & runtime tools:** [Bun](https://bun.sh/) `1.2+` and Docker (Docker Desktop / OrbStack / Colima) for local PostgreSQL + SearXNG
 - **Optional live providers:** `GROQ_API_KEY` (default model `openai/gpt-oss-20b`), optional `SEARCH_PROVIDER=tavily` + `TAVILY_API_KEY`
+- **Experimental passage review** is off by default. Set `REVIEW_PASSAGE_RELATIONS=true` in the server environment and restart to enable it. After exact validation, each proposed support, refutation or context link incurs one extra Groq request containing just the claim and stored quotation. The same model classifies that pair without seeing the initial label. Disagreement or a failed review yields `INSUFFICIENT` and a warning. The quote, coordinates, proposed label and original explanation remain available for audit in the analysis JSON. The public demo does not call Groq. [Pilot results and limitations](docs/passage-review.md)
 
 ## Build & Run
 

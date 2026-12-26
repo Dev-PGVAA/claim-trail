@@ -1,0 +1,135 @@
+[
+  {
+    "id": "CT-01",
+    "proposed": "SUPPORTS",
+    "review": "INSUFFICIENT",
+    "caseId": "averitec-dev-198",
+    "preliminaryAI": "needs_context"
+  },
+  {
+    "id": "CT-02",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "averitec-dev-308",
+    "preliminaryAI": "needs_context"
+  },
+  {
+    "id": "CT-03",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "averitec-dev-357",
+    "preliminaryAI": "needs_context"
+  },
+  {
+    "id": "CT-04",
+    "proposed": "ADDS_CONTEXT",
+    "review": "INSUFFICIENT",
+    "caseId": "averitec-dev-392",
+    "preliminaryAI": "justified"
+  },
+  {
+    "id": "CT-05",
+    "proposed": "REFUTES",
+    "review": "INSUFFICIENT",
+    "caseId": "averitec-dev-205",
+    "preliminaryAI": "unjustified"
+  },
+  {
+    "id": "CT-06",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "averitec-dev-99",
+    "preliminaryAI": "needs_context"
+  },
+  {
+    "id": "CT-07",
+    "proposed": "ADDS_CONTEXT",
+    "review": "INSUFFICIENT",
+    "caseId": "averitec-dev-496",
+    "preliminaryAI": "unjustified"
+  },
+  {
+    "id": "CT-08",
+    "proposed": "REFUTES",
+    "review": "INSUFFICIENT",
+    "caseId": "averitec-dev-186",
+    "preliminaryAI": "needs_context"
+  },
+  {
+    "id": "CT-09",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-un-charter",
+    "preliminaryAI": "needs_context"
+  },
+  {
+    "id": "CT-10",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-un-south-sudan",
+    "preliminaryAI": "justified"
+  },
+  {
+    "id": "CT-11",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-un-san-francisco",
+    "preliminaryAI": "justified"
+  },
+  {
+    "id": "CT-12",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-who-cholera",
+    "preliminaryAI": "needs_context"
+  },
+  {
+    "id": "CT-13",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-who-physical-activity",
+    "preliminaryAI": "needs_context"
+  },
+  {
+    "id": "CT-14",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-who-malaria",
+    "preliminaryAI": "justified"
+  },
+  {
+    "id": "CT-15",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-un-greenhouse-gases",
+    "preliminaryAI": "justified"
+  },
+  {
+    "id": "CT-16",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-un-paris",
+    "preliminaryAI": "justified"
+  },
+  {
+    "id": "CT-17",
+    "proposed": "SUPPORTS",
+    "review": "INSUFFICIENT",
+    "caseId": "ru-un-renewables",
+    "preliminaryAI": "needs_context"
+  },
+  {
+    "id": "CT-18",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-un-funding",
+    "preliminaryAI": "justified"
+  },
+  {
+    "id": "CT-19",
+    "proposed": "SUPPORTS",
+    "review": "SUPPORTS",
+    "caseId": "ru-un-udhr",
+    "preliminaryAI": "needs_context"
+  }
+]

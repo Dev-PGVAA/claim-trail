@@ -369,3 +369,42 @@ describe("Acceptance A — end-to-end runLiveAnalysis with mocked providers", ()
     expect(events).toContain("quote_validated");
   });
 });
+
+describe("Optional passage-only review", () => {
+  const claim = "The city council approved the bridge on Friday.";
+  const url = "https://example.org/council";
+  for (const mode of ["agree", "disagree", "unavailable", "invalid"] as const) {
+    test(mode, async () => {
+      const calls: string[][] = [];
+      const model: StructuredModelProvider = {
+        identifier: "review-test",
+        async classify() {
+          return {
+            outcome: "classified", relation: "SUPPORTS", exactText: mode === "invalid" ? "Not in this snapshot." : claim.toLowerCase(),
+            matchMethod: "exact", explanation: "Original reasoning.", summary: "Council summary.",
+            sourceRole: "secondary", sourceRoleExplanation: "News report.",
+          };
+        },
+        async reviewRelation(...args) {
+          calls.push(args);
+          if (mode === "unavailable") throw Error("private provider details");
+          return mode === "agree" ? "SUPPORTS" : "REFUTES";
+        },
+      };
+      const result = await runLiveAnalysis(claim, claim, "en", [], [claim], url, null, {
+        search: null, fallbackSearch: null, scientificSearch: null, model,
+        fetchArticle: async () => fakeFetched(url, "Council", claim + longPad + longPad),
+      });
+      expect(calls).toEqual(mode === "invalid" ? [] : [[claim, claim]]);
+      expect(result.evidenceSummary?.status).toBe(mode === "agree" ? "SUPPORTED" : "INSUFFICIENT");
+      expect(result.edges.some(e => e.relationType === "REFUTES")).toBe(false);
+      expect(JSON.stringify(result)).not.toContain("private provider details");
+      if (mode === "invalid") return;
+      expect(result.fragments[0]?.exactText).toBe(claim);
+      expect(result.nodes.find(n => n.type === "EVIDENCE_FRAGMENT")?.metadata.passageReview).toMatchObject({
+        proposed: "SUPPORTS", reviewed: mode === "agree" ? "SUPPORTS" : mode === "disagree" ? "REFUTES" : "unavailable",
+      });
+      expect(validateProvJsonLd(toProvJsonLd(result)).ok).toBe(true);
+    });
+  }
+});
