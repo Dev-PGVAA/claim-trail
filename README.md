@@ -13,6 +13,42 @@
 
 Claim Trail (`source-graph`) is a bilingual (English/Russian), local-first research workspace for tracing public factual claims back to primary sources, exact verbatim quotations, duplicate/reprint clusters, and counterfactual sensitivity. It creates an inspectable evidence record—not an AI truth verdict—running a pure TypeScript provenance core (`@claim/core`) behind a Next.js 16 Evidence Desk, PostgreSQL storage, loopback SearXNG + Europe PMC discovery, and validated W3C PROV JSON-LD exports.
 
+## Interface Tour
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/route-map.jpg" alt="Claim Trail Evidence Route — Publication, Verbatim Fragment, and Claim map" width="100%" />
+      <p align="center"><strong>Evidence Route &amp; Trail Highlighting</strong><br /><sub>Natural reading order (Publication | Fragment | Claim), isolated 3-node trail focus, automatic fragility diagnosis, and honest argument-group counters.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/what-if.jpg" alt="Claim Trail What-If — Counterfactual source-group exclusion" width="100%" />
+      <p align="center"><strong>What Changes Without This Source?</strong><br /><sub>Pure client-side counterfactual recalculation removing copy clusters at once with live Baseline → Simulated verdict deltas.</sub></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/snapshot-reader.jpg" alt="Claim Trail Snapshot Reader — Offline verbatim UTF-16 quote highlight" width="100%" />
+      <p align="center"><strong>Offline Snapshot Reader</strong><br /><sub>Opens archived plain-text snapshots directly at the exact UTF-16 matched quotation and SHA-256 digest without touching the live web.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/screenshots/evaluation.jpg" alt="Claim Trail Evaluation — Contract fixtures, mechanism checks, and blinded AVeriTeC sprint" width="100%" />
+      <p align="center"><strong>Three-Layer Evaluation Suite</strong><br /><sub>Separates 15 offline contract fixtures, controlled mechanism checks (16/16 paraphrase rejection), and the sealed AVeriTeC protocol.</sub></p>
+    </td>
+  </tr>
+</table>
+
+<details>
+  <summary><strong>English &amp; Russian SSR-safe interface side-by-side</strong></summary>
+  <br />
+  <table>
+    <tr>
+      <td width="50%"><img src="assets/screenshots/overview-en.jpg" alt="Claim Trail English interface" width="100%" /></td>
+      <td width="50%"><img src="assets/screenshots/overview-ru.jpg" alt="Claim Trail Russian interface" width="100%" /></td>
+    </tr>
+  </table>
+</details>
+
 ## Features
 
 ### Counterfactual Sensitivity & Fragility Diagnosis
