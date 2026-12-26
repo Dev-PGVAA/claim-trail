@@ -254,6 +254,7 @@ export function calculateEvidenceSummary(
 
 export type CounterfactualSimulation = {
   clusterId: string;
+  clusterIds: string[];
   excludedSourceIds: string[];
   excludedSources: Array<Pick<Source, "id" | "title" | "domain" | "sourceKind">>;
   excludedFragmentIds: string[];
@@ -272,17 +273,19 @@ export type CounterfactualSimulation = {
   }>;
 };
 
-export function simulateWithoutSourceGroup(
+export function simulateWithoutSourceGroups(
   analysis: Analysis,
-  sourceIdOrClusterId: string,
+  targets: string[],
 ): CounterfactualSimulation | null {
   const { clusterBySourceId, sourceIdsByCluster } = resolveSourceClusters(analysis);
-  const clusterId = sourceIdsByCluster.has(sourceIdOrClusterId)
-    ? sourceIdOrClusterId
-    : clusterBySourceId.get(sourceIdOrClusterId);
-  if (!clusterId) return null;
+  const resolvedClusterIds = [...new Set(
+    targets
+      .map((target) => (sourceIdsByCluster.has(target) ? target : clusterBySourceId.get(target)))
+      .filter((id): id is string => Boolean(id)),
+  )];
+  if (!resolvedClusterIds.length) return null;
 
-  const excludedSourceIds = sourceIdsByCluster.get(clusterId) ?? [];
+  const excludedSourceIds = [...new Set(resolvedClusterIds.flatMap((cid) => sourceIdsByCluster.get(cid) ?? []))];
   if (!excludedSourceIds.length) return null;
   const excludedSet = new Set(excludedSourceIds);
 
@@ -302,7 +305,8 @@ export function simulateWithoutSourceGroup(
     .map((fragment) => fragment.id);
 
   return {
-    clusterId,
+    clusterId: resolvedClusterIds[0]!,
+    clusterIds: resolvedClusterIds,
     excludedSourceIds,
     excludedSources: excludedSourceIds
       .map((id) => sourcesById.get(id))
@@ -326,6 +330,85 @@ export function simulateWithoutSourceGroup(
         sourceDomain: source?.domain ?? "",
       };
     }),
+  };
+}
+
+export function simulateWithoutSourceGroup(
+  analysis: Analysis,
+  sourceIdOrClusterId: string,
+): CounterfactualSimulation | null {
+  return simulateWithoutSourceGroups(analysis, [sourceIdOrClusterId]);
+}
+
+export type FlippingClusterInfo = {
+  clusterId: string;
+  label: string;
+  sourceCount: number;
+  resultingStatus: EvidenceSummary["status"];
+};
+
+export type SensitivityDiagnosis = {
+  baselineStatus: EvidenceSummary["status"];
+  argumentClusterCount: number;
+  fragile: boolean;
+  secondaryOnly: boolean;
+  secondaryClusterIds: string[];
+  flippingClusters: FlippingClusterInfo[];
+  minFlipCount: number;
+};
+
+/**
+ * Pure automatic fragility analysis: evaluates single-group removal for every argument-bearing
+ * cluster and checks whether removing all non-primary sources collapses the evidence state.
+ */
+export function analyzeSensitivity(analysis: Analysis): SensitivityDiagnosis {
+  const baseline = calculateEvidenceSummary(analysis);
+  const grounded = collectGroundedClaimArguments(analysis);
+  const sourcesById = new Map(analysis.sources.map((s) => [s.id, s]));
+  const argumentClusterIds = [...new Set(grounded.map((item) => item.clusterId))];
+
+  const flippingClusters: FlippingClusterInfo[] = [];
+  const secondaryClusterIds: string[] = [];
+
+  for (const clusterId of argumentClusterIds) {
+    const sim = simulateWithoutSourceGroup(analysis, clusterId);
+    if (!sim) continue;
+    const hasPrimaryInCluster = sim.excludedSources.some((s) => s.sourceKind === "primary");
+    if (!hasPrimaryInCluster) secondaryClusterIds.push(clusterId);
+    if (sim.statusChanged) {
+      const lead = sim.excludedSources[0];
+      flippingClusters.push({
+        clusterId,
+        label: lead?.title ?? lead?.domain ?? clusterId,
+        sourceCount: sim.excludedSources.length,
+        resultingStatus: sim.withoutGroup.status,
+      });
+    }
+  }
+
+  // Compute minimum number of groups whose removal flips the status (for SUPPORTED/REFUTED -> all groups; for MIXED -> min(supportGroups, refuteGroups))
+  let minFlipCount = 0;
+  if (baseline.status === "MIXED") {
+    const supportClusters = new Set(grounded.filter((g) => g.edge.relationType === "SUPPORTS").map((g) => g.clusterId)).size;
+    const refuteClusters = new Set(grounded.filter((g) => g.edge.relationType === "REFUTES").map((g) => g.clusterId)).size;
+    minFlipCount = Math.min(supportClusters, refuteClusters);
+  } else if (baseline.status === "SUPPORTED" || baseline.status === "REFUTED") {
+    minFlipCount = argumentClusterIds.length;
+  }
+
+  const secondaryOnly =
+    baseline.status !== "INSUFFICIENT" &&
+    argumentClusterIds.length > 0 &&
+    grounded.every((item) => sourcesById.get(item.sourceId)?.sourceKind !== "primary");
+
+  return {
+    baselineStatus: baseline.status,
+    argumentClusterCount: argumentClusterIds.length,
+    fragile: flippingClusters.length > 0,
+    secondaryOnly,
+    secondaryClusterIds,
+    flippingClusters,
+    minFlipCount,
   };
 }
 

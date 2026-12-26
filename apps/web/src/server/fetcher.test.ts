@@ -1,5 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { accessBarrierProblem, browserCompatibleHeaders, extractHtmlMetadata, extractPmcBioCMetadata, extractPmcBioCText, extractPmcBioCTitle, extractReadableText, isFakeIpTunnelAddress, pmcIdFromUrl, sourceResponseProblem, wikipediaArticleFromUrl } from "./fetcher";
+import {
+  accessBarrierProblem,
+  browserCompatibleHeaders,
+  extractHtmlMetadata,
+  extractOutboundEvidenceLinks,
+  extractPmcBioCMetadata,
+  extractPmcBioCText,
+  extractPmcBioCTitle,
+  extractReadableText,
+  isFakeIpTunnelAddress,
+  pmcIdFromUrl,
+  pubmedIdFromUrl,
+  sourceResponseProblem,
+  wikipediaArticleFromUrl,
+} from "./fetcher";
 
 describe("public article response validation", () => {
   test("rejects HTML error responses before their body can become evidence", () => {
@@ -29,7 +43,7 @@ describe("public article response validation", () => {
     expect(pmcIdFromUrl("https://pmc.ncbi.nlm.nih.gov/articles/PMC7550891/")).toBe("PMC7550891");
     expect(pmcIdFromUrl("https://example.org/articles/PMC7550891/")).toBeNull();
     const payload = [{ documents: [{ passages: [{ text: "Article title", infons: { section_type: "TITLE" } }, { text: "Second passage." }] }] }];
-    expect(extractPmcBioCText(payload)).toBe("Article title Second passage.");
+    expect(extractPmcBioCText(payload)).toBe("Article title\n\nSecond passage.");
     expect(extractPmcBioCTitle(payload)).toBe("Article title");
     expect(extractPmcBioCText({ error: "not an article" })).toBe("");
   });
@@ -51,5 +65,14 @@ describe("public article response validation", () => {
     expect(isFakeIpTunnelAddress("127.0.0.1")).toBe(false);
     expect(isFakeIpTunnelAddress("192.168.1.1")).toBe(false);
     expect(isFakeIpTunnelAddress("169.254.169.254")).toBe(false);
+  });
+
+  test("preserves clean block boundaries between headings and paragraphs and extracts outbound primary citation links", () => {
+    const html = `<article><h2>Для чего нужен креатин</h2><p>Он повышает мощность в коротких подходах. См. обзор <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5469049/">ISSN position stand</a> и <a href="https://shop-atlet.ru/buy">купить</a>.</p></article>`;
+    const text = extractReadableText(html);
+    expect(text).toBe("Для чего нужен креатин\n\nОн повышает мощность в коротких подходах. См. обзор ISSN position stand и купить.");
+    const links = extractOutboundEvidenceLinks(html, "https://shop-atlet.ru/blog/creatine", text);
+    expect(links).toEqual(["https://pmc.ncbi.nlm.nih.gov/articles/PMC5469049"]);
+    expect(pubmedIdFromUrl("https://pubmed.ncbi.nlm.nih.gov/28615996/")).toBe("28615996");
   });
 });

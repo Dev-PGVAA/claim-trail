@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { NextRequest } from "next/server";
 import { validateProvJsonLd } from "@claim/core";
 import { GET as listAnalyses, POST as createAnalysis } from "./analyses/route";
+import { POST as streamAnalysis } from "./analyses/stream/route";
 import { GET as getAnalysis, DELETE as deleteAnalysis } from "./analyses/[id]/route";
 import { PATCH as patchEdge } from "./analyses/[id]/edges/[edgeId]/route";
 import { POST as revertEdge } from "./analyses/[id]/corrections/[edgeId]/revert/route";
@@ -130,5 +131,47 @@ describe("API route contracts (A6, C, D4, D5, E2)", () => {
       { params: Promise.resolve({ id: "demo:mariner-4", edgeId: "mariner-4:evidence:1" }) },
     );
     expect(patchRes.status).toBe(403);
+
+    const streamBlockedRes = await streamAnalysis(
+      new NextRequest("http://localhost:3000/api/analyses/stream", {
+        method: "POST",
+        body: JSON.stringify({ originalInput: "Voyager 1 entered interstellar space in 2012.", confirmedClaim: "Voyager 1 entered interstellar space in 2012." }),
+      }),
+    );
+    expect(streamBlockedRes.status).toBe(403);
+    expect((await streamBlockedRes.json()).error.code).toBe("PUBLIC_DEMO_READ_ONLY");
+  });
+
+  test("POST /api/analyses/stream validates payloads and streams progress + completion SSE events", async () => {
+    delete process.env.PUBLIC_DEMO_MODE;
+    delete process.env.DATABASE_URL;
+
+    const invalidRes = await streamAnalysis(
+      new NextRequest("http://localhost:3000/api/analyses/stream", {
+        method: "POST",
+        body: JSON.stringify({ originalInput: "short", confirmedClaim: "short" }),
+      }),
+    );
+    expect(invalidRes.status).toBe(422);
+
+    const streamRes = await streamAnalysis(
+      new NextRequest("http://localhost:3000/api/analyses/stream", {
+        method: "POST",
+        body: JSON.stringify({
+          originalInput: "Voyager 1 entered interstellar space in 2012.",
+          confirmedClaim: "Voyager 1 entered interstellar space in 2012.",
+          locale: "en",
+        }),
+      }),
+    );
+    expect(streamRes.status).toBe(200);
+    expect(streamRes.headers.get("content-type")).toContain("text/event-stream");
+    const raw = await streamRes.text();
+    const events = raw
+      .split("\n\n")
+      .map((chunk) => chunk.trim())
+      .filter((chunk) => chunk.startsWith("data:"))
+      .map((chunk) => JSON.parse(chunk.slice(5).trim()));
+    expect(events.some((ev) => ev.event === "complete" && ev.analysis?.confirmedClaim === "Voyager 1 entered interstellar space in 2012.")).toBe(true);
   });
 });

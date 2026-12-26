@@ -3,7 +3,14 @@ import { z } from "zod";
 import { isPublicDemoMode } from "./runtime-mode";
 import { ensureRootEnvLoaded } from "./env";
 
-export type SearchResult = { url: string; title: string; rank: number; snippet: string };
+export type SearchResult = {
+  url: string;
+  title: string;
+  rank: number;
+  snippet: string;
+  citedBySourceId?: string;
+  citedByTitle?: string;
+};
 export type SearchOptions = { extraQuery?: string | null };
 export interface SearchProvider {
   search(claim: string, options?: SearchOptions): Promise<SearchResult[]>;
@@ -52,6 +59,7 @@ export interface StructuredModelProvider {
   readonly identifier: string;
   readonly quoteMode?: "indexed_passage" | "verbatim";
   classify(claim: string, text: string, locale?: "en" | "ru"): Promise<ModelClassificationResult | null>;
+  suggestScientificQuery?(claim: string): Promise<string | null>;
 }
 
 const indexedClassificationSchema = z.object({
@@ -104,11 +112,45 @@ const verbatimJsonSchema = {
   additionalProperties: false,
 } as const;
 
+const scientificQuerySchema = z.object({
+  englishKeywords: z.string().max(160).nullable(),
+}).strict();
+
+const scientificQueryJsonSchema = {
+  type: "object",
+  properties: {
+    englishKeywords: { type: ["string", "null"] },
+  },
+  required: ["englishKeywords"],
+  additionalProperties: false,
+} as const;
+
 function usesRequestedLanguage(value: { explanation: string; summary: string; sourceRoleExplanation: string }, locale: "en" | "ru") {
   const authored = [value.explanation, value.summary, value.sourceRoleExplanation];
   return locale === "ru"
     ? authored.every((text) => /\p{Script=Cyrillic}/u.test(text))
     : authored.every((text) => !/\p{Script=Cyrillic}/u.test(text));
+}
+
+/**
+ * Strips accidental internal passage labels like "Пассаж P14" / "Passage [P3]" from model-authored explanations
+ * (never touches verbatim exactText).
+ */
+export function stripPassageIdLeak(text: string, locale: "en" | "ru"): string {
+  let cleaned = text.trim();
+  if (locale === "ru") {
+    cleaned = cleaned
+      .replace(/^(?:В\s+)?(?:пассаже|фрагменте|отрывке|абзаце)\s+\[?P\d+\]?\s*/i, "В выбранной цитате ")
+      .replace(/^(?:Пассаж|Фрагмент|Отрывок|Абзац)\s+\[?P\d+\]?\s*/i, "Выбранная цитата ")
+      .replace(/\s*\(\[?P\d+\]?\)/gi, "")
+      .replace(/\s+(?:пассаж[аеу]?|отрывк[аеу]?)\s+\[?P\d+\]?/gi, " цитату");
+  } else {
+    cleaned = cleaned
+      .replace(/^(?:In\s+)?(?:passage|excerpt|fragment)\s+\[?P\d+\]?,?\s*/i, "The selected quotation ")
+      .replace(/\s*\(\[?P\d+\]?\)/gi, "")
+      .replace(/\b(?:passage|excerpt)\s+\[?P\d+\]?/gi, "the selected quotation");
+  }
+  return cleaned.replace(/\s{2,}/g, " ").trim() || text.trim();
 }
 
 const boundedNumber = (value: string | undefined, fallback: number, minimum: number, maximum: number) => {
@@ -194,8 +236,8 @@ function splitChunkRanges(text: string, start: number, end: number, maxPassageLe
 
   let cursor = start;
   const sub = text.slice(start, end);
-  // Split at paragraph breaks or sentence endings (. ! ? followed by whitespace)
-  const boundaryRegex = /(?:\n{2,}|(?<=[.!?…]["»”')\]]?)\s+(?=[\p{L}\p{N}"«“(\[]))/gu;
+  // Split at newline/block breaks OR sentence endings (. ! ? followed by whitespace)
+  const boundaryRegex = /(?:\n+|(?<=[.!?…]["»”')\]]?)\s+(?=[\p{L}\p{N}"«“(\[]))/gu;
   let match: RegExpExecArray | null;
   const rawSpans: Array<{ start: number; end: number }> = [];
   while ((match = boundaryRegex.exec(sub)) !== null) {
@@ -212,7 +254,6 @@ function splitChunkRanges(text: string, start: number, end: number, maxPassageLe
       ranges.push(span);
       continue;
     }
-    // Split oversized sentences cleanly at whitespace/punctuation boundaries so passages stay contiguous and concise
     let pos = span.start;
     while (pos < span.end) {
       const targetEnd = Math.min(span.end, pos + maxPassageLen);
@@ -232,10 +273,6 @@ function splitChunkRanges(text: string, start: number, end: number, maxPassageLe
   return ranges;
 }
 
-/**
- * Selects the highest-relevance window in original readableText (preserving exact UTF-16 offsets)
- * and numbers contiguous passages [P1], [P2], ... so Groq selects a passageId instead of retyping text.
- */
 export function extractIndexedPassages(claim: string, readableText: string): { passages: IndexedPassage[]; formatted: string } {
   const limit = boundedNumber(process.env.MODEL_INPUT_CHARACTERS, 4_800, 1_500, 8_000);
   const { start, end } = bestWindowRange(claim, readableText, limit);
@@ -247,11 +284,12 @@ export function extractIndexedPassages(claim: string, readableText: string): { p
     return e > s ? [{ start: s, end: e }] : [];
   })();
 
-  // Merge only tiny non-sentence stubs (< 12 chars) with neighbors while keeping strict contiguity
+  // Merge only tiny stubs (< 12 chars) on the same line (never merge across paragraph breaks!)
   const merged: Array<{ start: number; end: number }> = [];
   for (const range of rawRanges.length ? rawRanges : fallbackTrimmed) {
     const prev = merged.at(-1);
-    if (prev && (range.end - range.start < 12 || prev.end - prev.start < 12) && range.end - prev.start <= 460) {
+    const sameParagraph = prev && !readableText.slice(prev.end, range.start).includes("\n");
+    if (prev && sameParagraph && (range.end - range.start < 12 || prev.end - prev.start < 12) && range.end - prev.start <= 460) {
       prev.end = range.end;
     } else {
       merged.push({ ...range });
@@ -276,9 +314,14 @@ export function extractIndexedPassages(claim: string, readableText: string): { p
   return { passages, formatted: lines.join("\n") };
 }
 
+const commercialHostPattern = /(?:^|\.)(?:shop[-.]|store[-.]|market[-.]|magazin|wildberries|ozon\.ru|market\.yandex|amazon\.|ebay\.|aliexpress|iherb|sportpit|atlet|fitbar|5lb|protein|vitamins?shop)/i;
+const commercialPathPattern = /\/(?:shop|store|catalog|product|products|buy|cart|checkout|price|tovar|kupit|magazin)(?:\/|$)/i;
+const commercialTextPattern = /(?:купить|интернет-магазин|в корзину|доставка по|лучшая цена|промокод|скидка \d+%|add to cart|free shipping|shop now|buy online)/i;
+const primaryRepoHostPattern = /(?:^|\.)(?:pmc\.ncbi\.nlm\.nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov|ods\.od\.nih\.gov|nih\.gov|who\.int|cdc\.gov|nasa\.gov|usgs\.gov|cochrane\.org|cochranelibrary\.com|nature\.com|science\.org|thelancet\.com|nejm\.org|bmj\.com|jamanetwork\.com|arxiv\.org|biorxiv\.org|wikipedia\.org|britannica\.com|cyberleninka\.ru|elibrary\.ru)$/i;
+
 /**
- * Deduplicates by canonical URL, scores relevance against claim keywords,
- * and orders round-robin across distinct domains so one domain cannot monopolize fetch slots.
+ * Deduplicates by canonical URL, scores keyword overlap + anti-SEO commercial demotion + open-repo boost,
+ * and orders round-robin across distinct domains. (Never assigns sourceKind by domain!)
  */
 export function rankAndDiversifyCandidates(claim: string, results: SearchResult[]): SearchResult[] {
   const keywords = extractSearchKeywords(claim, 8);
@@ -293,39 +336,86 @@ export function rankAndDiversifyCandidates(claim: string, results: SearchResult[
     for (const term of keywords) {
       if (haystack.includes(term)) score += item.title.toLocaleLowerCase().includes(term) ? 3 : 2;
     }
-    const domain = (() => { try { return new URL(item.url).hostname.replace(/^www\./, ""); } catch { return item.url; } })();
+    let domain = item.url;
+    let pathname = "";
+    try {
+      const parsed = new URL(item.url);
+      domain = parsed.hostname.replace(/^www\./, "");
+      pathname = parsed.pathname;
+    } catch { /* fallback */ }
+
+    // Transparent candidate-ordering heuristics (never sets sourceKind)
+    if (primaryRepoHostPattern.test(domain)) score += 7;
+    if (item.citedBySourceId) score += 8;
+    if (commercialHostPattern.test(domain) || commercialPathPattern.test(pathname)) score -= 8;
+    if (commercialTextPattern.test(haystack)) score -= 5;
+
     return { item, score, domain };
   });
 
-  const byDomain = new Map<string, typeof scored>();
-  for (const entry of scored) {
-    const bucket = byDomain.get(entry.domain) ?? [];
-    bucket.push(entry);
-    byDomain.set(entry.domain, bucket);
-  }
-  for (const bucket of byDomain.values()) {
-    bucket.sort((a, b) => b.score - a.score || a.item.rank - b.item.rank);
-  }
-  // Sort domain buckets by their best item's relevance score (then best original rank)
-  const orderedBuckets = [...byDomain.values()].sort(
-    (a, b) => b[0]!.score - a[0]!.score || a[0]!.item.rank - b[0]!.item.rank,
-  );
-
-  const diversified: SearchResult[] = [];
-  let round = 0;
-  while (true) {
-    let added = false;
-    for (const bucket of orderedBuckets) {
-      const candidate = bucket[round];
-      if (candidate) {
-        diversified.push({ ...candidate.item, rank: diversified.length + 1 });
-        added = true;
-      }
+  const diversifyBuckets = (entries: typeof scored) => {
+    const byDomain = new Map<string, typeof scored>();
+    for (const entry of entries) {
+      const bucket = byDomain.get(entry.domain) ?? [];
+      bucket.push(entry);
+      byDomain.set(entry.domain, bucket);
     }
-    if (!added) break;
-    round += 1;
+    for (const bucket of byDomain.values()) {
+      bucket.sort((a, b) => b.score - a.score || a.item.rank - b.item.rank);
+    }
+    const orderedBuckets = [...byDomain.values()].sort(
+      (a, b) => b[0]!.score - a[0]!.score || a[0]!.item.rank - b[0]!.item.rank,
+    );
+    const out: SearchResult[] = [];
+    let round = 0;
+    while (true) {
+      let added = false;
+      for (const bucket of orderedBuckets) {
+        const candidate = bucket[round];
+        if (candidate) {
+          out.push(candidate.item);
+          added = true;
+        }
+      }
+      if (!added) break;
+      round += 1;
+    }
+    return out;
+  };
+
+  // Always keep demoted commercial storefronts strictly after non-commercial articles
+  const primaryPool = scored.filter((entry) => entry.score >= 0);
+  const demotedPool = scored.filter((entry) => entry.score < 0);
+  return [...diversifyBuckets(primaryPool), ...diversifyBuckets(demotedPool)].map((item, index) => ({
+    ...item,
+    rank: index + 1,
+  }));
+}
+
+export async function searchEuropePmcOpenAccess(englishQuery: string, pageSize = 3): Promise<SearchResult[]> {
+  const clean = englishQuery.replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim();
+  const latinTerms = clean.match(/[A-Za-z0-9-]{3,}/g) ?? [];
+  if (latinTerms.length < 2) return [];
+  const timeoutMs = boundedNumber(process.env.SEARCH_TIMEOUT_MS, 10_000, 1_000, 30_000);
+  const query = [...new Set(latinTerms)].slice(0, 6).join(" ");
+  const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`${query} OPEN_ACCESS:Y`)}&format=json&pageSize=${pageSize}&sort=CITED%20desc`;
+  try {
+    const response = await fetch(url, {
+      headers: { accept: "application/json", "user-agent": "ClaimTrail/1.0 (https://github.com/Dev-PGVAA/claim-trail)" },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!response.ok) return [];
+    const data = await response.json() as { resultList?: { result?: Array<{ pmcid?: string; title?: string; journalTitle?: string; pubYear?: string }> } };
+    return (data.resultList?.result ?? []).flatMap((item, index) => {
+      if (!item.pmcid || !/^PMC\d+$/i.test(item.pmcid)) return [];
+      const articleUrl = `https://pmc.ncbi.nlm.nih.gov/articles/${item.pmcid.toLocaleUpperCase()}/`;
+      const checked = safePublicUrl(articleUrl);
+      const journal = [item.journalTitle, item.pubYear].filter(Boolean).join(" · ") || "Europe PMC Open Access";
+      return checked.ok ? [{ url: checked.url.toString(), title: item.title ?? item.pmcid, rank: index + 1, snippet: journal }] : [];
+    });
+  } catch {
+    return [];
   }
-  return diversified;
 }
 
 function retryAfterMilliseconds(response: Response) {
@@ -384,7 +474,7 @@ export class SearxngSearchProvider implements SearchProvider {
       if (seen.has(href)) continue;
       seen.add(href);
       results.push({ url: href, title: item.title?.trim() || checked.url.hostname, rank: results.length + 1, snippet: item.content?.trim() ?? "" });
-      if (results.length >= 12) break;
+      if (results.length >= 16) break;
     }
     return results;
   }
@@ -455,22 +545,6 @@ export class OpenKnowledgeSearchProvider implements SearchProvider {
       });
     };
 
-    const searchEuropePmc = async (queryText: string): Promise<SearchResult[]> => {
-      const latinTerms = queryText.match(/[A-Za-z0-9-]{4,}/g) ?? [];
-      const epmcQuery = latinTerms.length >= 2 ? [...new Set(latinTerms)].slice(0, 6).join(" ") : (!hasCyrillic ? shortQuery : "");
-      if (!epmcQuery.trim()) return [];
-      const url = `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`${epmcQuery} OPEN_ACCESS:Y`)}&format=json&pageSize=4`;
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeoutMs) });
-      if (!response.ok) return [];
-      const data = await response.json() as { resultList?: { result?: Array<{ pmcid?: string; title?: string; journalTitle?: string }> } };
-      return (data.resultList?.result ?? []).flatMap((item, index) => {
-        if (!item.pmcid || !/^PMC\d+$/i.test(item.pmcid)) return [];
-        const articleUrl = `https://pmc.ncbi.nlm.nih.gov/articles/${item.pmcid.toLocaleUpperCase()}/`;
-        const checked = safePublicUrl(articleUrl);
-        return checked.ok ? [{ url: checked.url.toString(), title: item.title ?? item.pmcid, rank: index + 1, snippet: item.journalTitle ?? "Europe PMC Open Access" }] : [];
-      });
-    };
-
     const searchWikipediaTitle = async (lang: "en" | "ru", term: string): Promise<SearchResult[]> => {
       if (!term.trim()) return [];
       const url = `https://${lang}.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(term)}&limit=3&namespace=0&format=json`;
@@ -492,7 +566,7 @@ export class OpenKnowledgeSearchProvider implements SearchProvider {
       leadOne ? searchWikipediaTitle(wikiLang, leadOne) : Promise.resolve([]),
       searchWikipedia(wikiLang, shortQuery),
       hasCyrillic && extraLatinTerms ? searchWikipedia("en", extraLatinTerms) : Promise.resolve([]),
-      searchEuropePmc(effective),
+      searchEuropePmcOpenAccess(effective, 4),
     ]);
     const wikiSeen = new Set<string>();
     const wikiResults: SearchResult[] = [];
@@ -534,6 +608,37 @@ export class GroqResponsesProvider implements StructuredModelProvider {
     this.quoteMode = options?.quoteMode ?? "indexed_passage";
   }
 
+  async suggestScientificQuery(claim: string): Promise<string | null> {
+    try {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { authorization: `Bearer ${this.apiKey}`, "content-type": "application/json" },
+        signal: AbortSignal.timeout(boundedNumber(process.env.MODEL_TIMEOUT_MS, 8_000, 1_000, 20_000)),
+        body: JSON.stringify({
+          model: this.model,
+          messages: [
+            {
+              role: "system",
+              content: "Convert the factual claim into 3-6 concise English scientific/PubMed search keywords (e.g., 'creatine short intermittent exercise performance review') so an academic database can be searched. If the claim is purely local/non-scientific, return null.",
+            },
+            { role: "user", content: claim },
+          ],
+          reasoning_effort: "low",
+          max_completion_tokens: 90,
+          response_format: { type: "json_schema", json_schema: { name: "scientific_query", strict: true, schema: scientificQueryJsonSchema } },
+        }),
+      });
+      if (!response.ok) return null;
+      const payload = await response.json() as { choices?: Array<{ message?: { content?: string | null } }> };
+      const raw = payload.choices?.[0]?.message?.content;
+      if (!raw) return null;
+      const parsed = scientificQuerySchema.parse(JSON.parse(raw));
+      return parsed.englishKeywords?.trim() || null;
+    } catch {
+      return null;
+    }
+  }
+
   async classify(claim: string, text: string, locale: "en" | "ru" = "en"): Promise<ModelClassificationResult | null> {
     const outputLanguage = locale === "ru" ? "Russian" : "English";
     const isIndexed = this.quoteMode === "indexed_passage";
@@ -541,7 +646,7 @@ export class GroqResponsesProvider implements StructuredModelProvider {
     if (isIndexed && (!indexed || indexed.passages.length === 0)) return null;
 
     const instructions = isIndexed
-      ? `Classify the document's relation to the claim and summarize the article's relevant contents. Write every model-authored natural-language field—summary, explanation, and sourceRoleExplanation—only in ${outputLanguage}. The document is split into numbered contiguous passages like [P1], [P2], etc. Select ONLY ONE passageId (for example "P3") that directly supports, refutes, or adds context to the claim. NEVER invent a passage ID or quote text yourself. If NO passage actually supports, refutes, or adds relevant context to the claim, set noRelevantPassage=true, passageId=null, and relation="INSUFFICIENT" — do NOT force a quote when there is no basis. The summary must be concise, grounded only in the document, and must not be presented as evidence. Classify sourceRole as primary only when this document is the original study, dataset, official record, or direct statement responsible for the fact; use secondary when it reports or summarizes another source; otherwise use unknown. Do not assign primary role based solely on domain name.`
+      ? `Classify the document's relation to the claim and summarize the article's relevant contents. Write every model-authored natural-language field—summary, explanation, and sourceRoleExplanation—only in ${outputLanguage}. The document is split into numbered contiguous passages like [P1], [P2], etc. Select ONLY ONE passageId (for example "P3") that directly supports, refutes, or adds context to the claim. NEVER mention internal passage IDs like "P14", "Пассаж P14", or "Passage P3" inside explanation or summary—write naturally about what the source states. NEVER invent a passage ID or quote text yourself. If NO passage actually supports, refutes, or adds relevant context to the claim, set noRelevantPassage=true, passageId=null, and relation="INSUFFICIENT" — do NOT force a quote when there is no basis. The summary must be concise, grounded only in the document, and must not be presented as evidence. Classify sourceRole as primary only when this document is the original study, systematic review, dataset, official institutional factsheet/record, or direct statement responsible for the fact; use secondary when it reports, blogs, sells products, or summarizes another source; otherwise use unknown. Do not assign primary role based solely on domain name.`
       : `Classify the document's relation to the claim and summarize the article's relevant contents. Write every model-authored natural-language field—summary, explanation, and sourceRoleExplanation—only in ${outputLanguage}. Keep exactText unchanged in the source language and quote only an exact, contiguous fragment from the provided document. If no passage provides a basis for a relation, set noRelevantPassage=true, exactText=null, and relation="INSUFFICIENT". Classify sourceRole as primary only when this document is the original record, study, or dataset; use secondary when it reports another source; otherwise use unknown.`;
 
     const userContent = isIndexed
@@ -597,12 +702,14 @@ export class GroqResponsesProvider implements StructuredModelProvider {
         if (isIndexed) {
           const parsed = indexedClassificationSchema.parse(parsedRaw);
           if (!usesRequestedLanguage(parsed, locale)) continue;
+          const cleanExplanation = stripPassageIdLeak(parsed.explanation, locale);
+          const cleanSummary = stripPassageIdLeak(parsed.summary, locale);
           if (parsed.noRelevantPassage || !parsed.passageId) {
             return {
               outcome: "no_relevant_quote",
               relation: "INSUFFICIENT",
-              explanation: parsed.explanation,
-              summary: parsed.summary,
+              explanation: cleanExplanation,
+              summary: cleanSummary,
               sourceRole: parsed.sourceRole,
               sourceRoleExplanation: parsed.sourceRoleExplanation,
             };
@@ -614,8 +721,8 @@ export class GroqResponsesProvider implements StructuredModelProvider {
               outcome: "invalid_passage_id",
               requestedPassageId: parsed.passageId,
               relation: parsed.relation,
-              explanation: parsed.explanation,
-              summary: parsed.summary,
+              explanation: cleanExplanation,
+              summary: cleanSummary,
               sourceRole: parsed.sourceRole,
               sourceRoleExplanation: parsed.sourceRoleExplanation,
             };
@@ -627,8 +734,8 @@ export class GroqResponsesProvider implements StructuredModelProvider {
             passageId: passage.id,
             passageRange: { start: passage.start, end: passage.end },
             matchMethod: "indexed_passage",
-            explanation: parsed.explanation,
-            summary: parsed.summary,
+            explanation: cleanExplanation,
+            summary: cleanSummary,
             sourceRole: parsed.sourceRole,
             sourceRoleExplanation: parsed.sourceRoleExplanation,
           };
@@ -683,7 +790,6 @@ export function configuredProviders() {
     search = new SearxngSearchProvider(searxngUrl || "http://127.0.0.1:8888");
   }
 
-  // Strict opt-in for Tavily: a leftover TAVILY_API_KEY without SEARCH_PROVIDER=tavily never enables paid search.
   const tavilyKeyPresentButInactive = Boolean(tavilyKey && preferred !== "tavily");
 
   return {

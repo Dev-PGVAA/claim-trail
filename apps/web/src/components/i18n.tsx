@@ -148,6 +148,36 @@ const translatedMessages: Record<string, string> = {
   "Duplicate final URL after redirect": "Дубликат конечного URL после перенаправления",
   "Readable source text was too short": "Извлечённый текст слишком короткий",
   "Candidate quotation failed exact-match validation": "Цитата не прошла проверку точного совпадения",
+  "The secondary publication links directly to this underlying source in its text.": "Вторичная публикация напрямую ссылается на этот первоисточник в тексте статьи.",
+  "Scientific primary search (Europe PMC)": "Поиск научных первоисточников (Europe PMC)",
+  "Primary source unavailable": "Первоисточник недоступен",
+  "Primary source not found": "Первоисточник не найден",
+  "No verified fragment found": "Проверенная цитата не найдена",
+  "The NASA mission record explicitly states that Mariner 4 was the first spacecraft to return close-up images of Mars.": "Архив миссии NASA прямо подтверждает, что Mariner 4 первым передал снимки Марса крупным планом.",
+  "The NASA solar record directly identifies the Sun as a star rather than a planet.": "Запись NASA прямо определяет Солнце как звезду, а не планету.",
+  "Under the 2006 IAU resolution, Pluto is classified as a dwarf planet rather than one of the eight major planets.": "По решению МАС 2006 года Плутон классифицирован как карликовая планета, а не одна из восьми больших планет.",
+  "A competing geophysical definition advocated by some planetary scientists still classifies Pluto as a planet.": "Конкурирующее геофизическое определение, которого придерживается часть планетологов, по-прежнему относит Плутон к планетам.",
+  "Historical context separates the 1930–2006 convention from the current classification debate.": "Исторический контекст отделяет традицию 1930–2006 годов от современной дискуссии о классификации.",
+  "The 2020 joint Nepal–China survey reports 8,848.86 meters and supersedes the earlier 8,848-meter figure.": "Совместное измерение Непала и Китая 2020 года дало 8 848,86 м, уточнив прежнюю цифру 8 848 м.",
+  "The widely cited 1954 Survey of India measurement established 8,848 meters as an official surveyed elevation.": "Широко цитируемое измерение Survey of India 1954 года закрепило отметку 8 848 метров.",
+  "Rock height versus snow-cap measurement explains why official elevation surveys differ.": "Различие между высотой скальной породы и снежной шапки объясняет расхождение измерений.",
+  "The original October 12 municipal announcement states that the bridge opens on Friday, October 16 at 09:00.": "Исходное объявление муниципалитета от 12 октября назначает открытие моста на пятницу, 16 октября в 09:00.",
+  "This secondary wire article repeats the same October 12 Friday opening announcement verbatim (same publication group).": "Вторичная заметка дословно повторяет объявление от 12 октября (та же группа публикаций).",
+  "The October 15 transit notice explicitly postpones the opening from Friday, October 16 to Monday, October 19 at 09:00.": "Уведомление транспортного управления от 15 октября прямо переносит открытие с пятницы 16 октября на понедельник 19 октября в 09:00.",
+  "Rivermoor Daily Wire repeats the municipal bulletin announcement and is grouped into the same publication cluster.": "Rivermoor Daily Wire повторяет текст муниципального бюллетеня и объединяется с ним в одну группу публикаций.",
+  "The NIH ODS consumer factsheet directly supports improved performance during repeated short bursts of intense activity.": "Справка NIH ODS прямо подтверждает рост результативности при повторных коротких интенсивных нагрузках.",
+  "The NIH ODS summary reports little to no effect on strengthening, muscle-building, or aerobic performance.": "Справка NIH ODS отмечает слабый или отсутствующий эффект для силовых и аэробных нагрузок.",
+  "The NIH ODS summary explicitly states that research is limited and mixed, so improvement is not established.": "Справка NIH ODS прямо указывает на ограниченность и противоречивость данных, поэтому эффект не доказан.",
+  "The NASA mission record directly confirms the 1990 launch of the Hubble Space Telescope.": "Архив NASA прямо подтверждает запуск телескопа «Хаббл» в 1990 году.",
+  "The official GPS program history confirms the first GPS satellite launched in 1978.": "Официальная история программы GPS подтверждает запуск первого спутника в 1978 году.",
+  "The USGS chemistry reference states the exact atomic composition of a water molecule.": "Справочник USGS прямо приводит атомный состав молекулы воды.",
+  "The NASA planetary factsheet confirms Mercury's orbital period is 88 days.": "Планетарная справка NASA подтверждает орбитальный период Меркурия — 88 суток.",
+  "The NASA mission record directly confirms Voyager 1 entered interstellar space in 2012.": "Архив миссии NASA прямо подтверждает выход Voyager 1 в межзвёздное пространство в 2012 году.",
+  "This secondary recap depends on the primary NASA mission record and is not independent evidence.": "Вторичный пересказ зависит от первоисточника NASA и не считается независимым аргументом.",
+  "The secondary recap explicitly cites the primary NASA mission page.": "Вторичный пересказ явно ссылается на страницу миссии NASA.",
+  "This publication repeats the primary text verbatim and belongs to the same source cluster.": "Публикация дословно повторяет первоисточник и относится к той же группе публикаций.",
+  "The duplicate publication is derived from the primary GPS program record.": "Дублирующая публикация является производной от официальной хроники GPS.",
+  "The source notes methodological variation but provides no verified fragment settling the absolute superlative.": "Источник указывает на различия методик измерения, но не даёт цитаты, разрешающей абсолютное утверждение.",
   "Pages share a canonical URL, content hash, or near-identical saved text and count as one source cluster.": "Страницы имеют общий канонический URL, хеш содержимого или почти идентичный текст и считаются одним кластером источников.",
   "Pages substantially overlap the same canonical publication and are treated as a syndication chain.": "Страницы существенно повторяют одну и ту же каноническую публикацию и считаются цепочкой синдикации.",
   "Multiple publications resolve to the same declared primary source and count as one independent confirmation.": "Несколько публикаций сводятся к одному заявленному первоисточнику и считаются одним независимым подтверждением.",
@@ -209,18 +239,24 @@ type LanguageContextValue = {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("ru");
+export function LanguageProvider({ children, initialLanguage = "ru" }: { children: React.ReactNode; initialLanguage?: Language }) {
+  const [language, setLanguageState] = useState<Language>(initialLanguage);
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("claim-trail-language");
-      if (saved === "ru" || saved === "en") setLanguageState(saved);
+      if ((saved === "ru" || saved === "en") && saved !== initialLanguage) {
+        setLanguageState(saved);
+        document.cookie = `claim-trail-language=${saved}; path=/; max-age=31536000; samesite=lax`;
+      }
     } catch { /* ignore storage access restrictions */ }
-  }, []);
+  }, [initialLanguage]);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next);
-    try { window.localStorage.setItem("claim-trail-language", next); } catch { /* ignore storage access restrictions */ }
+    try {
+      window.localStorage.setItem("claim-trail-language", next);
+      document.cookie = `claim-trail-language=${next}; path=/; max-age=31536000; samesite=lax`;
+    } catch { /* ignore storage access restrictions */ }
   }, []);
   const value = useMemo<LanguageContextValue>(() => ({
     language,

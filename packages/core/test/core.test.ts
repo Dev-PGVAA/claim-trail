@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  analyzeSensitivity,
   analyzeSourceIndependence,
   applyCorrection,
   calculateEvidenceSummary,
@@ -11,6 +12,7 @@ import {
   revertCorrection,
   safePublicUrl,
   simulateWithoutSourceGroup,
+  simulateWithoutSourceGroups,
   textSimilarity,
   toExportJson,
   toMarkdownReport,
@@ -333,6 +335,19 @@ describe("source independence & unified summary (A1, A4 & C)", () => {
     const withoutTransit = simulateWithoutSourceGroup(base, "s:3")!;
     expect(withoutTransit.withoutGroup.status).toBe("SUPPORTED");
     expect(withoutTransit.withoutGroup.independentSourceCount).toBe(1);
+
+    // Multi-group exclusion (both clusters) -> INSUFFICIENT (0 groups)
+    const withoutBoth = simulateWithoutSourceGroups(base, ["s:2", "s:3"])!;
+    expect(withoutBoth.clusterIds).toHaveLength(2);
+    expect(withoutBoth.withoutGroup.status).toBe("INSUFFICIENT");
+    expect(withoutBoth.withoutGroup.independentSourceCount).toBe(0);
+
+    // Automatic fragility diagnosis identifies both flipping clusters
+    const diagnosis = analyzeSensitivity(base);
+    expect(diagnosis.fragile).toBe(true);
+    expect(diagnosis.minFlipCount).toBe(1);
+    expect(diagnosis.flippingClusters).toHaveLength(2);
+    expect(diagnosis.secondaryOnly).toBe(false);
 
     // Original analysis untouched
     expect(JSON.stringify(base)).toBe(beforeJson);

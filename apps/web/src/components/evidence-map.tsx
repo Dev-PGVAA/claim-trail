@@ -15,6 +15,10 @@ type Connector = {
   id: string;
   edgeId: string;
   d: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
   relation: string;
   tone: "supports" | "refutes" | "context" | "neutral" | "quotes";
   active: boolean;
@@ -29,8 +33,8 @@ type Props = {
   onSelect: (item: Selection) => void;
   onResetFilters: () => void;
   excludedSourceIds: Set<string>;
+  excludedClusterIds?: Set<string>;
   onToggleExcludeGroup?: (sourceId: string) => void;
-  activeClusterId?: string | null;
 };
 
 function relationTone(relation: string): Connector["tone"] {
@@ -46,6 +50,15 @@ function cubicPath(x1: number, y1: number, x2: number, y2: number) {
   return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
 }
 
+function detectCrossLingual(claim: string, quote: string): "en" | "ru" | null {
+  const claimIsRu = /\p{Script=Cyrillic}/u.test(claim);
+  const quoteIsRu = /\p{Script=Cyrillic}/u.test(quote);
+  const quoteHasLatin = /[A-Za-z]{4,}/.test(quote);
+  if (claimIsRu && !quoteIsRu && quoteHasLatin) return "en";
+  if (!claimIsRu && quoteIsRu) return "ru";
+  return null;
+}
+
 export function EvidenceMap({
   analysis,
   projection,
@@ -53,8 +66,8 @@ export function EvidenceMap({
   onSelect,
   onResetFilters,
   excludedSourceIds,
+  excludedClusterIds,
   onToggleExcludeGroup,
-  activeClusterId,
 }: Props) {
   const { label, language, message, t } = useLanguage();
   const ru = language === "ru";
@@ -80,6 +93,13 @@ export function EvidenceMap({
     () => missingNode ? projection.visibleEdges.find((e) => e.fromNodeId === missingNode.id) ?? null : null,
     [missingNode, projection.visibleEdges],
   );
+  const citedSourceIds = useMemo(
+    () => new Set([
+      ...analysis.nodes.filter((n) => n.metadata?.discoveredViaCitationHop === true).map((n) => n.id),
+      ...analysis.edges.filter((e) => e.relationType === "CITES").map((e) => e.toNodeId),
+    ]),
+    [analysis.nodes, analysis.edges],
+  );
 
   const focus = hovered ?? selected;
   const trail = useMemo(
@@ -97,7 +117,6 @@ export function EvidenceMap({
       }
       const stageRect = stage.getBoundingClientRect();
       if (stageRect.width < 680) {
-        // Vertical layout on small screens: connectors are rendered inline without wide SVG overlay
         setSvgSize({ width: 0, height: 0 });
         setConnectors([]);
         return;
@@ -108,7 +127,7 @@ export function EvidenceMap({
 
       const next: Connector[] = [];
       const rows = projection.visibleArguments;
-      const spreadStep = rows.length > 1 ? Math.min(22, (claimRect.height * 0.56) / Math.max(1, rows.length - 1)) : 0;
+      const spreadStep = rows.length > 1 ? Math.min(24, (claimRect.height * 0.58) / Math.max(1, rows.length - 1)) : 0;
 
       rows.forEach((arg, idx) => {
         const srcEl = sourceRefs.current.get(arg.edge.id);
@@ -137,6 +156,7 @@ export function EvidenceMap({
             id: `conn:quote:${arg.edge.id}`,
             edgeId: arg.quotesEdge.id,
             d: cubicPath(sx, sy, fxLeft, fy),
+            x1: sx, y1: sy, x2: fxLeft, y2: fy,
             relation: "QUOTES",
             tone: "quotes",
             active: quoteActive,
@@ -148,6 +168,7 @@ export function EvidenceMap({
           id: `conn:arg:${arg.edge.id}`,
           edgeId: arg.edge.id,
           d: cubicPath(fxRight, fy, claimLeftX, targetY),
+          x1: fxRight, y1: fy, x2: claimLeftX, y2: targetY,
           relation: arg.edge.relationType,
           tone: relationTone(arg.edge.relationType),
           active: argActive,
@@ -247,11 +268,11 @@ export function EvidenceMap({
               aria-hidden="true"
             >
               {connectors.map((conn) => (
-                <path
-                  key={conn.id}
-                  d={conn.d}
-                  className={`route-conn tone-${conn.tone} ${conn.active ? "is-active" : ""} ${conn.dimmed ? "is-dimmed" : ""} ${conn.excluded ? "is-excluded" : ""}`}
-                />
+                <g key={conn.id} className={`route-conn-group tone-${conn.tone} ${conn.active ? "is-active" : ""} ${conn.dimmed ? "is-dimmed" : ""} ${conn.excluded ? "is-excluded" : ""}`}>
+                  <path d={conn.d} className={`route-conn tone-${conn.tone} ${conn.active ? "is-active" : ""} ${conn.dimmed ? "is-dimmed" : ""} ${conn.excluded ? "is-excluded" : ""}`} />
+                  <circle cx={conn.x1} cy={conn.y1} r={conn.active ? 3.5 : 2.5} className="route-conn-dot" />
+                  <circle cx={conn.x2} cy={conn.y2} r={conn.active ? 4 : 2.8} className="route-conn-dot" />
+                </g>
               ))}
             </svg>
           )}
@@ -264,7 +285,9 @@ export function EvidenceMap({
               const rowActive = isRowHighlighted(arg);
               const rowDimmed = isRowDimmed(arg);
               const isExcluded = excludedSourceIds.has(arg.source.id);
-              const isGroupExcluded = activeClusterId === arg.clusterId;
+              const isGroupExcluded = Boolean(excludedClusterIds?.has(arg.clusterId));
+              const isCitedHop = citedSourceIds.has(arg.source.id);
+              const crossLang = detectCrossLingual(analysis.confirmedClaim, arg.fragment.exactText);
 
               return (
                 <div
@@ -284,9 +307,12 @@ export function EvidenceMap({
                     onClick={() => onSelect({ kind: "node", id: arg.source.id })}
                   >
                     <div className="route-node-top">
-                      <span className="route-node-kicker">
+                      <span className={`route-node-kicker ${arg.source.sourceKind === "primary" ? "is-primary" : ""}`}>
                         {String(arg.index).padStart(2, "0")} · {label(arg.source.sourceKind)}
                       </span>
+                      {isCitedHop && (
+                        <span className="route-hop-tag">{ru ? "ПО ССЫЛКЕ ↗" : "CITED ↗"}</span>
+                      )}
                       {arg.isDuplicateCopy && (
                         <span className="route-copy-tag">{ru ? "КОПИЯ В ГРУППЕ" : "GROUP COPY"}</span>
                       )}
@@ -317,9 +343,11 @@ export function EvidenceMap({
                     <div className="route-node-top">
                       <RelationBadge relation={arg.edge.relationType} manual={arg.edge.createdBy === "manual"} />
                       <span className="route-verified-tag">
-                        {arg.fragment.matchMethod === "normalized_whitespace_case"
-                          ? (ru ? "В снимке (пробелы/регистр)" : "In snapshot (ws/case)")
-                          : (ru ? "В снимке дословно" : "Verbatim in snapshot")}
+                        {crossLang
+                          ? (ru ? `Оригинал (${crossLang.toUpperCase()}) · в снимке` : `Original (${crossLang.toUpperCase()}) · exact`)
+                          : arg.fragment.matchMethod === "normalized_whitespace_case"
+                            ? (ru ? "В снимке (пробелы/регистр)" : "In snapshot (ws/case)")
+                            : (ru ? "В снимке дословно" : "Verbatim in snapshot")}
                       </span>
                     </div>
                     <p className="route-fragment-text">“{arg.fragment.exactText}”</p>
@@ -329,7 +357,7 @@ export function EvidenceMap({
                         <span
                           role="button"
                           tabIndex={0}
-                          className="route-inline-whatif"
+                          className={`route-inline-whatif ${isGroupExcluded ? "is-excluded" : ""}`}
                           onClick={(event) => {
                             event.stopPropagation();
                             onToggleExcludeGroup(arg.source.id);
@@ -343,7 +371,7 @@ export function EvidenceMap({
                           }}
                         >
                           {isGroupExcluded
-                            ? (ru ? "Вернуть группу" : "Restore group")
+                            ? (ru ? "✓ Вернуть группу" : "✓ Restore group")
                             : (ru ? "Без этого источника" : "Without this source")}
                         </span>
                       )}

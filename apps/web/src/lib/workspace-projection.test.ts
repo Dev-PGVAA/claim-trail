@@ -13,6 +13,7 @@ const longPad = " Дополнительный контекст статьи д�
 const fakeFetched = (url: string, title: string, text: string): FetchedArticle => ({
   finalUrl: url, html: "", readableText: text, title, author: null, organization: new URL(url).hostname,
   publishedAt: "2025-05-01T00:00:00.000Z", httpStatus: 200, contentType: "text/html", retrievalMethod: "html",
+  outboundEvidenceLinks: [],
 });
 
 describe("workspace projection & focused trail (Acceptance B)", () => {
@@ -27,6 +28,7 @@ describe("workspace projection & focused trail (Acceptance B)", () => {
     const analysis = await runLiveAnalysis(claim, claim, "ru", [], [claim], null, null, {
       search: { identifier: "searxng", search: async () => Object.keys(pages).map((url, idx) => ({ url, title: pages[url]!.title!, rank: idx + 1, snippet: "креатин" })) },
       fallbackSearch: null,
+      scientificSearch: null,
       model: {
         identifier: "groq:test",
         classify: async (_c, text) => {

@@ -6,6 +6,7 @@ import {
   rankAndDiversifyCandidates,
   relevantDocumentSlice,
   SearxngSearchProvider,
+  stripPassageIdLeak,
   TavilySearchProvider,
 } from "./providers";
 
@@ -60,11 +61,15 @@ describe("TavilySearchProvider & candidate ranking", () => {
     expect(extractSearchKeywords("Креатин повышает результативность в коротких подходах")).toContain("креатин");
 
     const ranked = rankAndDiversifyCandidates("Creatine improves sprint performance", [
-      { url: "https://same.org/1", title: "Creatine sprint guide 1", rank: 1, snippet: "creatine performance" },
-      { url: "https://same.org/2", title: "Creatine sprint guide 2", rank: 2, snippet: "creatine performance" },
-      { url: "https://other.org/a", title: "Creatine clinical review", rank: 3, snippet: "sprint performance" },
+      { url: "https://shop-atlet.ru/catalog/creatine", title: "Креатин купить в интернет-магазине цена", rank: 1, snippet: "купить креатин доставка" },
+      { url: "https://same.org/1", title: "Creatine sprint guide 1", rank: 2, snippet: "creatine performance" },
+      { url: "https://same.org/2", title: "Creatine sprint guide 2", rank: 3, snippet: "creatine performance" },
+      { url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5469049/", title: "Creatine clinical review", rank: 4, snippet: "sprint performance" },
     ]);
-    expect(ranked.map((r) => new URL(r.url).hostname)).toEqual(["same.org", "other.org", "same.org"]);
+    expect(new URL(ranked[0]!.url).hostname).toBe("pmc.ncbi.nlm.nih.gov");
+    expect(new URL(ranked.at(-1)!.url).hostname).toBe("shop-atlet.ru");
+    expect(stripPassageIdLeak("Пассаж P14 содержит утверждение, что креатин полезен.", "ru")).toBe("Выбранная цитата содержит утверждение, что креатин полезен.");
+    expect(stripPassageIdLeak("Passage [P3] confirms creatine helps.", "en")).toBe("The selected quotation confirms creatine helps.");
   });
 });
 

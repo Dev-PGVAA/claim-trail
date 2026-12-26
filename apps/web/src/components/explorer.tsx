@@ -4,16 +4,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
+  analyzeSensitivity,
   calculateEvidenceSummary,
   canManuallyCorrectEdge,
   evidenceRelations,
   simulateWithoutSourceGroup,
+  simulateWithoutSourceGroups,
   type Analysis,
   type GraphEdge,
   type GraphNode,
   type RelationType,
 } from "@claim/core";
 import { demoCases, instructionalDemoCase, type DemoCase } from "@claim/fixtures";
+import type { LiveProgressEvent } from "@/server/pipeline";
 import type { AnalysisSummary } from "@/server/repository";
 import { isApiErrorBody, RequestError, type ApiErrorField, type ApiErrorStage } from "@/lib/api-contract";
 import { validateAnalyzeDraft, validateConfirmedClaim, type AnalyzeFieldErrors } from "@/lib/analyze-validation";
@@ -32,8 +35,22 @@ import { useLanguage } from "./i18n";
 import { RelationBadge, StatusBadge } from "./status";
 import { demoRu } from "./demo-copy";
 
-type AnalyzeStage = "input" | "confirm" | "running";
-type PendingAction = "normalize" | "analysis" | "fixture" | null;
+type AnalyzeStage = "input" | "confirm" | "running" | "dossier";
+type PendingAction = "normalize" | "analysis" | "batch" | "fixture" | null;
+type ParagraphClaimResult = {
+  claim: string;
+  status: "pending" | "running" | "done" | "error";
+  analysis?: Analysis;
+  errorMessage?: string;
+};
+type AnalysisRequestBody = {
+  originalInput: string;
+  confirmedClaim: string;
+  atomicClaims?: string[];
+  locale: "en" | "ru";
+  sourceUrl?: string;
+  searchQuery?: string;
+};
 type Readiness = {
   publicDemoMode?: boolean;
   fixtures: { ready: true; count: number };
@@ -55,6 +72,133 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
     throw new RequestError({ code: "INVALID_RESPONSE", message: "The request could not be completed safely.", stage: "unknown", retryable: true });
   }
   return payload;
+}
+
+async function streamLiveAnalysis(
+  body: AnalysisRequestBody,
+  onProgress: (event: LiveProgressEvent) => void,
+  signal?: AbortSignal,
+): Promise<Analysis> {
+  const response = await fetch("/api/analyses/stream", {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "text/event-stream" },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    if (isApiErrorBody(payload)) throw new RequestError(payload.error);
+    throw new RequestError({ code: "INVALID_RESPONSE", message: "The request could not be completed safely.", stage: "unknown", retryable: true });
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.includes("text/event-stream") || !response.body) {
+    const payload = await response.json().catch(() => ({})) as { analysis?: Analysis };
+    if (payload.analysis) return payload.analysis;
+    const fallback = await api<{ analysis: Analysis }>("/api/analyses", {
+      method: "POST",
+      body: JSON.stringify(body),
+      signal,
+    });
+    return fallback.analysis;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let completed: Analysis | null = null;
+  let streamError: RequestError | null = null;
+
+  const processChunk = (rawChunk: string) => {
+    const dataLines = rawChunk
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trim());
+    if (!dataLines.length) return;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(dataLines.join("\n"));
+    } catch {
+      return;
+    }
+    if (!parsed || typeof parsed !== "object") return;
+    const msg = parsed as { event?: string; data?: LiveProgressEvent; analysis?: Analysis; error?: unknown };
+    if (msg.event === "progress" && msg.data) {
+      onProgress(msg.data);
+    } else if (msg.event === "complete" && msg.analysis) {
+      completed = msg.analysis;
+    } else if (msg.event === "error") {
+      const wrapped = { error: msg.error };
+      if (isApiErrorBody(wrapped)) {
+        streamError = new RequestError(wrapped.error);
+      } else {
+        streamError = new RequestError({
+          code: "ANALYSIS_FAILED",
+          message: "The evidence run could not be completed safely. Retry or open an offline demo.",
+          stage: "unknown",
+          retryable: true,
+        });
+      }
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let boundary = buffer.indexOf("\n\n");
+      while (boundary !== -1) {
+        const chunk = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        processChunk(chunk);
+        boundary = buffer.indexOf("\n\n");
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) processChunk(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (streamError) throw streamError;
+  if (!completed) {
+    throw new RequestError({
+      code: "INVALID_RESPONSE",
+      message: "The evidence run could not be completed safely. Retry or open an offline demo.",
+      stage: "unknown",
+      retryable: true,
+    });
+  }
+  return completed;
+}
+
+function detectCrossLingualQuote(claim: string, quote: string): "en" | "ru" | null {
+  const claimIsRu = /\p{Script=Cyrillic}/u.test(claim);
+  const quoteIsRu = /\p{Script=Cyrillic}/u.test(quote);
+  const quoteHasLatin = /[A-Za-z]{4,}/.test(quote);
+  if (claimIsRu && !quoteIsRu && quoteHasLatin) return "en";
+  if (!claimIsRu && quoteIsRu) return "ru";
+  return null;
+}
+
+function extractDistinctQuantifiers(claim: string, quote: string): string[] {
+  const matches = quote.match(/\b\d+(?:[.,–-]\d+)*\s?%|\b\d+[.,]\d+|\b\d+\s?[–-]\s?\d+(?:\s?(?:%|мг|г|кг|сек|мин|ч|дн|лет|mg|g|kg|km|m|ms|s|min|days|years|weeks|months))?|\b[2-9]\d*\s?(?:мг|г|кг|см|м|км|сек|мин|ч|дн|лет|mg|g|kg|km|ms|min|days|years|weeks|months)\b/giu) ?? [];
+  const lowerClaim = claim.toLowerCase();
+  const seen = new Set<string>();
+  const distinct: string[] = [];
+  for (const raw of matches) {
+    const clean = raw.replace(/\s+/g, " ").trim();
+    if (!clean) continue;
+    const digitsOnly = clean.replace(/[^\d.,–-]/g, "");
+    if (lowerClaim.includes(clean.toLowerCase()) || (digitsOnly.length >= 2 && lowerClaim.includes(digitsOnly))) continue;
+    if (!seen.has(clean)) {
+      seen.add(clean);
+      distinct.push(clean);
+    }
+  }
+  return distinct.slice(0, 4);
 }
 
 function formatDate(value: string, language: "en" | "ru") {
@@ -112,6 +256,9 @@ export function AnalyzeFlow({
   const [pending, setPending] = useState<PendingAction>(null);
   const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [liveEvents, setLiveEvents] = useState<LiveProgressEvent[]>([]);
+  const [batchResults, setBatchResults] = useState<ParagraphClaimResult[]>([]);
+  const [batchActiveIndex, setBatchActiveIndex] = useState<number | null>(null);
   const claimRef = useRef<HTMLTextAreaElement>(null);
   const sourceRef = useRef<HTMLInputElement>(null);
   const confirmedRef = useRef<HTMLTextAreaElement>(null);
@@ -198,6 +345,9 @@ export function AnalyzeFlow({
     setFieldErrors(validation);
     if (validation.confirmedClaim) { focusField("confirmedClaim"); return; }
     setIssue(null);
+    setLiveEvents([]);
+    setBatchResults([]);
+    setBatchActiveIndex(null);
     const { controller, sequence } = startRequest("analysis");
     const updatedAtomics = atomicClaims.length
       ? atomicClaims.map((item, index) => (index === selectedAtomicIndex ? normalized.trim() : item))
@@ -205,19 +355,23 @@ export function AnalyzeFlow({
     setStage("running");
     setMessage(t(trimmedSourceUrl ? "runningDirectMessage" : "runningMessage"));
     try {
-      const response = await api<{ analysis: Analysis }>("/api/analyses", {
-        method: "POST",
-        body: JSON.stringify({
+      const analysis = await streamLiveAnalysis(
+        {
           originalInput: claim || normalized,
           confirmedClaim: normalized,
           atomicClaims: updatedAtomics,
           locale: language,
-          sourceUrl: trimmedSourceUrl,
+          sourceUrl: trimmedSourceUrl || undefined,
           searchQuery: !trimmedSourceUrl && searchQuery.trim() ? searchQuery.trim() : undefined,
-        }),
-        signal: controller.signal,
-      });
-      if (requestSequence.current === sequence) router.push(`/analyses/${encodeURIComponent(response.analysis.id)}`);
+        },
+        (event) => {
+          if (requestSequence.current === sequence) {
+            setLiveEvents((prev) => [...prev.slice(-24), event]);
+          }
+        },
+        controller.signal,
+      );
+      if (requestSequence.current === sequence) router.push(`/analyses/${encodeURIComponent(analysis.id)}`);
     } catch (error) {
       if (requestSequence.current === sequence) {
         setStage("confirm");
@@ -226,6 +380,77 @@ export function AnalyzeFlow({
     } finally {
       finishRequest(sequence);
     }
+  }
+
+  async function runParagraphAudit() {
+    if (pending || effectivePublicDemo || atomicClaims.length < 2) return;
+    const updatedAtomics = atomicClaims.map((item, index) =>
+      index === selectedAtomicIndex && normalized.trim() ? normalized.trim() : item.trim(),
+    );
+    const validation = validateConfirmedClaim(updatedAtomics[selectedAtomicIndex] ?? normalized, language);
+    setFieldErrors(validation);
+    if (validation.confirmedClaim) { focusField("confirmedClaim"); return; }
+    setIssue(null);
+    setLiveEvents([]);
+    const { controller, sequence } = startRequest("batch");
+    setBatchResults(updatedAtomics.map((text, index) => ({ claim: text, status: index === 0 ? "running" : "pending" })));
+    setBatchActiveIndex(0);
+    setStage("running");
+    setMessage(ru
+      ? `Последовательно проверяем ${updatedAtomics.length} ${ruPlural(updatedAtomics.length, "атомарный тезис", "атомарных тезиса", "атомарных тезисов")}…`
+      : `Auditing ${updatedAtomics.length} atomic claims sequentially…`);
+
+    try {
+      for (let i = 0; i < updatedAtomics.length; i++) {
+        if (requestSequence.current !== sequence || controller.signal.aborted) return;
+        const targetClaim = updatedAtomics[i]!;
+        setBatchActiveIndex(i);
+        setLiveEvents([]);
+        setBatchResults((prev) => prev.map((row, idx) => (idx === i ? { ...row, status: "running" } : row)));
+        try {
+          const analysis = await streamLiveAnalysis(
+            {
+              originalInput: claim || updatedAtomics.join(" "),
+              confirmedClaim: targetClaim,
+              atomicClaims: updatedAtomics,
+              locale: language,
+              sourceUrl: trimmedSourceUrl || undefined,
+              searchQuery: !trimmedSourceUrl && searchQuery.trim() ? searchQuery.trim() : undefined,
+            },
+            (event) => {
+              if (requestSequence.current === sequence) {
+                setLiveEvents((prev) => [...prev.slice(-24), event]);
+              }
+            },
+            controller.signal,
+          );
+          if (requestSequence.current !== sequence) return;
+          setBatchResults((prev) => prev.map((row, idx) => (idx === i ? { ...row, status: "done", analysis } : row)));
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          if (requestSequence.current !== sequence) return;
+          const errMsg = error instanceof RequestError
+            ? translateMessage(error.message)
+            : t("analysisFailed");
+          setBatchResults((prev) => prev.map((row, idx) => (idx === i ? { ...row, status: "error", errorMessage: errMsg } : row)));
+        }
+      }
+      if (requestSequence.current === sequence) {
+        setBatchActiveIndex(null);
+        setStage("dossier");
+      }
+    } finally {
+      finishRequest(sequence);
+    }
+  }
+
+  function cancelRunning() {
+    controllerRef.current?.abort();
+    requestSequence.current += 1;
+    setPending(null);
+    setLiveEvents([]);
+    setBatchActiveIndex(null);
+    setStage(pending === "fixture" ? "input" : "confirm");
   }
 
   async function loadDemo(item: DemoCase) {
@@ -352,35 +577,165 @@ export function AnalyzeFlow({
       {issue && <IssueLedger issue={issue} language={language} message={translateMessage(issue.message)} onRetry={issue.retryable ? createAnalysis : undefined}/>}
       <div className="confirm-actions">
         <button className="quiet" disabled={Boolean(pending)} onClick={() => { setIssue(null); setStage("input"); }}>{t("cancel")}</button>
-        <button disabled={Boolean(pending)} onClick={createAnalysis}>
+        {atomicClaims.length > 1 && (
+          <button type="button" className="cobalt-action" disabled={Boolean(pending)} onClick={runParagraphAudit}>
+            {pending === "batch"
+              ? (ru ? "Проверяем абзац…" : "Auditing paragraph…")
+              : (ru ? `Проверить весь абзац (${atomicClaims.length})` : `Audit entire paragraph (${atomicClaims.length})`)}
+          </button>
+        )}
+        <button className="primary-action" disabled={Boolean(pending)} onClick={createAnalysis}>
           {pending === "analysis" ? (ru ? "Запускаем…" : "Starting…") : t("confirmAnalyze")}
           <span aria-hidden="true">→</span>
         </button>
       </div>
     </section>}
 
-    {stage === "running" && <section className="progress-card">
+    {stage === "running" && <section className="progress-card sse-progress-card">
       <div className="progress-top">
-        <span className="desk-kicker">03 · {ru ? "ЗАПУСК" : "RUN"}</span>
-        <span className="progress-timer" aria-live="off">{(elapsedMs / 1000).toFixed(1)}s</span>
+        <span className="desk-kicker">
+          03 · {batchResults.length > 1
+            ? (ru ? `АУДИТ АБЗАЦА · ТЕЗИС ${(batchActiveIndex ?? 0) + 1} ИЗ ${batchResults.length}` : `PARAGRAPH AUDIT · CLAIM ${(batchActiveIndex ?? 0) + 1} OF ${batchResults.length}`)
+            : (ru ? "ЖИВОЙ ЖУРНАЛ ПРОВЕРКИ" : "LIVE INVESTIGATION LOG")}
+        </span>
+        <div className="progress-top-right">
+          <span className="progress-timer" aria-live="off">{(elapsedMs / 1000).toFixed(1)}s</span>
+          <button type="button" className="quiet small-action" onClick={cancelRunning}>{t("cancel")}</button>
+        </div>
       </div>
-      <div className="progress-orbit" aria-hidden="true"><span/><span/><span/></div>
-      <div aria-live="polite">
+
+      {batchResults.length > 1 && (
+        <ol className="batch-strip" aria-label={ru ? "Ход проверки абзаца" : "Paragraph audit progress"}>
+          {batchResults.map((row, index) => (
+            <li key={`batch:${index}`} className={`batch-pill is-${row.status}`}>
+              <span>{String(index + 1).padStart(2, "0")}</span>
+              <b>{row.claim}</b>
+              <em>
+                {row.status === "done" && row.analysis
+                  ? <StatusBadge status={row.analysis.evidenceSummary?.status}/>
+                  : row.status === "running"
+                    ? (ru ? "проверяем…" : "running…")
+                    : row.status === "error"
+                      ? (ru ? "ошибка" : "error")
+                      : (ru ? "в очереди" : "queued")}
+              </em>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div aria-live="polite" className="sse-head">
         <h1>{t("runningTitle")}</h1>
         <p className="progress-truth">
-          {ru
-            ? "Сервер выполняет синхронный запрос. Точное время каждого этапа (загрузка, классификация, проверка цитат) появится в сохранённом отчёте после ответа — прогресс не имитируется."
-            : "The server is running a synchronous request. Exact per-stage timings (fetch, classify, quote validation) will appear in the saved run report after completion—progress is never simulated."}
+          {liveEvents.length > 0
+            ? (ru
+                ? "Сервер передаёт реальные шаги поиска, загрузки, переходов по ссылкам и проверки цитат по мере выполнения — без вымышленных процентов."
+                : "Real server steps—search, fetch, citation hops, and verbatim quote checks—stream live as they finish, with no simulated percentages.")
+            : (ru
+                ? "Соединяемся с конвейером проверки. Реальные события поиска, загрузки и валидации цитат появятся ниже."
+                : "Connecting to the verification pipeline. Real search, fetch, and quote-validation events will stream below.")}
         </p>
       </div>
-      <ol>
-        {(ru
-          ? trimmedSourceUrl ? ["Нормализация", "Статья", "Загрузка", "Извлечение", "Связи", "Проверка", "Граф"] : ["Нормализация", "Поиск", "Загрузка", "Извлечение", "Связи", "Проверка", "Граф"]
-          : trimmedSourceUrl ? ["Normalize", "Article", "Fetch", "Extract", "Link", "Validate", "Graph"] : ["Normalize", "Search", "Fetch", "Extract", "Link", "Validate", "Graph"]
-        ).map((item, index) => <li key={item}><span>{String(index + 1).padStart(2, "0")}</span>{item}</li>)}
-      </ol>
-      <p>{message}</p>
+
+      {liveEvents.length > 0 ? (
+        <ol className="sse-feed" aria-label={ru ? "Журнал событий в реальном времени" : "Live event stream"}>
+          {liveEvents.map((ev, index) => (
+            <li key={`${ev.at}:${index}`} className={`sse-item is-${ev.status} type-${ev.type}`}>
+              <i className={`sse-dot is-${ev.status}`} aria-hidden="true"/>
+              <span className="sse-stage">
+                {ev.type === "citation_hop"
+                  ? (ru ? "ПЕРЕХОД ↗" : "HOP ↗")
+                  : ev.type === "scientific_search"
+                    ? "PMC"
+                    : ru
+                      ? ({ search: "ПОИСК", fetch: "ЗАГРУЗКА", classify: "МОДЕЛЬ", evidence: "ЦИТАТА", persistence: "СНИМОК" }[ev.stage] ?? ev.stage)
+                      : ev.stage}
+              </span>
+              <div className="sse-body">
+                <strong>
+                  {ev.domain && <code className="sse-domain">{ev.domain}</code>}
+                  {translateMessage(ev.label)}
+                </strong>
+                {ev.detail && <small>{translateMessage(ev.detail)}</small>}
+              </div>
+              {ev.type === "quote_validated" && ev.relation && (
+                <RelationBadge relation={ev.relation as RelationType}/>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="sse-waiting">
+          <div className="progress-orbit" aria-hidden="true"><span/><span/><span/></div>
+          <p>{message}</p>
+        </div>
+      )}
     </section>}
+
+    {stage === "dossier" && (
+      <section className="paragraph-dossier" aria-label={ru ? "Сводка аудита абзаца" : "Paragraph audit dossier"}>
+        <header className="dossier-batch-head">
+          <div>
+            <span className="desk-kicker">CT / {ru ? "АУДИТ АБЗАЦА · СВОДКА ПО ТЕЗИСАМ" : "PARAGRAPH AUDIT · CLAIM-BY-CLAIM DOSSIER"}</span>
+            <h1>{ru ? `Проверено ${batchResults.length} ${ruPlural(batchResults.length, "тезис", "тезиса", "тезисов")} из исходного текста` : `Audited ${batchResults.length} atomic claims from the input`}</h1>
+            <p className="dossier-batch-source">“{claim || batchResults.map((b) => b.claim).join(" ")}”</p>
+          </div>
+          <div className="dossier-batch-actions">
+            <button type="button" className="quiet" onClick={() => setStage("confirm")}>{ru ? "К формулировкам" : "Back to wording"}</button>
+            <button type="button" className="primary-action" onClick={() => { setBatchResults([]); setLiveEvents([]); setStage("input"); }}>
+              {t("newClaim")}
+            </button>
+          </div>
+        </header>
+
+        <ol className="dossier-claim-list">
+          {batchResults.map((row, index) => {
+            const summary = row.analysis ? (row.analysis.evidenceSummary ?? calculateEvidenceSummary(row.analysis)) : null;
+            const validFrag = row.analysis?.fragments.find((f) => f.validationState === "valid") ?? null;
+            const fragSource = validFrag && row.analysis ? row.analysis.sources.find((s) => s.id === validFrag.sourceId) : null;
+            const primaryCount = summary?.acceptedSourceRoles?.primary ?? 0;
+
+            return (
+              <li key={`dossier:${index}`} className={`dossier-claim-row status-${summary ? summary.status.toLowerCase() : "failed"}`}>
+                <div className="dossier-claim-index">{String(index + 1).padStart(2, "0")}</div>
+                <div className="dossier-claim-body">
+                  <div className="dossier-claim-top">
+                    {summary ? <StatusBadge status={summary.status}/> : <span className="excluded-outcome-pill">{ru ? "Ошибка" : "Error"}</span>}
+                    {summary && (
+                      <span className="dossier-claim-metrics">
+                        {ru
+                          ? `Групп с аргументами: ${summary.independentSourceCount} · Первоисточников: ${primaryCount}`
+                          : `Argument groups: ${summary.independentSourceCount} · Primary sources: ${primaryCount}`}
+                      </span>
+                    )}
+                  </div>
+                  <h2>{row.claim}</h2>
+                  {validFrag && fragSource ? (
+                    <blockquote className="dossier-claim-quote">
+                      “{validFrag.exactText}”
+                      <footer>— {fragSource.title ?? fragSource.domain} ({fragSource.domain})</footer>
+                    </blockquote>
+                  ) : row.errorMessage ? (
+                    <p className="dossier-claim-empty is-error">{row.errorMessage}</p>
+                  ) : (
+                    <p className="dossier-claim-empty">
+                      {ru ? "Подтверждённых дословных цитат по этому тезису не найдено." : "No validated verbatim quotation was found for this claim."}
+                    </p>
+                  )}
+                </div>
+                <div className="dossier-claim-cta">
+                  {row.analysis && (
+                    <Link href={`/analyses/${encodeURIComponent(row.analysis.id)}`} className="cobalt-action">
+                      {ru ? "Открыть маршрут →" : "Open route →"}
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    )}
   </div>;
 }
 
@@ -588,7 +943,7 @@ export function AnalysisWorkspace({
   const [reasonsOpen, setReasonsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [snapshotOpen, setSnapshotOpen] = useState(false);
-  const [excludedClusterTarget, setExcludedClusterTarget] = useState<string | null>(null);
+  const [excludedClusterIds, setExcludedClusterIds] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [mutatingEdge, setMutatingEdge] = useState(false);
@@ -604,13 +959,18 @@ export function AnalysisWorkspace({
   const selected = useMemo(() => resolveSelection(rawSelected, projection), [rawSelected, projection]);
 
   const simulation = useMemo(
-    () => excludedClusterTarget ? simulateWithoutSourceGroup(analysis, excludedClusterTarget) : null,
-    [analysis, excludedClusterTarget],
+    () => excludedClusterIds.length ? simulateWithoutSourceGroups(analysis, excludedClusterIds) : null,
+    [analysis, excludedClusterIds],
+  );
+  const excludedClusterSet = useMemo(
+    () => new Set(simulation?.clusterIds ?? []),
+    [simulation],
   );
   const excludedSourceIds = useMemo(
     () => new Set(simulation?.excludedSourceIds ?? []),
     [simulation],
   );
+  const sensitivity = useMemo(() => analyzeSensitivity(analysis), [analysis]);
 
   useEffect(() => {
     if (!exportOpen) return;
@@ -656,13 +1016,26 @@ export function AnalysisWorkspace({
     setFilters(defaultFilterSet());
   }
 
-  function toggleExcludeGroup(sourceId: string) {
-    const preview = simulateWithoutSourceGroup(analysis, sourceId);
+  function toggleExcludeGroup(sourceIdOrClusterId: string) {
+    const preview = simulateWithoutSourceGroup(analysis, sourceIdOrClusterId);
     if (!preview) return;
-    setExcludedClusterTarget((current) => {
-      if (current && simulation?.clusterId === preview.clusterId) return null;
-      return preview.clusterId;
-    });
+    setExcludedClusterIds((current) =>
+      current.includes(preview.clusterId)
+        ? current.filter((cid) => cid !== preview.clusterId)
+        : [...current, preview.clusterId],
+    );
+  }
+
+  function excludeSecondaryGroups() {
+    if (!sensitivity.secondaryClusterIds.length) return;
+    const allExcluded = sensitivity.secondaryClusterIds.every((cid) => excludedClusterSet.has(cid));
+    setExcludedClusterIds(allExcluded ? [] : [...sensitivity.secondaryClusterIds]);
+  }
+
+  function applyFragileTest() {
+    const first = sensitivity.flippingClusters[0];
+    if (!first) return;
+    setExcludedClusterIds([first.clusterId]);
   }
 
   async function correct(relationType: RelationType, note: string) {
@@ -742,7 +1115,7 @@ export function AnalysisWorkspace({
         router.push(`/analyses/${encodeURIComponent(response.analysis.id)}`);
       } else {
         setAnalysis(response.analysis);
-        setExcludedClusterTarget(null);
+        setExcludedClusterIds([]);
         router.refresh();
       }
     } catch (error) {
@@ -757,9 +1130,18 @@ export function AnalysisWorkspace({
   const refuteCount = summary.refutingCount;
   const totalPolar = supportCount + refuteCount;
   const loadedCount = summary.fetchedSourceCount ?? analysis.sources.filter((s) => s.availabilityState === "available").length;
+  const failedFetchCount = projection.excludedPages.filter((page) => !page.sourceId).length;
+  const checkedPagesCount = analysis.sources.length + failedFetchCount;
   const validFragmentCount = summary.validatedFragmentCount ?? analysis.fragments.filter((fragment) => fragment.validationState === "valid").length;
   const rejectedCount = projection.excludedPages.length;
   const verdictStatus = summary.status.toLowerCase();
+  const citedSourceIds = useMemo(
+    () => new Set([
+      ...analysis.nodes.filter((n) => n.metadata?.discoveredViaCitationHop === true).map((n) => n.id),
+      ...analysis.edges.filter((e) => e.relationType === "CITES").map((e) => e.toNodeId),
+    ]),
+    [analysis.nodes, analysis.edges],
+  );
   const isInstructional = Boolean(analysis.nodes.some((n) => n.metadata?.instructional === true) || analysis.id === "demo:bridge-opening-what-if");
   const contentLanguage = analysis.locale && analysis.locale !== language ? t("analysisContentLanguage", { language: t(analysis.locale === "ru" ? "russianLanguage" : "englishLanguage") }) : null;
   const activeTypeCount = filterTypeKeys.filter((value) => filters.has(value)).length;
@@ -808,9 +1190,13 @@ export function AnalysisWorkspace({
 
           <div className="dossier-telemetry-line">
             <span>
-              {ru
-                ? `Загрузили ${loadedCount} ${ruPlural(loadedCount, "страницу", "страницы", "страниц")} · ${validFragmentCount} ${ruPlural(validFragmentCount, "цитата совпала", "цитаты совпали", "цитат совпали")} с текстом${rejectedCount > 0 ? ` · ${rejectedCount} ${ruPlural(rejectedCount, "отклонена", "отклонены", "отклонены")}` : ""}`
-                : `Loaded ${loadedCount} ${loadedCount === 1 ? "page" : "pages"} · ${validFragmentCount} verified ${validFragmentCount === 1 ? "quote" : "quotes"}${rejectedCount > 0 ? ` · ${rejectedCount} excluded` : ""}`}
+              {checkedPagesCount !== loadedCount
+                ? (ru
+                    ? `Проверено ${checkedPagesCount} ${ruPlural(checkedPagesCount, "страница", "страницы", "страниц")} (загружено ${loadedCount}) · ${validFragmentCount} ${ruPlural(validFragmentCount, "цитата принята", "цитаты приняты", "цитат приняты")}${rejectedCount > 0 ? ` · ${rejectedCount} ${ruPlural(rejectedCount, "исключена", "исключены", "исключены")}` : ""}`
+                    : `Checked ${checkedPagesCount} ${checkedPagesCount === 1 ? "page" : "pages"} (${loadedCount} loaded) · ${validFragmentCount} verified ${validFragmentCount === 1 ? "quote" : "quotes"}${rejectedCount > 0 ? ` · ${rejectedCount} excluded` : ""}`)
+                : (ru
+                    ? `Загружено ${loadedCount} ${ruPlural(loadedCount, "страница", "страницы", "страниц")} · ${validFragmentCount} ${ruPlural(validFragmentCount, "цитата принята", "цитаты приняты", "цитат приняты")}${rejectedCount > 0 ? ` · ${rejectedCount} ${ruPlural(rejectedCount, "исключена", "исключены", "исключены")}` : ""}`
+                    : `Loaded ${loadedCount} ${loadedCount === 1 ? "page" : "pages"} · ${validFragmentCount} verified ${validFragmentCount === 1 ? "quote" : "quotes"}${rejectedCount > 0 ? ` · ${rejectedCount} excluded` : ""}`)}
             </span>
             {(analysis.warnings.length > 0 || analysis.errors.length > 0 || rejectedCount > 0) && (
               <button
@@ -840,7 +1226,7 @@ export function AnalysisWorkspace({
             <button
               type="button"
               className={simulation ? "whatif-trigger is-active" : "whatif-trigger"}
-              onClick={() => simulation ? setExcludedClusterTarget(null) : toggleExcludeGroup(selectedSource.id)}
+              onClick={() => simulation ? setExcludedClusterIds([]) : toggleExcludeGroup(selectedSource.id)}
             >
               {simulation
                 ? (ru ? "Вернуть все источники" : "Restore all sources")
@@ -889,9 +1275,13 @@ export function AnalysisWorkspace({
         <strong>{narrative.headline}</strong>
         <p className="hero-verdict-basis">{narrative.basis}</p>
 
-        {simulation && (
+        {simulation ? (
           <div className="hero-whatif-delta" role="status">
-            <span>{ru ? "СЦЕНАРИЙ «БЕЗ ГРУППЫ»" : "WHAT-IF SCENARIO"}</span>
+            <span>
+              {ru
+                ? `СЦЕНАРИЙ «БЕЗ ГРУПП» (${simulation.clusterIds.length})`
+                : `WHAT-IF SCENARIO (${simulation.clusterIds.length} ${simulation.clusterIds.length === 1 ? "GROUP" : "GROUPS"})`}
+            </span>
             <strong>
               {status(simulation.baseline.status)} → {status(simulation.withoutGroup.status)}
             </strong>
@@ -901,7 +1291,41 @@ export function AnalysisWorkspace({
                 : `Argument groups: ${simulation.baseline.independentSourceCount} → ${simulation.withoutGroup.independentSourceCount}`}
             </small>
           </div>
-        )}
+        ) : sensitivity.argumentClusterCount > 0 ? (
+          sensitivity.fragile ? (
+            <div className="hero-sensitivity-strip is-fragile">
+              <div>
+                <span>{ru ? "ДИАГНОЗ УСТОЙЧИВОСТИ" : "SENSITIVITY DIAGNOSIS"}</span>
+                <p>{ru ? "Хрупкий вывод: исключение 1 группы меняет статус" : "Fragile state: excluding 1 group flips the status"}</p>
+              </div>
+              <button type="button" onClick={applyFragileTest}>{ru ? "Проверить" : "Test"} →</button>
+            </div>
+          ) : sensitivity.secondaryOnly ? (
+            <div className="hero-sensitivity-strip is-secondary">
+              <div>
+                <span>{ru ? "ДИАГНОЗ УСТОЙЧИВОСТИ" : "SENSITIVITY DIAGNOSIS"}</span>
+                <p>{ru ? "Уязвимость: 0 первоисточников — опора только на вторичные статьи" : "Vulnerability: 0 primary sources — relies only on secondary articles"}</p>
+              </div>
+              <button type="button" onClick={excludeSecondaryGroups}>{ru ? "Без вторичных" : "No secondary"}</button>
+            </div>
+          ) : (
+            <div className="hero-sensitivity-strip is-resilient">
+              <div>
+                <span>{ru ? "ДИАГНОЗ УСТОЙЧИВОСТИ" : "SENSITIVITY DIAGNOSIS"}</span>
+                <p>
+                  {ru
+                    ? `Нужно исключить ${sensitivity.minFlipCount} ${ruPlural(sensitivity.minFlipCount, "группу", "группы", "групп")}, чтобы изменить статус`
+                    : `Requires excluding ${sensitivity.minFlipCount} ${sensitivity.minFlipCount === 1 ? "group" : "groups"} to change status`}
+                </p>
+              </div>
+              {sensitivity.secondaryClusterIds.length > 0 && (
+                <button type="button" onClick={excludeSecondaryGroups}>
+                  {ru ? `Без вторичных (${sensitivity.secondaryClusterIds.length})` : `No secondary (${sensitivity.secondaryClusterIds.length})`}
+                </button>
+              )}
+            </div>
+          )
+        ) : null}
 
         <div className="hero-verdict-bar" aria-label={t("supportRefute", { support: supportCount, refute: refuteCount })}>
           <div className="hero-verdict-track">
@@ -967,12 +1391,16 @@ export function AnalysisWorkspace({
       </section>
     )}
 
-    {/* Section C: Active What-If Counterfactual Banner */}
+    {/* Section C: Active What-If Counterfactual Banner (supports multi-group exclusion) */}
     {simulation && (
-      <section className="whatif-banner" role="region" aria-label={ru ? "Сценарий без группы источников" : "Counterfactual scenario"}>
+      <section className="whatif-banner" role="region" aria-label={ru ? "Сценарий без выбранных групп источников" : "Counterfactual scenario"}>
         <div className="whatif-banner-main">
           <div className="whatif-kicker-row">
-            <span className="whatif-pill">{ru ? "СЦЕНАРИЙ «БЕЗ ГРУППЫ»" : "WHAT-IF SCENARIO"}</span>
+            <span className="whatif-pill">
+              {ru
+                ? `СЦЕНАРИЙ «БЕЗ ГРУПП» · ${simulation.clusterIds.length}`
+                : `WHAT-IF SCENARIO · ${simulation.clusterIds.length} ${simulation.clusterIds.length === 1 ? "GROUP" : "GROUPS"}`}
+            </span>
             <small>{ru ? "Временный пересчёт в браузере · сохранённый снимок, БД и экспорт не изменены · редактирование отключено" : "Temporary in-browser recalculation · saved snapshot, DB, and exports unchanged · editing disabled"}</small>
           </div>
           <div className="whatif-transition">
@@ -983,10 +1411,34 @@ export function AnalysisWorkspace({
             </div>
             <span className="whatif-arrow" aria-hidden="true">→</span>
             <div>
-              <span>{ru ? "Без группы" : "Without group"}</span>
+              <span>{ru ? "Без выбранных" : "Without selected"}</span>
               <StatusBadge status={simulation.withoutGroup.status}/>
               <em>{ru ? `групп с аргументами: ${simulation.withoutGroup.independentSourceCount}` : `argument groups: ${simulation.withoutGroup.independentSourceCount}`}</em>
             </div>
+          </div>
+          <div className="whatif-chip-row" aria-label={ru ? "Исключённые группы" : "Excluded groups"}>
+            {simulation.clusterIds.map((cid) => {
+              const single = simulateWithoutSourceGroup(analysis, cid);
+              const lead = single?.excludedSources[0];
+              const count = single?.excludedSources.length ?? 1;
+              return (
+                <button
+                  key={cid}
+                  type="button"
+                  className="whatif-chip"
+                  onClick={() => toggleExcludeGroup(cid)}
+                  title={ru ? "Вернуть эту группу" : "Restore this group"}
+                >
+                  <span>{lead?.domain ?? cid}{count > 1 ? ` (×${count})` : ""}</span>
+                  <b aria-hidden="true">×</b>
+                </button>
+              );
+            })}
+            {sensitivity.secondaryClusterIds.length > 0 && !sensitivity.secondaryClusterIds.every((cid) => excludedClusterSet.has(cid)) && (
+              <button type="button" className="whatif-chip is-preset" onClick={excludeSecondaryGroups}>
+                {ru ? "+ Исключить все вторичные" : "+ Exclude all secondary"}
+              </button>
+            )}
           </div>
           <p className="whatif-impact">
             {ru
@@ -994,14 +1446,14 @@ export function AnalysisWorkspace({
               : `Temporarily excluding ${simulation.excludedSources.length} ${simulation.excludedSources.length === 1 ? "publication" : "publications"} (${simulation.excludedSources.map((s) => s.title ?? s.domain).join(", ")}) and ${simulation.excludedArgumentEdgeIds.length} ${simulation.excludedArgumentEdgeIds.length === 1 ? "argument" : "arguments"}. `}
             {simulation.remainingArguments.length > 0
               ? (ru
-                  ? `Остаётся аргумент: ${simulation.remainingArguments.map((a) => `${a.sourceTitle ?? a.sourceDomain} (${label(a.relationType)})`).join("; ")}.`
+                  ? `Остаются аргументы: ${simulation.remainingArguments.map((a) => `${a.sourceTitle ?? a.sourceDomain} (${label(a.relationType)})`).join("; ")}.`
                   : `Remaining argument(s): ${simulation.remainingArguments.map((a) => `${a.sourceTitle ?? a.sourceDomain} (${label(a.relationType)})`).join("; ")}.`)
               : (ru
-                  ? "После исключения этой группы не остаётся ни одной подтверждённой цитаты — статус переходит в «Недостаточно данных»."
-                  : "No validated quotations remain without this group—the evidence state becomes Insufficient.")}
+                  ? "После исключения выбранных групп не остаётся ни одной подтверждённой цитаты — статус переходит в «Недостаточно данных»."
+                  : "No validated quotations remain without the excluded groups—the evidence state becomes Insufficient.")}
           </p>
         </div>
-        <button type="button" className="primary-action" onClick={() => setExcludedClusterTarget(null)}>
+        <button type="button" className="cobalt-action is-solid" onClick={() => setExcludedClusterIds([])}>
           {ru ? "Вернуть всё" : "Restore all"}
         </button>
       </section>
@@ -1070,8 +1522,8 @@ export function AnalysisWorkspace({
             onSelect={setSelected}
             onResetFilters={resetFilters}
             excludedSourceIds={excludedSourceIds}
+            excludedClusterIds={excludedClusterSet}
             onToggleExcludeGroup={toggleExcludeGroup}
-            activeClusterId={simulation?.clusterId ?? null}
           />
         ) : view === "table" ? (
           <EvidenceTable
@@ -1100,7 +1552,8 @@ export function AnalysisWorkspace({
         onSelect={setSelected}
         onOpenSnapshot={canOpenSnapshot ? () => setSnapshotOpen(true) : undefined}
         onToggleExcludeGroup={toggleExcludeGroup}
-        activeClusterId={simulation?.clusterId ?? null}
+        excludedClusterIds={excludedClusterSet}
+        citedSourceIds={citedSourceIds}
         whatIfActive={Boolean(simulation)}
         publicDemoMode={publicDemoMode}
         onCorrect={correct}
@@ -1113,9 +1566,10 @@ export function AnalysisWorkspace({
       analysis={analysis}
       excludedPages={projection.excludedPages}
       excludedSourceIds={excludedSourceIds}
+      excludedClusterIds={excludedClusterSet}
+      citedSourceIds={citedSourceIds}
       onSelectEdge={(edgeId) => setSelected({ kind: "edge", id: edgeId })}
       onToggleExcludeGroup={toggleExcludeGroup}
-      activeClusterId={simulation?.clusterId ?? null}
     />
 
     <CollapsibleRunReport
@@ -1218,13 +1672,31 @@ function DemoGallery({ language, onLoad, disabled = false }: { language: "en" | 
   </section>;
 }
 
-function FragmentExcerpt({ fragment, language }: { fragment: Analysis["fragments"][number]; language: "en" | "ru" }) {
+function FragmentExcerpt({
+  fragment,
+  claim,
+  language,
+}: {
+  fragment: Analysis["fragments"][number];
+  claim?: string;
+  language: "en" | "ru";
+}) {
   const ru = language === "ru";
   const prefix = fragment.prefix.trim();
   const suffix = fragment.suffix.trim();
+  const crossLang = claim ? detectCrossLingualQuote(claim, fragment.exactText) : null;
+  const distinctQuantifiers = claim ? extractDistinctQuantifiers(claim, fragment.exactText) : [];
+
   return <figure className="quote-microfilm">
     <figcaption>
-      <span>{ru ? "ТОЧНАЯ ЦИТАТА В КОНТЕКСТЕ" : "EXACT QUOTE IN CONTEXT"}</span>
+      <span>
+        {ru ? "ТОЧНАЯ ЦИТАТА В КОНТЕКСТЕ" : "EXACT QUOTE IN CONTEXT"}
+        {crossLang && (
+          <em className="quote-lang-chip">
+            {ru ? `Оригинал (${crossLang.toUpperCase()})` : `Original (${crossLang.toUpperCase()})`}
+          </em>
+        )}
+      </span>
       {fragment.position && <b>{fragment.position.start}–{fragment.position.end}</b>}
     </figcaption>
     <blockquote>
@@ -1232,6 +1704,13 @@ function FragmentExcerpt({ fragment, language }: { fragment: Analysis["fragments
       <mark>{fragment.exactText}</mark>
       {suffix && <span className="quote-context"> {suffix}…</span>}
     </blockquote>
+    {distinctQuantifiers.length > 0 && (
+      <p className="quote-precision-note">
+        {ru
+          ? `Уточнение: числа (${distinctQuantifiers.join(", ")}) относятся к этому фрагменту и требуют отдельной сверки с общим тезисом.`
+          : `Precision note: figures (${distinctQuantifiers.join(", ")}) belong to this excerpt rather than the general claim wording.`}
+      </p>
+    )}
   </figure>;
 }
 
@@ -1243,7 +1722,8 @@ function DetailDrawer({
   onSelect,
   onOpenSnapshot,
   onToggleExcludeGroup,
-  activeClusterId,
+  excludedClusterIds,
+  citedSourceIds,
   whatIfActive = false,
   publicDemoMode = false,
   onCorrect,
@@ -1257,7 +1737,8 @@ function DetailDrawer({
   onSelect?: (item: Selection) => void;
   onOpenSnapshot?: () => void;
   onToggleExcludeGroup?: (sourceId: string) => void;
-  activeClusterId?: string | null;
+  excludedClusterIds?: Set<string>;
+  citedSourceIds?: Set<string>;
   whatIfActive?: boolean;
   publicDemoMode?: boolean;
   onCorrect?: (relation: RelationType, note: string) => void;
@@ -1289,7 +1770,8 @@ function DetailDrawer({
     () => source ? simulateWithoutSourceGroup(analysis, source.id) : null,
     [analysis, source],
   );
-  const isThisGroupExcluded = Boolean(whatIfPreview && activeClusterId === whatIfPreview.clusterId);
+  const isThisGroupExcluded = Boolean(whatIfPreview && excludedClusterIds?.has(whatIfPreview.clusterId));
+  const isCitedHop = Boolean(source && citedSourceIds?.has(source.id));
 
   const quickJump = onSelect && visibleArguments.length > 1 ? (
     <div className="drawer-jump" aria-label={ru ? "Быстрый переход по аргументам" : "Quick jump between visible arguments"}>
@@ -1334,15 +1816,16 @@ function DetailDrawer({
     const provenanceSignals = [
       node.createdBy === "fixture" ? (ru ? "Запись из фикстуры" : "Fixture record") : node.createdBy === "manual" ? (ru ? "Исправлено вручную" : "Manually edited") : (ru ? "Извлечено автоматически" : "Automatically extracted"),
       ...(source ? [source.sourceKind === "unknown" ? (ru ? "Роль источника не установлена" : "Source role unknown") : (analysis.mode === "demo" ? (ru ? `Роль из фикстуры: ${label(source.sourceKind)}` : `Fixture role: ${label(source.sourceKind)}`) : (ru ? `Роль предложена моделью: ${label(source.sourceKind)}` : `Role suggested by model: ${label(source.sourceKind)}`))] : []),
+      ...(isCitedHop ? [ru ? "Найден по ссылке из статьи ↗" : "Followed from article citation ↗"] : []),
       ...(fragment?.validationState === "valid" ? [ru ? "Цитата найдена в снимке" : "Quote found in snapshot"] : []),
     ];
     return <aside className="detail-drawer">
       <div className="drawer-top"><span className="drawer-label">{label(node.type)}</span>{quickJump}</div>
       <h2>{node.label}</h2>
       <ul className="signal-list">{provenanceSignals.map((sig) => <li key={sig} className="signal-pill">{sig}</li>)}</ul>
-      {fragment && <FragmentExcerpt fragment={fragment} language={language}/>}
+      {fragment && <FragmentExcerpt fragment={fragment} claim={analysis.confirmedClaim} language={language}/>}
       <div className="drawer-primary-actions">
-        {onOpenSnapshot && fragment && <button type="button" className="primary-action" onClick={onOpenSnapshot}>{ru ? "Показать в снимке" : "View in snapshot"}</button>}
+        {onOpenSnapshot && fragment && <button type="button" className="cobalt-action is-solid" onClick={onOpenSnapshot}>{ru ? "Показать в снимке" : "View in snapshot"}</button>}
         {source && <a href={source.canonicalUrl} target="_blank" rel="noreferrer">{t("openSource")} ↗</a>}
       </div>
       {renderWhatIfControl}
@@ -1371,6 +1854,12 @@ function DetailDrawer({
         ? (ru ? `Роль из фикстуры: ${label(source.sourceKind)}` : `Fixture role: ${label(source.sourceKind)}`)
         : (ru ? `Роль предложена моделью: ${label(source.sourceKind)}` : `Role suggested by model: ${label(source.sourceKind)}`),
       tone: "neutral",
+    });
+  }
+  if (isCitedHop) {
+    signals.push({
+      text: ru ? "Найден по ссылке из статьи ↗" : "Followed from article citation ↗",
+      tone: "manual",
     });
   }
   const fromNode = analysis.nodes.find((item) => item.id === edge!.fromNodeId);
@@ -1408,7 +1897,7 @@ function DetailDrawer({
       <p className="drawer-explanation">{message(edge!.explanation)}</p>
     )}
 
-    {fragment && <FragmentExcerpt fragment={fragment} language={language}/>}
+    {fragment && <FragmentExcerpt fragment={fragment} claim={analysis.confirmedClaim} language={language}/>}
 
     <ul className="signal-list">
       {signals.map((sig) => <li key={sig.text} className={`signal-pill is-${sig.tone}`}>{sig.text}</li>)}
@@ -1416,7 +1905,7 @@ function DetailDrawer({
 
     <div className="drawer-primary-actions">
       {onOpenSnapshot && fragment && (
-        <button type="button" className="primary-action" onClick={onOpenSnapshot}>
+        <button type="button" className="cobalt-action is-solid" onClick={onOpenSnapshot}>
           {ru ? "Показать в снимке" : "View in snapshot"}
         </button>
       )}
@@ -1495,16 +1984,18 @@ function CompactSourcesList({
   analysis,
   excludedPages,
   excludedSourceIds,
+  excludedClusterIds,
+  citedSourceIds,
   onSelectEdge,
   onToggleExcludeGroup,
-  activeClusterId,
 }: {
   analysis: Analysis;
   excludedPages: ReturnType<typeof projectWorkspace>["excludedPages"];
   excludedSourceIds: Set<string>;
+  excludedClusterIds?: Set<string>;
+  citedSourceIds?: Set<string>;
   onSelectEdge: (edgeId: string) => void;
   onToggleExcludeGroup?: (sourceId: string) => void;
-  activeClusterId?: string | null;
 }) {
   const { label, language, message, t } = useLanguage();
   const ru = language === "ru";
@@ -1527,7 +2018,8 @@ function CompactSourcesList({
         const excludedInfo = excludedBySourceId.get(source.id);
         const lineage = (analysis.sourceLineage ?? []).find((entry) => entry.sourceId === source.id);
         const isScenarioExcluded = excludedSourceIds.has(source.id);
-        const isGroupExcluded = Boolean(lineage && activeClusterId === lineage.clusterId);
+        const isGroupExcluded = Boolean(lineage && excludedClusterIds?.has(lineage.clusterId));
+        const isCitedHop = Boolean(citedSourceIds?.has(source.id));
 
         return <li key={source.id} className={`compact-source-row ${isScenarioExcluded ? "is-scenario-excluded" : ""}`}>
           <div className="compact-source-main">
@@ -1535,7 +2027,8 @@ function CompactSourcesList({
             <div className="compact-source-info">
               <div className="compact-source-meta">
                 <span>{source.domain}</span>
-                <span>{label(source.sourceKind)}</span>
+                <span className={source.sourceKind === "primary" ? "is-primary-meta" : ""}>{label(source.sourceKind)}</span>
+                {isCitedHop && <span className="route-hop-tag">{ru ? "ПО ССЫЛКЕ ↗" : "CITED ↗"}</span>}
                 {lineage && (lineage.relation === "DUPLICATE" || lineage.relation === "REPRINT") && (
                   <span className="route-copy-tag">{label(lineage.relation)}</span>
                 )}

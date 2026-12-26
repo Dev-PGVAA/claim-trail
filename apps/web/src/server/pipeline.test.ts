@@ -11,7 +11,7 @@ function analysis(): Analysis {
   };
 }
 
-function fakeFetched(url: string, title: string, text: string): FetchedArticle {
+function fakeFetched(url: string, title: string, text: string, outboundEvidenceLinks: string[] = []): FetchedArticle {
   return {
     finalUrl: url,
     html: "",
@@ -23,6 +23,7 @@ function fakeFetched(url: string, title: string, text: string): FetchedArticle {
     httpStatus: 200,
     contentType: "text/html; charset=utf-8",
     retrievalMethod: "html",
+    outboundEvidenceLinks,
   };
 }
 
@@ -138,6 +139,7 @@ describe("Acceptance A — end-to-end runLiveAnalysis with mocked providers", ()
     const result = await runLiveAnalysis(claim, claim, "ru", [], [claim], null, null, {
       search,
       fallbackSearch: null,
+      scientificSearch: null,
       model,
       fetchArticle: async (url) => pages[url]!,
     });
@@ -186,6 +188,7 @@ describe("Acceptance A — end-to-end runLiveAnalysis with mocked providers", ()
     const result = await runLiveAnalysis(claim, claim, "ru", [], [claim], null, null, {
       search: { identifier: "searxng", search: async () => Object.keys(pages).map((url, idx) => ({ url, title: `Page ${idx + 1}`, rank: idx + 1, snippet: "text" })) },
       fallbackSearch: null,
+      scientificSearch: null,
       model: {
         identifier: "groq:test",
         classify: async () => ({
@@ -225,6 +228,7 @@ describe("Acceptance A — end-to-end runLiveAnalysis with mocked providers", ()
           { url: "https://copy2.example/b", title: "Copy 2", rank: 2, snippet: "creatine" },
         ],
       },
+      scientificSearch: null,
       model: {
         identifier: "groq:test",
         classify: async (_c, text) => {
@@ -306,5 +310,62 @@ describe("Acceptance A — end-to-end runLiveAnalysis with mocked providers", ()
       if (prevSearxng === undefined) delete process.env.SEARXNG_URL; else process.env.SEARXNG_URL = prevSearxng;
       if (prevProvider === undefined) delete process.env.SEARCH_PROVIDER; else process.env.SEARCH_PROVIDER = prevProvider;
     }
+  });
+
+  test("follows outbound primary-source citation hop from a secondary article and streams progress events", async () => {
+    const events: string[] = [];
+    const pmcUrl = "https://pmc.ncbi.nlm.nih.gov/articles/PMC5469049/";
+    const pages: Record<string, FetchedArticle> = {
+      "https://blog.example/creatine": fakeFetched(
+        "https://blog.example/creatine",
+        "Fitness Blog",
+        `Популярная заметка о добавках. Креатин помогает в коротких подходах по данным обзора ISSN.${longPad}`,
+        [pmcUrl],
+      ),
+      [pmcUrl]: fakeFetched(
+        pmcUrl,
+        "ISSN Position Stand: Creatine",
+        `Peer-reviewed position stand. Creatine supplementation is the most effective ergogenic nutritional supplement for high-intensity exercise capacity.${longPad}`,
+      ),
+    };
+
+    const result = await runLiveAnalysis(claim, claim, "ru", [], [claim], null, null, {
+      search: { identifier: "searxng", search: async () => [{ url: "https://blog.example/creatine", title: "Fitness Blog", rank: 1, snippet: "креатин" }] },
+      fallbackSearch: null,
+      scientificSearch: null,
+      onProgress: (ev) => events.push(ev.type),
+      model: {
+        identifier: "groq:test",
+        classify: async (_c, text) => {
+          if (text.includes("ergogenic")) {
+            const q = "Creatine supplementation is the most effective ergogenic nutritional supplement for high-intensity exercise capacity.";
+            const s = text.indexOf(q);
+            return {
+              outcome: "classified", relation: "SUPPORTS", exactText: q, passageId: "P2",
+              passageRange: { start: s, end: s + q.length }, matchMethod: "indexed_passage",
+              explanation: "Рецензируемый обзор ISSN подтверждает эффект при высокоинтенсивных нагрузках.",
+              summary: "Научная позиция ISSN о креатине.",
+              sourceRole: "primary", sourceRoleExplanation: "Рецензируемый научный консенсус-обзор.",
+            };
+          }
+          const q = "Креатин помогает в коротких подходах по данным обзора ISSN.";
+          const s = text.indexOf(q);
+          return {
+            outcome: "classified", relation: "SUPPORTS", exactText: q, passageId: "P2",
+            passageRange: { start: s, end: s + q.length }, matchMethod: "indexed_passage",
+            explanation: "Блог пересказывает выводы обзора ISSN.",
+            summary: "Популярная статья о креатине.",
+            sourceRole: "secondary", sourceRoleExplanation: "Популярный блог со ссылкой на обзор.",
+          };
+        },
+      },
+      fetchArticle: async (url) => pages[url]!,
+    });
+
+    expect(result.sources).toHaveLength(2);
+    expect(result.evidenceSummary?.acceptedSourceRoles).toEqual({ primary: 1, secondary: 1, unknown: 0 });
+    expect(result.edges.some((e) => e.relationType === "CITES")).toBe(true);
+    expect(events).toContain("citation_hop");
+    expect(events).toContain("quote_validated");
   });
 });
