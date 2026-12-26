@@ -100,6 +100,18 @@ describe("GroqResponsesProvider (A3 indexed passage selection)", () => {
     expect(formatted).toContain("Voyager 1 entered interstellar space in 2012.");
   });
 
+  test("keeps evidence after 40 short paragraphs within the formatted budget", () => {
+    process.env.MODEL_INPUT_CHARACTERS = "1500";
+    const quote = "The council moved the hearing to Friday.";
+    const doc = "📄 Header\n".repeat(45) + quote + "\n" + "Additional text.\n".repeat(100);
+    const { passages, formatted } = extractIndexedPassages("When is the hearing?", doc);
+    const selected = passages.find(p => p.text === quote)!;
+    expect(selected.id).toBe("P46");
+    expect(doc.slice(selected.start, selected.end)).toBe(quote);
+    expect(formatted.length).toBeLessThanOrEqual(1500);
+    expect(formatted).toContain("[P46] " + quote);
+  });
+
   test("resolves selected passageId on server without trusting model text or offsets", async () => {
     let request: Request | undefined;
     const doc = "Background note. Voyager 1 entered interstellar space in 2012.";

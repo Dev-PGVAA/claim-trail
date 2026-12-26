@@ -1,0 +1,175 @@
+{
+  "snapshot": "f6e7f02833ed1457c03ad375dac74bff143353e0282efd7406821ded668bd2ac",
+  "pairs": 37,
+  "expanded": [
+    {
+      "id": "averitec-dev-198",
+      "source": "2bef90bbc338407fcb3dade910f1f8be387024283606656c70d93c7c7187eb71",
+      "oldCount": 40,
+      "newCount": 86
+    },
+    {
+      "id": "averitec-dev-305",
+      "source": "6be8c39e8d2fe05a191bb53e11fab0a4b5e9c622b72811531ca2fabe6291a669",
+      "oldCount": 40,
+      "newCount": 57
+    },
+    {
+      "id": "averitec-dev-305",
+      "source": "03a532b5fd2c2ce3576f65d39fe2d41d3a431fca8eaf1c55b1feb578a66c9dd2",
+      "oldCount": 40,
+      "newCount": 43
+    },
+    {
+      "id": "averitec-dev-75",
+      "source": "3ad31f54da12ae798bc7ad9d9bd6c929a6df17f0bfef8eb42c2d43e4b3101fe5",
+      "oldCount": 40,
+      "newCount": 45
+    },
+    {
+      "id": "averitec-dev-357",
+      "source": "e7813bb23226a8091d7df742aa12385fe888c48c400c6863bf09cd3b4792e65b",
+      "oldCount": 40,
+      "newCount": 44
+    },
+    {
+      "id": "averitec-dev-205",
+      "source": "e1b1a45df30a4e66370cab4b778f8fd880f86e1c75960bb24a22457fe8f323b4",
+      "oldCount": 40,
+      "newCount": 45
+    },
+    {
+      "id": "averitec-dev-341",
+      "source": "ca95d9a059709fb3f59ab566ae3b637670148700ac5152a2923fb8c11099604d",
+      "oldCount": 40,
+      "newCount": 51
+    },
+    {
+      "id": "averitec-dev-265",
+      "source": "ea0c84a0130a7f2503906381695da40058266523c12d5f4b358edea591362b13",
+      "oldCount": 40,
+      "newCount": 41
+    },
+    {
+      "id": "averitec-dev-121",
+      "source": "acbf0ae022fdf4d9468b16773df8cfcb5b1fd43e46033636d79e3b978a8f2f36",
+      "oldCount": 40,
+      "newCount": 84
+    },
+    {
+      "id": "averitec-dev-472",
+      "source": "6552e2127ff4ada076c2bb33b4936e7a4b090d5d0e65f528479b6210d3a09568",
+      "oldCount": 40,
+      "newCount": 73
+    },
+    {
+      "id": "averitec-dev-10",
+      "source": "d50de5e673e1501bce06a9c097590527b42bb78c6f9cea973357d5768ad94d37",
+      "oldCount": 40,
+      "newCount": 61
+    },
+    {
+      "id": "averitec-dev-60",
+      "source": "d07c8eca6c5536ec453d60e4efa67e1a060c49ed031944b4f2f28a94a31c21b8",
+      "oldCount": 40,
+      "newCount": 132
+    },
+    {
+      "id": "averitec-dev-60",
+      "source": "8f1f044c450a853b426d78c9590e08f8140a26907a08145dd0332a5d6f93b72a",
+      "oldCount": 40,
+      "newCount": 53
+    },
+    {
+      "id": "averitec-dev-496",
+      "source": "58e6c5a4bdfa89212429e1c7f9715523ed9a8e5e83060001a1cf5b508ea8e356",
+      "oldCount": 40,
+      "newCount": 49
+    },
+    {
+      "id": "averitec-dev-186",
+      "source": "b99adc4921ce75f45a083b67483e1a7430bf7d7c302b90da659cb2e987b43e83",
+      "oldCount": 40,
+      "newCount": 86
+    },
+    {
+      "id": "ru-un-charter",
+      "source": "d00bbe528bf753e96f46840f4cddfe6bcc1520cece126723db399b16fc2674cb",
+      "oldCount": 40,
+      "newCount": 75
+    },
+    {
+      "id": "ru-un-charter",
+      "source": "d00bbe528bf753e96f46840f4cddfe6bcc1520cece126723db399b16fc2674cb",
+      "oldCount": 40,
+      "newCount": 75
+    },
+    {
+      "id": "ru-un-admission",
+      "source": "0d7483c3079703adddbf86c6f7157b81b395499e16751671605ee8cf7037cf80",
+      "oldCount": 40,
+      "newCount": 79
+    },
+    {
+      "id": "ru-un-south-sudan",
+      "source": "3f7d4f6e27d7d51dce987651069174aaf82cc018e57226a5e344fae972ccceef",
+      "oldCount": 40,
+      "newCount": 115
+    },
+    {
+      "id": "ru-un-icj",
+      "source": "63055bc4b6e7daa7eae922c8914dbbc6708b175deeb82be9cd1315a3cf29a943",
+      "oldCount": 40,
+      "newCount": 48
+    },
+    {
+      "id": "ru-who-cholera",
+      "source": "6a1d22a69c3db0e6fa836c57c19a88b44e359c94e042387b4f7ff940320a0df7",
+      "oldCount": 40,
+      "newCount": 52
+    },
+    {
+      "id": "ru-who-malaria",
+      "source": "f3fcb6b136188de6937f1e1482ff1b7793d635298233130d9df9d1e9cefebf9f",
+      "oldCount": 40,
+      "newCount": 43
+    },
+    {
+      "id": "ru-un-greenhouse-gases",
+      "source": "43ef37b207ac591242d1fb2a1582ee31c491a67ede2269a801f2df81c1548277",
+      "oldCount": 40,
+      "newCount": 41
+    },
+    {
+      "id": "ru-un-paris",
+      "source": "f71bd21576f63880f921c0da025bb8f6b929b3e1580b33af4be228cab92d9846",
+      "oldCount": 40,
+      "newCount": 51
+    },
+    {
+      "id": "ru-un-funding",
+      "source": "4c83bd9905d500c0dccd793ac87ee06f8073908b025cf11c8c53fc2766a11e96",
+      "oldCount": 40,
+      "newCount": 76
+    },
+    {
+      "id": "ru-un-members",
+      "source": "db7762ad219a89e9a35c2027cda148253f2969b2331491b06361b58a9943a7f0",
+      "oldCount": 40,
+      "newCount": 182
+    },
+    {
+      "id": "ru-un-udhr",
+      "source": "67835df06f3e1ab2fd187101a8ef9a475ce77b68e9e4864d77d9644622352de1",
+      "oldCount": 40,
+      "newCount": 41
+    },
+    {
+      "id": "ru-un-udhr",
+      "source": "36f2ff77800efd2600360acb0aeb26cb8620e473316495aa4a7a3242ae527c51",
+      "oldCount": 40,
+      "newCount": 71
+    }
+  ],
+  "additionalPassages": 779
+}
