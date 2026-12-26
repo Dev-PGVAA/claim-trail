@@ -41,9 +41,9 @@ export function ensureRootEnvLoaded(): void {
     resolve(process.cwd(), "../../.env.local"),
   ];
   for (const filePath of candidates) {
-    if (!existsSync(filePath)) continue;
+    if (!existsSync(/*turbopackIgnore: true*/ filePath)) continue;
     try {
-      const parsed = parseDotEnv(readFileSync(filePath, "utf8"));
+      const parsed = parseDotEnv(readFileSync(/*turbopackIgnore: true*/ filePath, "utf8"));
       for (const [key, value] of Object.entries(parsed)) {
         if (process.env[key] === undefined) {
           process.env[key] = value;
