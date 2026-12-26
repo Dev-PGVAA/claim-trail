@@ -22,9 +22,9 @@ type ModelRun = {
 };
 type Judgement = { gold: Label; prediction: Label | null };
 
-const [directory, mode] = process.argv.slice(2);
-if (!directory || (mode !== undefined && mode !== "--query")) {
-  throw new Error("Usage: bun run compare.ts <snapshot directory> [--query]");
+const [directory, mode, previousLog, ...extra] = process.argv.slice(2);
+if (!directory || extra.length || (mode === "--resume" ? !previousLog : previousLog || (mode && mode !== "--query"))) {
+  throw new Error("Usage: bun run compare.ts <snapshot directory> [--query | --resume <previous.jsonl>]");
 }
 const digest = (text: string) => createHash("sha256").update(text).digest("hex");
 const indexText = await readFile(join(directory, "snapshots.json"), "utf8");
@@ -82,22 +82,47 @@ const corpusRows = corpus.cases.map((entry) => {
 });
 
 const modelFile = join(directory, "groq-verbatim.jsonl");
-if (mode === "--query") {
+async function readRun(path: string, model?: string): Promise<ModelRun> {
+  const [header, ...records] = (await readFile(path, "utf8")).trimEnd().split("\n");
+  const run = { ...JSON.parse(header!), cases: records.map((row) => JSON.parse(row)) } as ModelRun;
+  if (run.corpusSha256 !== index.corpusSha256 || run.snapshotSha256 !== snapshotSha256 ||
+      run.cases.length !== corpus.cases.length || (model && model !== run.model)) {
+    throw new Error("Model run incomplete or bound to another snapshot or model");
+  }
+  for (const [i, entry] of corpus.cases.entries()) {
+    const row = run.cases[i]!;
+    const expected = availableSources(entry);
+    if (row.id !== entry.id || row.proposals.length !== expected.length ||
+        row.proposals.some((proposal, j) => proposal.sourceId !== expected[j]!.id)) {
+      throw new Error(`Model run source order or pairing mismatch for ${entry.id}`);
+    }
+  }
+  return run;
+}
+
+if (mode === "--query" || mode === "--resume") {
   const key = process.env.GROQ_API_KEY?.trim();
   if (!key) throw new Error("GROQ_API_KEY is required for --query");
-  process.env.MODEL_TIMEOUT_MS = "4000";
-  process.env.GROQ_RETRY_MAX_MS = "0";
+  process.env.MODEL_TIMEOUT_MS = "15000";
+  process.env.GROQ_RETRY_MAX_MS = "30000";
   const provider = new GroqResponsesProvider(key, undefined, { quoteMode: "verbatim" });
   const run: ModelRun = { model: provider.identifier, corpusSha256: index.corpusSha256, snapshotSha256, cases: [] };
+  const previous = previousLog ? await readRun(previousLog, run.model) : undefined;
   // Reserve the file and save completed cases as JSON lines. A replay refuses interrupted runs.
   await writeFile(modelFile, JSON.stringify({ ...run, cases: undefined }) + "\n", { flag: "wx", mode: 0o600 });
-  // Allow for at most four bounded transport calls in the provider before the hard caller deadline.
-  const deadline = performance.now() + 100_000;
+  // Space calls across the provider window. Exclude pacing delays from model latencies.
+  const deadline = performance.now() + 720_000;
+  let nextCall = 0;
   let stopReason: string | undefined;
-  for (const entry of corpus.cases) {
-    const start = performance.now();
+  for (const [i, entry] of corpus.cases.entries()) {
     const proposals: Proposal[] = [];
-    for (const source of availableSources(entry)) {
+    for (const [j, source] of availableSources(entry).entries()) {
+      const prior = previous?.cases[i]?.proposals[j];
+      if (prior?.result) {
+        proposals.push(prior);
+        continue;
+      }
+      if (!stopReason && performance.now() < nextCall) await Bun.sleep(nextCall - performance.now());
       if (performance.now() >= deadline) stopReason ??= "deadline";
       if (stopReason) {
         proposals.push({ sourceId: source.id, durationMs: 0, result: null, failure: `not_attempted_${stopReason}` });
@@ -114,11 +139,12 @@ if (mode === "--query") {
         if (/returned 429(?:\.|$)/.test(failure)) stopReason = "rate_limit";
         if (/returned (?:401|403)(?:\.|$)/.test(failure)) stopReason = "authorization";
       }
+      nextCall = performance.now() + 9500;
       proposals.push({
         sourceId: source.id, durationMs: Math.round(performance.now() - requestStart), result, failure,
       });
     }
-    const row = { id: entry.id, proposals, elapsedMs: Math.round(performance.now() - start) };
+    const row = { id: entry.id, proposals, elapsedMs: proposals.reduce((sum, proposal) => sum + proposal.durationMs, 0) };
     await writeFile(modelFile, JSON.stringify(row) + "\n", { flag: "a" });
   }
 }
@@ -160,13 +186,7 @@ function median(values: number[]) {
 
 let modelReport: unknown = { status: "not_run" };
 if (await Bun.file(modelFile).exists()) {
-  const [header, ...records] = (await readFile(modelFile, "utf8")).trimEnd().split("\n");
-  const run = { ...JSON.parse(header!), cases: records.map((row) => JSON.parse(row)) } as ModelRun;
-  if (run.corpusSha256 !== index.corpusSha256 || run.snapshotSha256 !== snapshotSha256 ||
-      run.cases.length !== corpus.cases.length) {
-    throw new Error("Model run incomplete or bound to another snapshot");
-  }
-
+  const run = await readRun(modelFile);
   let proposed = 0;
   let rejected = 0;
   let retained = 0;
@@ -177,10 +197,6 @@ if (await Bun.file(modelFile).exists()) {
   const comparisons = corpus.cases.map((entry, i) => {
     const row = run.cases[i]!;
     const expected = availableSources(entry);
-    if (row.id !== entry.id || row.proposals.length !== expected.length ||
-        row.proposals.some((proposal, j) => proposal.sourceId !== expected[j]!.id)) {
-      throw new Error(`Model run source order or pairing mismatch for ${entry.id}`);
-    }
     const outputs = row.proposals.flatMap((proposal) => {
       if (!proposal.result) return [];
       const source = sourcesByUrl.get(proposal.sourceId)!;
