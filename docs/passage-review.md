@@ -17,3 +17,13 @@ The preliminary AI assessor saw the original relation. These categories are diag
 ## Decision
 
 Keep the feature off by default. Have bilingual reviewers assess the 19 unique pairs before showing them model outputs. Record disagreements, missing subjects, dates, source attribution and population scope separately. Evaluate the rule on new cases before changing the default.
+
+## Context comparison
+
+With both switches enabled, a successful passage check can trigger an additional request to the same model. Each request is independent of the other's output. The server verifies the quote's stored UTF-16 offsets against the snapshot, includes the rest of the containing sentence and up to one adjacent sentence on each side, then caps each extension at 320 UTF-16 units. A long neighboring sentence can therefore be truncated. There is no request for an invalid range, an unavailable initial review or a window containing only the quote and whitespace.
+
+The snapshot reader shows the two assessments, highlights the original quote and displays the wider half-open range. The evidence node stores the additional range and assessment in `metadata.passageReview.context`. If this call fails, the context result is marked unavailable. An expanded excerpt cannot rescue, reverse or suppress a relation. The original quotation, graph and exact-match rules remain unchanged.
+
+On the archived New Zealand example the isolated quote [1904, 2189) received INSUFFICIENT. The expanded excerpt [1670, 2402) received REFUTES. The rebuttal was outside the highlighted passage. This case illustrates why a reviewer must inspect the words that carry the relation. It is separate from the 19-pair pilot.
+
+For the [19-pair comparison](../artifacts/context-review.json), we used the first stored source for each unique pair, the earlier quote-only labels, and one fresh Groq request per expanded excerpt with openai/gpt-oss-20b. All 19 expanded labels matched the earlier labels. This measures consistency across the two input formats. Without independent expert decisions it gives no estimate of semantic accuracy. Keep this mode optional because it increases request cost and latency without a measured accuracy benefit.

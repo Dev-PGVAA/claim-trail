@@ -1687,6 +1687,7 @@ export function AnalysisWorkspace({
       open={snapshotOpen}
       source={selectedSource}
       fragment={selectedFragment}
+      passageReview={analysis.nodes.find((node) => node.type === "EVIDENCE_FRAGMENT" && node.id === selectedFragment?.id)?.metadata.passageReview}
       onClose={() => setSnapshotOpen(false)}
     />
   </div>;
@@ -1777,7 +1778,13 @@ export function GraphShareView({ analysis, publicDemoMode = false }: { analysis:
       onSelectEdge={(id) => setSelected({ kind: "edge", id })}
       onToggleExcludeGroup={toggleExcludeGroup}
     />
-    <SnapshotModal open={snapshotOpen} source={selectedSource} fragment={selectedFragment} onClose={() => setSnapshotOpen(false)}/>
+    <SnapshotModal
+      open={snapshotOpen}
+      source={selectedSource}
+      fragment={selectedFragment}
+      passageReview={analysis.nodes.find((node) => node.type === "EVIDENCE_FRAGMENT" && node.id === selectedFragment?.id)?.metadata.passageReview}
+      onClose={() => setSnapshotOpen(false)}
+    />
   </div>;
 }
 

@@ -286,3 +286,10 @@ describe("Passage-only review requests", () => {
     await expect(provider.reviewRelation!("Claim", "Quote")).rejects.toThrow("Passage review HTTP 429");
   });
 });
+
+test("context review requires both explicit switches", () => {
+  expect(new GroqResponsesProvider("test").reviewContext).toBe(false);
+  expect(new GroqResponsesProvider("test", "model", { reviewContext: true }).reviewContext).toBe(false);
+  expect(new GroqResponsesProvider("test", "model", { reviewRelations: true }).reviewContext).toBe(false);
+  expect(new GroqResponsesProvider("test", "model", { reviewRelations: true, reviewContext: true }).reviewContext).toBe(true);
+});
