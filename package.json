@@ -1,6 +1,31 @@
 {
   "name": "claim-provenance-explorer",
+  "description": "Claim Trail — Auditable, bilingual (EN/RU) claim-to-source provenance explorer with verbatim UTF-16 quote verification, citation-hop tracing, counterfactual sensitivity, and W3C PROV JSON-LD export.",
   "private": true,
+  "license": "MIT",
+  "author": "Artem Volkov <artem2501190@gmail.com> (https://github.com/Dev-PGVAA)",
+  "homepage": "https://github.com/Dev-PGVAA/source-graph#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dev-PGVAA/source-graph.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Dev-PGVAA/source-graph/issues"
+  },
+  "keywords": [
+    "provenance",
+    "claim-verification",
+    "fact-checking",
+    "w3c-prov",
+    "json-ld",
+    "counterfactual",
+    "citation-graph",
+    "searxng",
+    "nextjs",
+    "typescript",
+    "bun",
+    "postgresql"
+  ],
   "packageManager": "bun@1.2.8",
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
