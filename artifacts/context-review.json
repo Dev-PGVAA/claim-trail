@@ -1,0 +1,173 @@
+[
+  {
+    "id": "CT-01",
+    "caseId": "averitec-dev-198",
+    "sourceHash": "2bef90bbc338407fcb3dade910f1f8be387024283606656c70d93c7c7187eb71",
+    "start": 30,
+    "end": 210,
+    "relation": "INSUFFICIENT",
+    "quoteOnly": "INSUFFICIENT"
+  },
+  {
+    "id": "CT-02",
+    "caseId": "averitec-dev-308",
+    "sourceHash": "8acf11aac5b0297df6eceb18c007e2cf33e34de2de37d368f93bc81b6cda5eee",
+    "start": 948,
+    "end": 1138,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-03",
+    "caseId": "averitec-dev-357",
+    "sourceHash": "e7813bb23226a8091d7df742aa12385fe888c48c400c6863bf09cd3b4792e65b",
+    "start": 147,
+    "end": 670,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-04",
+    "caseId": "averitec-dev-392",
+    "sourceHash": "630d802bb5b50baf4040c818b909dfecf9ec2ec060fcd8adaceb435f11965ef4",
+    "start": 937,
+    "end": 1652,
+    "relation": "INSUFFICIENT",
+    "quoteOnly": "INSUFFICIENT"
+  },
+  {
+    "id": "CT-05",
+    "caseId": "averitec-dev-205",
+    "sourceHash": "e1b1a45df30a4e66370cab4b778f8fd880f86e1c75960bb24a22457fe8f323b4",
+    "start": 2311,
+    "end": 2630,
+    "relation": "INSUFFICIENT",
+    "quoteOnly": "INSUFFICIENT"
+  },
+  {
+    "id": "CT-06",
+    "caseId": "averitec-dev-99",
+    "sourceHash": "aea825d1589cc2afbc400883c052d41ba522e53f09cc2936e75d6566a8fc4a04",
+    "start": 477,
+    "end": 710,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-07",
+    "caseId": "averitec-dev-496",
+    "sourceHash": "58e6c5a4bdfa89212429e1c7f9715523ed9a8e5e83060001a1cf5b508ea8e356",
+    "start": 16862,
+    "end": 17189,
+    "relation": "INSUFFICIENT",
+    "quoteOnly": "INSUFFICIENT"
+  },
+  {
+    "id": "CT-08",
+    "caseId": "averitec-dev-186",
+    "sourceHash": "b99adc4921ce75f45a083b67483e1a7430bf7d7c302b90da659cb2e987b43e83",
+    "start": 1171,
+    "end": 1494,
+    "relation": "INSUFFICIENT",
+    "quoteOnly": "INSUFFICIENT"
+  },
+  {
+    "id": "CT-09",
+    "caseId": "ru-un-charter",
+    "sourceHash": "d00bbe528bf753e96f46840f4cddfe6bcc1520cece126723db399b16fc2674cb",
+    "start": 1165,
+    "end": 1618,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-10",
+    "caseId": "ru-un-south-sudan",
+    "sourceHash": "3f7d4f6e27d7d51dce987651069174aaf82cc018e57226a5e344fae972ccceef",
+    "start": 116,
+    "end": 435,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-11",
+    "caseId": "ru-un-san-francisco",
+    "sourceHash": "c93700038aa2584dcd71a396365c8f9fb121f420c46442742dab4ec709a8a7d6",
+    "start": 458,
+    "end": 814,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-12",
+    "caseId": "ru-who-cholera",
+    "sourceHash": "6a1d22a69c3db0e6fa836c57c19a88b44e359c94e042387b4f7ff940320a0df7",
+    "start": 1030,
+    "end": 1415,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-13",
+    "caseId": "ru-who-physical-activity",
+    "sourceHash": "7183fb59dd96c45903a0a46523b1503215eb8e9384e17e071559410bebf6a6e6",
+    "start": 1494,
+    "end": 2070,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-14",
+    "caseId": "ru-who-malaria",
+    "sourceHash": "f3fcb6b136188de6937f1e1482ff1b7793d635298233130d9df9d1e9cefebf9f",
+    "start": 11807,
+    "end": 12145,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-15",
+    "caseId": "ru-un-greenhouse-gases",
+    "sourceHash": "43ef37b207ac591242d1fb2a1582ee31c491a67ede2269a801f2df81c1548277",
+    "start": 604,
+    "end": 1027,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-16",
+    "caseId": "ru-un-paris",
+    "sourceHash": "f71bd21576f63880f921c0da025bb8f6b929b3e1580b33af4be228cab92d9846",
+    "start": 5084,
+    "end": 5558,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-17",
+    "caseId": "ru-un-renewables",
+    "sourceHash": "eddbab5bcd9ffe2e9a7a71443a9a0d5f5a90be5108a7476241b7532ccc70303a",
+    "start": 267,
+    "end": 528,
+    "relation": "INSUFFICIENT",
+    "quoteOnly": "INSUFFICIENT"
+  },
+  {
+    "id": "CT-18",
+    "caseId": "ru-un-funding",
+    "sourceHash": "4c83bd9905d500c0dccd793ac87ee06f8073908b025cf11c8c53fc2766a11e96",
+    "start": 3087,
+    "end": 3249,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  },
+  {
+    "id": "CT-19",
+    "caseId": "ru-un-udhr",
+    "sourceHash": "67835df06f3e1ab2fd187101a8ef9a475ce77b68e9e4864d77d9644622352de1",
+    "start": 2434,
+    "end": 2924,
+    "relation": "SUPPORTS",
+    "quoteOnly": "SUPPORTS"
+  }
+]

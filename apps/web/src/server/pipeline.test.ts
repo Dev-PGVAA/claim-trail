@@ -408,3 +408,52 @@ describe("Optional passage-only review", () => {
     });
   }
 });
+
+describe("Context review is advisory", () => {
+  for (const mode of ["restored", "conflict", "timeout", "first-failed"] as const) {
+    test(mode, async () => {
+      const claim = "The council approved the new bridge on Friday.";
+      const quote = "It approved the new bridge on Friday.";
+      const text = "The council met. " + quote + " The meeting ended." + longPad + longPad;
+      const calls: string[] = [];
+      const model: StructuredModelProvider = {
+        identifier: "local-test", reviewContext: true,
+        async classify() {
+          return {
+            outcome: "classified", relation: "SUPPORTS", exactText: quote, matchMethod: "exact",
+            explanation: "Original assessment.", summary: "Minutes.",
+            sourceRole: "primary", sourceRoleExplanation: "Council minutes.",
+          };
+        },
+        async reviewRelation(_, passage) {
+          calls.push(passage);
+          if (mode === "first-failed" || (calls.length === 2 && mode === "timeout")) throw Error("sensitive details");
+          if (calls.length === 1) return mode === "restored" ? "INSUFFICIENT" : "SUPPORTS";
+          return mode === "conflict" ? "REFUTES" : "SUPPORTS";
+        },
+      };
+      const result = await runLiveAnalysis(claim, claim, "en", [], [claim], "https://example.org/minutes", null, {
+        search: null, fallbackSearch: null, scientificSearch: null, model,
+        fetchArticle: async url => fakeFetched(url, "Minutes", text),
+      });
+      const node = result.nodes.find(n => n.type === "EVIDENCE_FRAGMENT")!;
+      const review = node.metadata.passageReview as {context?:{start:number;end:number;relation:string}};
+      expect(calls[0]).toBe(quote);
+      expect(result.fragments[0]?.exactText).toBe(quote);
+      expect(result.fragments[0]?.position?.start).toBe(text.indexOf(quote));
+      expect(result.evidenceSummary?.status).toBe(["restored","first-failed"].includes(mode) ? "INSUFFICIENT" : "SUPPORTED");
+      expect(JSON.stringify(result)).not.toContain("sensitive details");
+      if (mode === "first-failed") {
+        expect(calls.length).toBe(1);
+        expect(review.context).toBeUndefined();
+        return;
+      }
+      expect(calls.length).toBe(2);
+      const context = review.context!;
+      expect(text.slice(context.start, context.end)).toBe(calls[1]);
+      expect(calls[1]).toContain("The council met.");
+      expect(context.relation).toBe(mode === "timeout" ? "unavailable" : mode === "conflict" ? "REFUTES" : "SUPPORTS");
+      expect(validateProvJsonLd(toProvJsonLd(result)).ok).toBe(true);
+    });
+  }
+});

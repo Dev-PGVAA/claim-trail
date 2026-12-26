@@ -4,7 +4,7 @@ const labels = ["SUPPORTS", "REFUTES", "ADDS_CONTEXT", "INSUFFICIENT"] as const;
 const schema = z.object({ relation: z.enum(labels) }).strict();
 export type PassageRelation = typeof labels[number];
 
-// Keep the proposed label, explanation and surrounding article out of this request.
+// Send only the supplied excerpt and claim. Never include earlier labels or explanations.
 export async function reviewPassage(key: string, model: string, claim: string, quote: string): Promise<PassageRelation> {
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",

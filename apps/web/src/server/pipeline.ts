@@ -1,3 +1,4 @@
+import { passageContext } from "./passage-context";
 import {
   canonicalizeUrl,
   PIPELINE_VERSION,
@@ -513,7 +514,24 @@ export async function runLiveAnalysis(
         } catch {
           reviewed = "unavailable";
         }
-        reviewMetadata.passageReview = { proposed, reviewed, originalExplanation: explanation };
+        // The wider excerpt is diagnostic only. It never replaces the exact
+        // fragment or changes the relation selected by the passage-only check.
+        const window = model.reviewContext && reviewed !== "unavailable"
+          ? passageContext(readableText, fragment.exactText, fragment.position, locale)
+          : null;
+        let context;
+        if (window) {
+          const { start, end } = window;
+          try {
+            context = { start, end, relation: await model.reviewRelation(confirmedClaim, window.text) };
+          } catch {
+            context = { start, end, relation: "unavailable" };
+            analysis.warnings.push(`${sourceLabel}: ${localized(locale, "Context review unavailable.", "Проверка с контекстом недоступна.")}`);
+          }
+        }
+        reviewMetadata.passageReview = {
+          proposed, reviewed, originalExplanation: explanation, ...(context ? { context } : {}),
+        };
         if (reviewed !== proposed) {
           relation = "INSUFFICIENT";
           explanation = reviewed === "unavailable"

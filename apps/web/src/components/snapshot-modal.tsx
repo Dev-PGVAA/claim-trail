@@ -2,27 +2,40 @@
 
 import { useEffect, useRef } from "react";
 import type { EvidenceFragment, Source } from "@claim/core";
+import { z } from "zod";
 import { useLanguage } from "./i18n";
 
 type Props = {
   open: boolean;
   source: Source | null | undefined;
   fragment: EvidenceFragment | null | undefined;
+  passageReview?: unknown;
   onClose: () => void;
 };
 
-export function SnapshotModal({ open, source, fragment, onClose }: Props) {
+const reviewRelation = z.enum(["SUPPORTS", "REFUTES", "ADDS_CONTEXT", "INSUFFICIENT", "unavailable"]);
+const contextReview = z.object({
+  reviewed: reviewRelation,
+  context: z.object({ start: z.number().int().nonnegative(), end: z.number().int().positive(), relation: reviewRelation }),
+});
+
+export function SnapshotModal({ open, source, fragment, passageReview, onClose }: Props) {
   const { language, label, t } = useLanguage();
   const ru = language === "ru";
   const closeRef = useRef<HTMLButtonElement>(null);
   const markRef = useRef<HTMLElement>(null);
+  const contextRef = useRef<HTMLElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const frame = window.requestAnimationFrame(() => {
-      markRef.current?.scrollIntoView({ block: "center", behavior: "auto" });
+      if (contextRef.current) {
+        contextRef.current.scrollIntoView({ block: "start", behavior: "auto" });
+      } else {
+        markRef.current?.scrollIntoView({ block: "center", behavior: "auto" });
+      }
       closeRef.current?.focus();
     });
     const onKeyDown = (event: KeyboardEvent) => {
@@ -43,12 +56,18 @@ export function SnapshotModal({ open, source, fragment, onClose }: Props) {
 
   const text = source?.readableText ?? "";
   const pos = fragment?.position ?? null;
-  const hasRange = Boolean(
-    text && pos && pos.start >= 0 && pos.end > pos.start && pos.end <= text.length,
-  );
-  const before = hasRange ? text.slice(0, pos!.start) : "";
-  const matched = hasRange ? text.slice(pos!.start, pos!.end) : "";
-  const after = hasRange ? text.slice(pos!.end) : "";
+  const range = pos && Number.isInteger(pos.start) && Number.isInteger(pos.end)
+    && pos.start >= 0 && pos.end > pos.start && pos.end <= text.length ? pos : null;
+  const matched = range ? text.slice(range.start, range.end) : "";
+  const parsedReview = contextReview.safeParse(passageReview);
+  const review = parsedReview.success ? parsedReview.data : null;
+  const checkedContext = review && range && fragment && source?.id === fragment.sourceId && matched === fragment.exactText
+    && review.context.start <= range.start && review.context.end >= range.end && review.context.end <= text.length
+    ? review.context : null;
+
+  const reviewLabel = (relation: z.infer<typeof reviewRelation>) => relation === "unavailable"
+    ? (ru ? "Проверка недоступна" : "Check unavailable")
+    : label(relation);
 
   const matchBadge = fragment?.matchMethod === "indexed_passage"
     ? (ru ? "Выбран пронумерованный отрывок" : "Indexed passage match")
@@ -96,6 +115,26 @@ export function SnapshotModal({ open, source, fragment, onClose }: Props) {
         </div>
 
         <div className="snapshot-body" tabIndex={0}>
+          {checkedContext && range && review && (
+            <section ref={contextRef} className="snapshot-context" aria-labelledby="snapshot-context-title">
+              <h3 id="snapshot-context-title">{ru ? "Проверка контекста" : "Context check"}</h3>
+              <dl className="snapshot-context-ratings">
+                <div><dt>{ru ? "Цитата отдельно" : "Quotation alone"}</dt><dd>{reviewLabel(review.reviewed)}</dd></div>
+                <div><dt>{ru ? "Цитата с контекстом" : "Quotation in context"}</dt><dd>{reviewLabel(checkedContext.relation)}</dd></div>
+              </dl>
+              <p className="snapshot-context-note">
+                {ru
+                  ? "Оценка контекста показана для справки. Вердикт рассчитывается по доказательным связям."
+                  : "The context assessment is for reference. The verdict is based on the evidence relations."}
+              </p>
+              <code className="snapshot-context-range">{checkedContext.start}–{checkedContext.end} · UTF-16</code>
+              <p className="snapshot-text">
+                {text.slice(checkedContext.start, range.start)}
+                <mark className="snapshot-highlight">{matched}</mark>
+                {text.slice(range.end, checkedContext.end)}
+              </p>
+            </section>
+          )}
           {!text ? (
             <div className="snapshot-missing">
               <strong>{ru ? "Текст снимка отсутствует" : "Saved snapshot text is unavailable"}</strong>
@@ -105,11 +144,11 @@ export function SnapshotModal({ open, source, fragment, onClose }: Props) {
                   : "No saved readable text is stored for this source (either retrieval failed or this record was saved without snapshot text)."}
               </p>
             </div>
-          ) : hasRange ? (
+          ) : range ? (
             <p className="snapshot-text">
-              {before}
+              {text.slice(0, range.start)}
               <mark ref={markRef} className="snapshot-highlight">{matched}</mark>
-              {after}
+              {text.slice(range.end)}
             </p>
           ) : (
             <>
