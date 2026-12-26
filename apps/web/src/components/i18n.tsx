@@ -68,12 +68,20 @@ const labels: Record<Language, Labels> = {
   en: {
     CLAIM: "Claim", PERSON: "Person", ORGANIZATION: "Organization", PUBLICATION: "Publication", PRIMARY_SOURCE: "Primary source", EVIDENCE_FRAGMENT: "Exact fragment", COUNTERCLAIM: "Counterclaim", MISSING_EVIDENCE: "Missing evidence",
     SAID_BY: "Said by", PUBLISHED_IN: "Published in", CITES: "Cites", QUOTES: "Quotes", DERIVED_FROM: "Derived from", DUPLICATES: "Duplicates", SUPPORTS: "Supports", REFUTES: "Refutes", ADDS_CONTEXT: "Adds context", INSUFFICIENT: "Insufficient", CONTRADICTS: "Contradicts",
-    primary: "Primary", secondary: "Secondary", unknown: "Unknown", available: "Available", unavailable: "Unavailable", skipped: "Skipped", timeout: "Timed out", valid: "Validated", invalid: "Invalid", not_applicable: "Not applicable", pre_event: "Published before event", post_event: "Published after event", same_time: "Published at event time", copy: "Copy cluster", syndicated: "Syndication chain", common_primary_source: "Shared primary source", citation_cycle: "Citation cycle", indirect_self_citation: "Indirect self-citation", automatic: "Automatic", manual: "Manual", fixture: "Fixture", found: "Found", not_found: "Not found", queued: "Queued", completed: "Completed", partial: "Partial", failed: "Failed", PRIMARY: "Primary", INDEPENDENT: "Independent", REPRINT: "Reprint", DUPLICATE: "Duplicate", initial: "Initial", unchanged: "Unchanged", changed: "Changed", observed: "Observed", not_observed: "Not observed", not_run: "Not run", "not-run": "Not run", Refuted: "Refuted", Supported: "Supported", "Not Enough Evidence": "Not enough evidence", broken_links: "Broken links", paywalls: "Paywalls", ambiguous_claims: "Ambiguous claims", incorrect_attribution: "Incorrect attribution", missing_primary_source: "Missing primary source", groq_errors: "Groq errors", tavily_errors: "Tavily errors", graph_no_help: "Graph does not help",
+    SUPPORTED: "Support found", REFUTED: "Refutation found", MIXED: "Sources conflict",
+    primary: "Primary", secondary: "Secondary", unknown: "Unknown", available: "Available", unavailable: "Unavailable", skipped: "Skipped", timeout: "Timed out", valid: "Validated", invalid: "Invalid", not_applicable: "Not applicable", pre_event: "Published before event", post_event: "Published after event", same_time: "Published at event time", copy: "Copy cluster", syndicated: "Syndication chain", common_primary_source: "Shared primary source", citation_cycle: "Citation cycle", indirect_self_citation: "Indirect self-citation", automatic: "Automatic", manual: "Manual", fixture: "Fixture", found: "Found", not_found: "Not found", queued: "Queued", completed: "Completed", partial: "Partial", failed: "Failed", PRIMARY: "Primary", INDEPENDENT: "Independent", REPRINT: "Reprint", DUPLICATE: "Duplicate", initial: "Initial", unchanged: "Unchanged", changed: "Changed", observed: "Observed", not_observed: "Not observed", not_run: "Not run", "not-run": "Not run", Refuted: "Refuted", Supported: "Supported", "Not Enough Evidence": "Not enough evidence", broken_links: "Broken links", paywalls: "Paywalls", ambiguous_claims: "Ambiguous claims", incorrect_attribution: "Incorrect attribution", missing_primary_source: "Missing primary source", groq_errors: "Groq errors", tavily_errors: "Search errors", graph_no_help: "Graph does not help",
+    search: "Search", fetch: "Fetch", classify: "Classify", evidence: "Evidence", configuration: "Config", persistence: "Snapshot", validating: "Validate", searching: "Search", fetching: "Fetch",
+    fetch_ok: "fetched", fetch_failed: "fetch failed", text_too_short: "text too short", duplicate_final_url: "duplicate URL", classified_quote: "quote proposed", no_relevant_quote: "no relevant quote", invalid_passage_id: "invalid passage ID", quote_validated: "quote validated", quote_not_found: "quote mismatch", model_error: "model error", model_unconfigured: "model unconfigured", search_ok: "search ok", search_empty: "no results", search_failed: "search failed", search_fallback: "fallback search", scientific_search: "Europe PMC", citation_hop: "citation hop", direct_url: "direct URL",
+    indexed_passage: "Indexed passages", verbatim: "Free verbatim quote",
   },
   ru: {
     CLAIM: "Утверждение", PERSON: "Человек", ORGANIZATION: "Организация", PUBLICATION: "Публикация", PRIMARY_SOURCE: "Первоисточник", EVIDENCE_FRAGMENT: "Точная цитата", COUNTERCLAIM: "Контраргумент", MISSING_EVIDENCE: "Недостающие данные",
     SAID_BY: "Сказано", PUBLISHED_IN: "Опубликовано в", CITES: "Ссылается", QUOTES: "Цитирует", DERIVED_FROM: "Основано на", DUPLICATES: "Дублирует", SUPPORTS: "Подтверждает", REFUTES: "Опровергает", ADDS_CONTEXT: "Добавляет контекст", INSUFFICIENT: "Недостаточно данных", CONTRADICTS: "Противоречит",
-    primary: "Первичный", secondary: "Вторичный", unknown: "Неизвестно", available: "Доступен", unavailable: "Недоступен", skipped: "Пропущен", timeout: "Время ожидания истекло", valid: "Проверено", invalid: "Не прошло проверку", not_applicable: "Не применимо", pre_event: "Опубликовано до события", post_event: "Опубликовано после события", same_time: "Опубликовано во время события", copy: "Кластер копий", syndicated: "Цепочка синдикации", common_primary_source: "Общий первоисточник", citation_cycle: "Цикл цитирования", indirect_self_citation: "Косвенное самоцитирование", automatic: "Автоматически", manual: "Вручную", fixture: "Фикстура", found: "Найден", not_found: "Не найден", queued: "В очереди", completed: "Завершён", partial: "Частичный результат", failed: "Ошибка", PRIMARY: "Первоисточник", INDEPENDENT: "Независимый", REPRINT: "Перепечатка", DUPLICATE: "Дубликат", initial: "Первая версия", unchanged: "Без изменений", changed: "Изменён", observed: "Наблюдалось", not_observed: "Не наблюдалось", not_run: "Не запускалось", "not-run": "Не запускалось", Refuted: "Опровергнуто", Supported: "Подтверждено", "Not Enough Evidence": "Недостаточно данных", broken_links: "Нерабочие ссылки", paywalls: "Пейволлы", ambiguous_claims: "Неоднозначные утверждения", incorrect_attribution: "Неверная атрибуция", missing_primary_source: "Нет первоисточника", groq_errors: "Ошибки Groq", tavily_errors: "Ошибки Tavily", graph_no_help: "Граф не помогает",
+    SUPPORTED: "Есть поддержка", REFUTED: "Есть опровержение", MIXED: "Источники расходятся",
+    primary: "Первичный", secondary: "Вторичный", unknown: "Неизвестно", available: "Доступен", unavailable: "Недоступен", skipped: "Пропущен", timeout: "Время ожидания истекло", valid: "Проверено", invalid: "Не прошло проверку", not_applicable: "Не применимо", pre_event: "Опубликовано до события", post_event: "Опубликовано после события", same_time: "Опубликовано во время события", copy: "Кластер копий", syndicated: "Цепочка синдикации", common_primary_source: "Общий первоисточник", citation_cycle: "Цикл цитирования", indirect_self_citation: "Косвенное самоцитирование", automatic: "Автоматически", manual: "Вручную", fixture: "Фикстура", found: "Найден", not_found: "Не найден", queued: "В очереди", completed: "Завершён", partial: "Частичный результат", failed: "Ошибка", PRIMARY: "Первоисточник", INDEPENDENT: "Независимый", REPRINT: "Перепечатка", DUPLICATE: "Дубликат", initial: "Первая версия", unchanged: "Без изменений", changed: "Изменён", observed: "Наблюдалось", not_observed: "Не наблюдалось", not_run: "Не запускалось", "not-run": "Не запускалось", Refuted: "Опровергнуто", Supported: "Подтверждено", "Not Enough Evidence": "Недостаточно данных", broken_links: "Нерабочие ссылки", paywalls: "Пейволлы", ambiguous_claims: "Неоднозначные утверждения", incorrect_attribution: "Неверная атрибуция", missing_primary_source: "Нет первоисточника", groq_errors: "Ошибки Groq", tavily_errors: "Ошибки поиска", graph_no_help: "Граф не помогает",
+    search: "Поиск", fetch: "Загрузка", classify: "Модель", evidence: "Цитата", configuration: "Настройка", persistence: "Снимок", validating: "Проверка", searching: "Поиск", fetching: "Загрузка",
+    fetch_ok: "загружено", fetch_failed: "ошибка загрузки", text_too_short: "короткий текст", duplicate_final_url: "дубликат URL", classified_quote: "цитата выбрана", no_relevant_quote: "нет релевантной цитаты", invalid_passage_id: "неверный ID", quote_validated: "цитата подтверждена", quote_not_found: "не совпала", model_error: "ошибка модели", model_unconfigured: "модель не настроена", search_ok: "найдено", search_empty: "пустой ответ", search_failed: "ошибка поиска", search_fallback: "резервный поиск", scientific_search: "Europe PMC", citation_hop: "переход по ссылке", direct_url: "прямой URL",
+    indexed_passage: "Нумерованные отрывки", verbatim: "Свободная цитата",
   },
 };
 
@@ -190,24 +198,245 @@ const translatedMessages: Record<string, string> = {
   "The graph records a missing primary source explicitly.": "Граф явно фиксирует отсутствие первоисточника.",
   "Only persisted live-run errors are counted; fixture runs do not simulate Groq performance.": "Учитываются только сохранённые ошибки реальных запусков; фикстуры не имитируют работу Groq.",
   "Only persisted live-run errors are counted; fixture runs do not simulate Tavily performance.": "Учитываются только сохранённые ошибки реальных запусков; фикстуры не имитируют работу Tavily.",
+  "Only persisted live-run search errors (SearXNG/Tavily) are counted; fixture runs do not simulate live search.": "Учитываются только сохранённые ошибки реального поиска (SearXNG/Tavily); фикстуры не имитируют живой поиск.",
   "When no usable evidence exists, the graph exposes the gap but cannot resolve the claim.": "Если пригодных доказательств нет, граф показывает пробел, но не может разрешить утверждение.",
   "Version-controlled offline contract fixtures; not a population estimate or a live-model benchmark.": "Версионированные офлайн-фикстуры контрактов; не оценка всей совокупности и не тест реальной модели.",
+  "Measurement methods produce varying length claims": "Разные методики измерения дают разные оценки длины",
+  "Fixture selected": "Выбрана фикстура",
+  "Validated stored evidence fragments": "Проверены сохранённые точные цитаты",
+  "Built reproducible fixture graph": "Построен воспроизводимый граф фикстуры",
+  "Send a valid JSON request.": "Передайте корректный JSON-запрос.",
+  "Original input is required.": "Требуется исходная формулировка утверждения.",
+  "Confirmed claim is required.": "Требуется подтверждённая формулировка утверждения.",
+  "The search query must be plain text.": "Поисковый запрос должен быть передан текстом.",
+  "Demo fixture not found.": "Демо-фикстура не найдена.",
+  "Demo case not found.": "Демо-кейс не найден.",
+  "Check live provider readiness": "Проверить готовность live-провайдеров",
+  "Structured model provider is not configured": "Провайдер модели не настроен",
+  "Live providers are not configured": "Провайдеры анализа не настроены",
+  "A structured-model credential (GROQ_API_KEY) is required for live analysis. No sources were invented.": "Для live-анализа нужен серверный ключ модели (GROQ_API_KEY). Источники не были выдуманы.",
+  "Stopped without configured providers": "Анализ остановлен: провайдеры не настроены",
+  "Analysis confirmed": "Анализ подтверждён",
+  "Searching configured public-source provider": "Поиск через настроенный провайдер публичных источников",
+  "Searching public sources": "Поиск публичных источников",
+  "Direct article URL supplied; provider search skipped.": "Указана прямая ссылка на статью; поиск по провайдерам пропущен.",
+  "Direct article selected": "Выбрана указанная статья",
+  "Fetching public article": "Загрузка публичной статьи",
+  "Duplicate URL skipped": "Дубликат URL пропущен",
+  "Readable text too short": "Текст слишком короткий",
+  "Analyzing numbered passages with Groq": "Анализ нумерованных фрагментов через Groq",
+  "No schema-valid classification in the selected language": "Нет ответа на выбранном языке, соответствующего схеме",
+  "Found outbound scientific/primary citation link": "В тексте статьи найдена ссылка на первоисточник",
+  "No relevant passage in article": "Релевантной цитаты не найдено",
+  "Invalid passage ID rejected": "Несуществующий ID отклонён",
+  "Quote failed verbatim check": "Цитата не совпала со снимком",
+  "Exact match ✓ verified in snapshot": "Точное совпадение ✓ проверено в снимке",
+  "No candidate URLs returned": "Подходящих URL не найдено",
+  "Open-knowledge search (Wikipedia + Europe PMC)": "Открытый поиск (Wikipedia + Europe PMC)",
+  "Open-knowledge fallback after unusable pages": "Резервный открытый поиск после непригодных страниц",
+  "Open-knowledge fallback": "Резервный открытый поиск",
+  "Fallback search failed": "Резервный поиск завершился ошибкой",
+  "Search provider request": "Запрос к провайдеру поиска",
+  "The search provider returned no candidate public sources.": "Провайдер поиска не вернул подходящих публичных источников.",
+  "None of the primary search pages could be fetched as usable text; tried open public-knowledge search (Wikipedia + Europe PMC).": "Ни одну из страниц основного поиска не удалось загрузить как пригодный текст; выполнен переход на открытый поиск (Wikipedia + Europe PMC).",
+  "Validating graph & saving snapshot": "Проверка графа и сохранение снимка",
+  "Validated graph invariants and evidence fragments": "Проверены инварианты графа и точные цитаты",
+  "Analysis completed": "Анализ завершён",
+  "Analysis failed": "Анализ завершился ошибкой",
+  "Analysis completed with limitations": "Анализ завершён с ограничениями",
+  "The source redirect could not be followed safely.": "Не удалось безопасно перейти по перенаправлению источника.",
+  "The source is not an HTML page.": "Источник не является HTML-страницей.",
+  "The PMC article could not be retrieved through HTML or the official full-text endpoint.": "Статью PMC не удалось загрузить ни как HTML, ни через официальный полнотекстовый endpoint.",
+  "The operation was aborted due to timeout": "Время ожидания источника истекло.",
+  "Live analysis failed.": "Live-анализ завершился ошибкой.",
+  "Source timeout": "Время ожидания источника истекло",
+  "Source skipped": "Источник пропущен",
 };
 
 const runtimePatterns: Array<[string, string]> = [
-    [": skipped because the readable source text was too short to classify reliably.", ": пропущено — извлечённый текст слишком короткий для надёжной классификации."],
-    [": no schema-valid model classification was returned.", ": модель не вернула ответ, соответствующий схеме."],
-    [": the model quote was not an exact match in the saved source text, so no evidence relation was added.", ": цитата модели не совпала с сохранённым текстом источника, поэтому доказательная связь не добавлена."],
-    [": Structured model provider returned 429.", ": лимит Groq временно исчерпан; повторите анализ после его сброса."],
-    [": The source response exceeds the configured size limit.", ": страница источника превышает безопасный лимит загрузки."],
-    [": Source failed.", ": источник не удалось обработать."],
-    [": The source returned an access or anti-bot page instead of the requested article.", ": источник вернул страницу ограничения доступа или антибот-проверки вместо запрошенной статьи."],
-    [": The source returned HTTP 403.", ": источник вернул HTTP 403."],
-    [": The source returned HTTP 429.", ": источник вернул HTTP 429."],
-    [": the model did not return a schema-valid response in the selected language.", ": модель не вернула ответ на выбранном языке, соответствующий схеме."],
+  [": skipped because the readable source text was too short to classify reliably.", ": пропущено — извлечённый текст слишком короткий для надёжной классификации."],
+  [": skipped because its final URL duplicates a page already loaded in this run.", ": пропущено — конечный URL дублирует уже загруженную страницу."],
+  [": no relevant quotation supporting, refuting, or contextualizing the claim was found in this article.", ": в статье не найдено релевантной цитаты для подтверждения, опровержения или контекста."],
+  [": no schema-valid model classification was returned.", ": модель не вернула ответ, соответствующий схеме."],
+  [": the model quote was not an exact match in the saved source text, so no evidence relation was added.", ": цитата модели не совпала с сохранённым текстом источника, поэтому доказательная связь не добавлена."],
+  [": Structured model provider returned 429.", ": лимит Groq временно исчерпан; повторите анализ после его сброса."],
+  [": The source response exceeds the configured size limit.", ": страница источника превышает безопасный лимит загрузки."],
+  [": Source failed.", ": источник не удалось обработать."],
+  [": The source returned an access or anti-bot page instead of the requested article.", ": источник вернул страницу ограничения доступа или антибот-проверки вместо запрошенной статьи."],
+  [": The source returned HTTP 403.", ": источник вернул HTTP 403."],
+  [": The source returned HTTP 429.", ": источник вернул HTTP 429."],
+  [": the model did not return a schema-valid response in the selected language.", ": модель не вернула ответ на выбранном языке, соответствующий схеме."],
+  [": The source redirect could not be followed safely.", ": не удалось безопасно перейти по перенаправлению источника."],
+  [": The source is not an HTML page.", ": источник не является HTML-страницей."],
+  [": The PMC article could not be retrieved through HTML or the official full-text endpoint.", ": статью PMC не удалось загрузить ни как HTML, ни через официальный полнотекстовый endpoint."],
+  [": The operation was aborted due to timeout", ": время ожидания источника истекло."],
 ];
 
-export function localizeRuntimeMessage(value: string, language: Language) {
+const relationEnByRu: Record<string, string> = {
+  "Подтверждает": "SUPPORTS",
+  "Опровергает": "REFUTES",
+  "Добавляет контекст": "ADDS_CONTEXT",
+  "Недостаточно данных": "INSUFFICIENT",
+  "Противоречит": "CONTRADICTS",
+};
+
+function relationToRu(token: string) {
+  return labels.ru[token] ?? token;
+}
+
+function relationToEn(token: string) {
+  return relationEnByRu[token] ?? token;
+}
+
+type RegexPatternPair = {
+  en: RegExp;
+  ru: RegExp;
+  toRu: (match: RegExpMatchArray) => string;
+  toEn: (match: RegExpMatchArray) => string;
+};
+
+const dynamicRuntimePatterns: RegexPatternPair[] = [
+  {
+    en: /^(\d+) candidate URLs found$/,
+    ru: /^Найдено кандидатов URL: (\d+)$/,
+    toRu: (m) => `Найдено кандидатов URL: ${m[1]}`,
+    toEn: (m) => `${m[1]} candidate URLs found`,
+  },
+  {
+    en: /^(\d+) candidates returned$/,
+    ru: /^Найдено кандидатов: (\d+)$/,
+    toRu: (m) => `Найдено кандидатов: ${m[1]}`,
+    toEn: (m) => `${m[1]} candidates returned`,
+  },
+  {
+    en: /^(\d+) fallback candidates$/,
+    ru: /^Резервных кандидатов: (\d+)$/,
+    toRu: (m) => `Резервных кандидатов: ${m[1]}`,
+    toEn: (m) => `${m[1]} fallback candidates`,
+  },
+  {
+    en: /^(\d+) fallback candidates queued$/,
+    ru: /^В очереди резервных кандидатов: (\d+)$/,
+    toRu: (m) => `В очереди резервных кандидатов: ${m[1]}`,
+    toEn: (m) => `${m[1]} fallback candidates queued`,
+  },
+  {
+    en: /^(\d+) characters saved$/,
+    ru: /^Сохранено символов: (\d+)$/,
+    toRu: (m) => `Сохранено символов: ${m[1]}`,
+    toEn: (m) => `${m[1]} characters saved`,
+  },
+  {
+    en: /^(\d+) chars saved$/,
+    ru: /^Сохранено (\d+) симв\.$/,
+    toRu: (m) => `Сохранено ${m[1]} симв.`,
+    toEn: (m) => `${m[1]} chars saved`,
+  },
+  {
+    en: /^(?:Proposed|Предложена связь) ([A-Z_]+)$/,
+    ru: /^Предложена связь (.+)$/,
+    toRu: (m) => `Предложена связь «${relationToRu(m[1]!)}»`,
+    toEn: (m) => `Proposed ${relationToEn(m[1]!.replace(/^[«"]|[»"]$/g, ""))}`,
+  },
+  {
+    en: /^(?:Relation proposed|Предложена связь): ([A-Z_]+)$/,
+    ru: /^Предложена связь: (.+)$/,
+    toRu: (m) => `Предложена связь: ${relationToRu(m[1]!)}`,
+    toEn: (m) => `Relation proposed: ${relationToEn(m[1]!)}`,
+  },
+  {
+    en: /^(?:Validated ([A-Z_]+) fragment|Проверена цитата со связью ([A-Z_]+))$/,
+    ru: /^Проверена цитата со связью (.+)$/,
+    toRu: (m) => `Проверена цитата со связью «${relationToRu((m[1] ?? m[2])!)}»`,
+    toEn: (m) => `Validated ${relationToEn(m[1]!.replace(/^[«"]|[»"]$/g, ""))} fragment`,
+  },
+  {
+    en: /^Invalid passage ID: (.+)$/,
+    ru: /^Несуществующий ID фрагмента: (.+)$/,
+    toRu: (m) => `Несуществующий ID фрагмента: ${m[1]}`,
+    toEn: (m) => `Invalid passage ID: ${m[1]}`,
+  },
+  {
+    en: /^Queued outbound primary-evidence citation: (.+)$/,
+    ru: /^Добавлена ссылка на первоисточник из статьи: (.+)$/,
+    toRu: (m) => `Добавлена ссылка на первоисточник из статьи: ${m[1]}`,
+    toEn: (m) => `Queued outbound primary-evidence citation: ${m[1]}`,
+  },
+  {
+    en: /^Following citation from (.+)$/,
+    ru: /^Переход по ссылке-первоисточнику из «(.+)»$/,
+    toRu: (m) => `Переход по ссылке-первоисточнику из «${m[1]}»`,
+    toEn: (m) => `Following citation from ${m[1]}`,
+  },
+  {
+    en: /^Citation hop queued: (.+) \(cited inside (.+)\)\.$/,
+    ru: /^Переход к первоисточнику: (.+) \(ссылка найдена внутри (.+)\)\.$/,
+    toRu: (m) => `Переход к первоисточнику: ${m[1]} (ссылка найдена внутри ${m[2]}).`,
+    toEn: (m) => `Citation hop queued: ${m[1]} (cited inside ${m[2]}).`,
+  },
+  {
+    en: /^Ranked (\d+) candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity\.$/,
+    ru: /^Отранжировано (\d+) кандидатов по релевантности, анти-SEO фильтру магазинов и разнообразию доменов\.$/,
+    toRu: (m) => `Отранжировано ${m[1]} кандидатов по релевантности, анти-SEO фильтру магазинов и разнообразию доменов.`,
+    toEn: (m) => `Ranked ${m[1]} candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity.`,
+  },
+  {
+    en: /^Added (\d+) open-access peer-reviewed candidates from Europe PMC using "(.+)"\.$/,
+    ru: /^Добавлено (\d+) рецензируемых статей из Europe PMC по запросу «(.+)» \(русский тезис не изменён\)\.$/,
+    toRu: (m) => `Добавлено ${m[1]} рецензируемых статей из Europe PMC по запросу «${m[2]}» (русский тезис не изменён).`,
+    toEn: (m) => `Added ${m[1]} open-access peer-reviewed candidates from Europe PMC using "${m[2]}".`,
+  },
+  {
+    en: /^(.+): the model referenced an unknown passage ID \((.+)\), so no evidence relation was added\.$/,
+    ru: /^(.+): модель указала несуществующий ID фрагмента \((.+)\), поэтому доказательная связь не добавлена\.$/,
+    toRu: (m) => `${m[1]}: модель указала несуществующий ID фрагмента (${m[2]}), поэтому доказательная связь не добавлена.`,
+    toEn: (m) => `${m[1]}: the model referenced an unknown passage ID (${m[2]}), so no evidence relation was added.`,
+  },
+  {
+    en: /^(.+) search failed \((.+)\); switched transparently to open public-knowledge search \(Wikipedia \+ Europe PMC\)\.$/,
+    ru: /^Поиск через (.+) не сработал \((.+)\); выполнен прозрачный переход на открытый поиск \(Wikipedia \+ Europe PMC\)\.$/,
+    toRu: (m) => `Поиск через ${m[1]} не сработал (${localizeRuntimeMessage(m[2]!, "ru")}); выполнен прозрачный переход на открытый поиск (Wikipedia + Europe PMC).`,
+    toEn: (m) => `${m[1]} search failed (${localizeRuntimeMessage(m[2]!, "en")}); switched transparently to open public-knowledge search (Wikipedia + Europe PMC).`,
+  },
+  {
+    en: /^(.+) returned no usable article links; used open public-knowledge search \(Wikipedia \+ Europe PMC\)\.$/,
+    ru: /^(.+) не вернул подходящих статей; выполнен переход на открытый поиск \(Wikipedia \+ Europe PMC\)\.$/,
+    toRu: (m) => `${m[1]} не вернул подходящих статей; выполнен переход на открытый поиск (Wikipedia + Europe PMC).`,
+    toEn: (m) => `${m[1]} returned no usable article links; used open public-knowledge search (Wikipedia + Europe PMC).`,
+  },
+  {
+    en: /^(.*)The source returned HTTP (\d+)\.$/,
+    ru: /^(.*)Источник вернул HTTP (\d+)\.$/,
+    toRu: (m) => `${m[1]}Источник вернул HTTP ${m[2]}.`,
+    toEn: (m) => `${m[1]}The source returned HTTP ${m[2]}.`,
+  },
+  {
+    en: /^(.*)Local SearXNG returned (\d+)\.$/,
+    ru: /^(.*)Локальный SearXNG вернул HTTP (\d+)\.$/,
+    toRu: (m) => `${m[1]}Локальный SearXNG вернул HTTP ${m[2]}.`,
+    toEn: (m) => `${m[1]}Local SearXNG returned ${m[2]}.`,
+  },
+  {
+    en: /^(.*)Search provider returned (\d+)\.$/,
+    ru: /^(.*)Провайдер поиска вернул HTTP (\d+)\.$/,
+    toRu: (m) => `${m[1]}Провайдер поиска вернул HTTP ${m[2]}.`,
+    toEn: (m) => `${m[1]}Search provider returned ${m[2]}.`,
+  },
+  {
+    en: /^(.*)Structured model provider returned (\d+)\.$/,
+    ru: /^(.*)Провайдер модели вернул HTTP (\d+)\.$/,
+    toRu: (m) => `${m[1]}Провайдер модели вернул HTTP ${m[2]}.`,
+    toEn: (m) => `${m[1]}Structured model provider returned ${m[2]}.`,
+  },
+  {
+    en: /^Manual relation override to ([A-Z_]+)\.$/,
+    ru: /^Ручное изменение связи на (.+)\.$/,
+    toRu: (m) => `Ручное изменение связи на «${relationToRu(m[1]!)}».`,
+    toEn: (m) => `Manual relation override to ${relationToEn(m[1]!.replace(/^[«"]|[»"]$/g, ""))}.`,
+  },
+];
+
+export function localizeRuntimeMessage(value: string, language: Language): string {
   const pairs = Object.entries(translatedMessages);
   const direct = language === "ru" ? translatedMessages[value] : pairs.find(([, russian]) => russian === value)?.[0];
   if (direct) return direct;
@@ -221,10 +450,10 @@ export function localizeRuntimeMessage(value: string, language: Language) {
     const replacement = language === "ru" ? russian : english;
     if (value.endsWith(source)) return `${value.slice(0, -source.length)}${replacement}`;
   }
-  const http = language === "ru"
-    ? value.match(/^(.*)The source returned HTTP (\d+)\.$/)
-    : value.match(/^(.*)Источник вернул HTTP (\d+)\.$/);
-  if (http) return language === "ru" ? `${http[1]}Источник вернул HTTP ${http[2]}.` : `${http[1]}The source returned HTTP ${http[2]}.`;
+  for (const pattern of dynamicRuntimePatterns) {
+    const match = language === "ru" ? value.match(pattern.en) : value.match(pattern.ru);
+    if (match) return language === "ru" ? pattern.toRu(match) : pattern.toEn(match);
+  }
   return value;
 }
 
@@ -243,14 +472,22 @@ export function LanguageProvider({ children, initialLanguage = "ru" }: { childre
   const [language, setLanguageState] = useState<Language>(initialLanguage);
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem("claim-trail-language");
-      if ((saved === "ru" || saved === "en") && saved !== initialLanguage) {
-        setLanguageState(saved);
-        document.cookie = `claim-trail-language=${saved}; path=/; max-age=31536000; samesite=lax`;
+      const hasCookie = /(?:^|;\s*)claim-trail-language=(ru|en)(?:;|$)/.test(document.cookie);
+      if (!hasCookie) {
+        const saved = window.localStorage.getItem("claim-trail-language");
+        if (saved === "ru" || saved === "en") {
+          document.cookie = `claim-trail-language=${saved}; path=/; max-age=31536000; samesite=lax`;
+          if (saved !== initialLanguage) setLanguageState(saved);
+        }
       }
     } catch { /* ignore storage access restrictions */ }
   }, [initialLanguage]);
-  useEffect(() => { document.documentElement.lang = language; }, [language]);
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.title = language === "ru"
+      ? "Claim Trail — От утверждения к первоисточнику"
+      : "Claim Trail — Evidence, with a route back";
+  }, [language]);
   const setLanguage = useCallback((next: Language) => {
     setLanguageState(next);
     try {
@@ -263,7 +500,9 @@ export function LanguageProvider({ children, initialLanguage = "ru" }: { childre
     setLanguage,
     t: (key, values) => {
       let result: string = copy[language][key];
-      for (const [name, replacement] of Object.entries(values ?? {})) result = result.replace(`{${name}}`, String(replacement));
+      for (const [name, replacement] of Object.entries(values ?? {})) {
+        result = result.replaceAll(`{${name}}`, String(replacement));
+      }
       return result;
     },
     status: (value) => statusCopy[language][value ?? "INSUFFICIENT"],
@@ -271,6 +510,10 @@ export function LanguageProvider({ children, initialLanguage = "ru" }: { childre
     message: (value) => localizeRuntimeMessage(value, language),
   }), [language, setLanguage]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
+}
+
+export function localizeLabel(value: string | null | undefined, language: Language) {
+  return value ? (labels[language][value] ?? value.replaceAll("_", " ")) : "—";
 }
 
 export function useLanguage() {

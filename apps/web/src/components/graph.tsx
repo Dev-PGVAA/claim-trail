@@ -52,8 +52,11 @@ function nodeMeta(node: GraphNode, analysis: Analysis, language: "en" | "ru"): {
   if (node.type === "CLAIM") {
     const st = analysis.evidenceSummary?.status ?? "INSUFFICIENT";
     const total = (analysis.evidenceSummary?.supportingCount ?? 0) + (analysis.evidenceSummary?.refutingCount ?? 0);
+    const localizedStatus = ru
+      ? ({ SUPPORTED: "ПОДДЕРЖКА", REFUTED: "ОПРОВЕРЖЕНИЕ", MIXED: "РАСХОЖДЕНИЕ", INSUFFICIENT: "НЕТ ДАННЫХ" }[st] ?? st)
+      : st;
     return {
-      badge: st,
+      badge: localizedStatus,
       footer: ru ? `Проверено цитат: ${total}` : `${total} validated ${total === 1 ? "quote" : "quotes"}`,
     };
   }
@@ -90,9 +93,10 @@ function nodeMeta(node: GraphNode, analysis: Analysis, language: "en" | "ru"): {
   return { badge: ru ? "КОНТЕКСТ" : "CONTEXT", footer: null };
 }
 
-function measureColumn(items: GraphNode[], analysis: Analysis, language: "en" | "ru", gap = 24) {
+function measureColumn(items: GraphNode[], analysis: Analysis, language: "en" | "ru", localize: (v: string) => string, gap = 24) {
   const measured = items.map((node) => {
-    const lines = wrapText(node.label);
+    const displayLabel = (node.type === "MISSING_EVIDENCE" || node.type === "COUNTERCLAIM") ? localize(node.label) : node.label;
+    const lines = wrapText(displayLabel);
     const { footer, badge } = nodeMeta(node, analysis, language);
     const height = 48 + lines.length * lineHeight + (footer ? 30 : 12);
     return { node, lines, height, footer, badge };
@@ -123,7 +127,7 @@ function placeColumn(measured: ReturnType<typeof measureColumn>["measured"], x: 
  * Reading order: Publication (left) | Fragment (middle) | Claim (right),
  * while preserving underlying data direction of QUOTES (fragment -> source).
  */
-function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "ru") {
+function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "ru", localize: (v: string) => string) {
   const sources = nodes.filter((node) => sourceTypes.has(node.type));
   const evidence = nodes.filter((node) => evidenceTypes.has(node.type));
   const claims = nodes.filter((node) => node.type === "CLAIM" || (!sourceTypes.has(node.type) && !evidenceTypes.has(node.type)));
@@ -136,9 +140,9 @@ function graphLayout(nodes: GraphNode[], analysis: Analysis, language: "en" | "r
     return aSrc - bSrc;
   });
 
-  const leftM = measureColumn(sources, analysis, language);
-  const middleM = measureColumn(orderedEvidence, analysis, language);
-  const rightM = measureColumn(claims, analysis, language, 32);
+  const leftM = measureColumn(sources, analysis, language, localize);
+  const middleM = measureColumn(orderedEvidence, analysis, language, localize);
+  const rightM = measureColumn(claims, analysis, language, localize, 32);
 
   const hasSources = sources.length > 0;
   const hasEvidence = orderedEvidence.length > 0;
@@ -274,7 +278,7 @@ export function ProvenanceGraph({ analysis, selected, onSelect, filters, collaps
 
   const nodeIds = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes]);
   const edges = useMemo(() => analysis.edges.filter((edge) => nodeIds.has(edge.fromNodeId) && nodeIds.has(edge.toNodeId) && (!filters || filters.has(edge.relationType))), [analysis.edges, nodeIds, filters]);
-  const { boxes, viewWidth, viewHeight, zones } = useMemo(() => graphLayout(nodes, analysis, language), [nodes, analysis, language]);
+  const { boxes, viewWidth, viewHeight, zones } = useMemo(() => graphLayout(nodes, analysis, language, message), [nodes, analysis, language, message]);
   const canvasHeight = Math.min(700, Math.max(460, viewHeight + 36));
   const hasUnexplainedGap = analysis.fragments.length === 0 && analysis.edges.length === 0;
   const focus = hovered ?? selected;

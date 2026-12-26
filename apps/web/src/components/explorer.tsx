@@ -7,7 +7,9 @@ import {
   analyzeSensitivity,
   calculateEvidenceSummary,
   canManuallyCorrectEdge,
+  collectGroundedClaimArguments,
   evidenceRelations,
+  resolveSourceClusters,
   simulateWithoutSourceGroup,
   simulateWithoutSourceGroups,
   type Analysis,
@@ -262,6 +264,7 @@ export function AnalyzeFlow({
   const claimRef = useRef<HTMLTextAreaElement>(null);
   const sourceRef = useRef<HTMLInputElement>(null);
   const confirmedRef = useRef<HTMLTextAreaElement>(null);
+  const sseFeedRef = useRef<HTMLOListElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const requestSequence = useRef(0);
 
@@ -271,6 +274,11 @@ export function AnalyzeFlow({
     const timer = window.setInterval(() => setElapsedMs(Date.now() - started), 100);
     return () => window.clearInterval(timer);
   }, [stage]);
+
+  useEffect(() => {
+    const el = sseFeedRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [liveEvents.length]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -536,7 +544,11 @@ export function AnalyzeFlow({
         id="normalized"
         value={normalized}
         onChange={(event) => {
-          setNormalized(event.target.value);
+          const nextValue = event.target.value;
+          setNormalized(nextValue);
+          if (atomicClaims.length > 1) {
+            setAtomicClaims((prev) => prev.map((item, idx) => (idx === selectedAtomicIndex ? nextValue : item)));
+          }
           setFieldErrors((current) => ({ ...current, confirmedClaim: undefined }));
         }}
         maxLength={500}
@@ -638,7 +650,7 @@ export function AnalyzeFlow({
       </div>
 
       {liveEvents.length > 0 ? (
-        <ol className="sse-feed" aria-label={ru ? "Журнал событий в реальном времени" : "Live event stream"}>
+        <ol ref={sseFeedRef} className="sse-feed" aria-label={ru ? "Журнал событий в реальном времени" : "Live event stream"}>
           {liveEvents.map((ev, index) => (
             <li key={`${ev.at}:${index}`} className={`sse-item is-${ev.status} type-${ev.type}`}>
               <i className={`sse-dot is-${ev.status}`} aria-hidden="true"/>
@@ -1125,16 +1137,57 @@ export function AnalysisWorkspace({
 
   const encodedId = encodeURIComponent(analysis.id);
   const summary = useMemo(() => analysis.evidenceSummary ?? calculateEvidenceSummary(analysis), [analysis]);
-  const narrative = useMemo(() => formatVerdictNarrative(summary, analysis, language), [summary, analysis, language]);
-  const supportCount = summary.supportingCount;
-  const refuteCount = summary.refutingCount;
+  const displayedSummary = simulation ? simulation.withoutGroup : summary;
+  const narrative = useMemo(() => formatVerdictNarrative(displayedSummary, analysis, language), [displayedSummary, analysis, language]);
+  const supportCount = displayedSummary.supportingCount;
+  const refuteCount = displayedSummary.refutingCount;
   const totalPolar = supportCount + refuteCount;
   const loadedCount = summary.fetchedSourceCount ?? analysis.sources.filter((s) => s.availabilityState === "available").length;
   const failedFetchCount = projection.excludedPages.filter((page) => !page.sourceId).length;
   const checkedPagesCount = analysis.sources.length + failedFetchCount;
   const validFragmentCount = summary.validatedFragmentCount ?? analysis.fragments.filter((fragment) => fragment.validationState === "valid").length;
   const rejectedCount = projection.excludedPages.length;
-  const verdictStatus = summary.status.toLowerCase();
+  const verdictStatus = displayedSummary.status.toLowerCase();
+  const { clusterBySourceId, sourceIdsByCluster } = useMemo(() => resolveSourceClusters(analysis), [analysis]);
+  const selectedSourceClusterId = selectedSource ? clusterBySourceId.get(selectedSource.id) ?? null : null;
+  const isSelectedGroupExcluded = Boolean(selectedSourceClusterId && excludedClusterSet.has(selectedSourceClusterId));
+  const argumentGroups = useMemo(() => {
+    const groups = new Map<string, {
+      clusterId: string;
+      domain: string;
+      title: string;
+      sourceCount: number;
+      hasPrimary: boolean;
+      supports: number;
+      refutes: number;
+    }>();
+    const sourcesById = new Map(analysis.sources.map((s) => [s.id, s]));
+    const grounded = collectGroundedClaimArguments(analysis);
+    for (const item of grounded) {
+      const source = sourcesById.get(item.sourceId);
+      if (!source) continue;
+      const existing = groups.get(item.clusterId);
+      if (existing) {
+        if (item.edge.relationType === "SUPPORTS") existing.supports += 1;
+        else existing.refutes += 1;
+        if (source.sourceKind === "primary") existing.hasPrimary = true;
+      } else {
+        const memberIds = sourceIdsByCluster.get(item.clusterId) ?? [source.id];
+        const members = memberIds.map((sid) => sourcesById.get(sid)).filter((s): s is Analysis["sources"][number] => Boolean(s));
+        const lead = members.find((s) => s.sourceKind === "primary") ?? source;
+        groups.set(item.clusterId, {
+          clusterId: item.clusterId,
+          domain: lead.domain,
+          title: lead.title ?? lead.domain,
+          sourceCount: members.length || 1,
+          hasPrimary: members.some((s) => s.sourceKind === "primary"),
+          supports: item.edge.relationType === "SUPPORTS" ? 1 : 0,
+          refutes: item.edge.relationType === "REFUTES" ? 1 : 0,
+        });
+      }
+    }
+    return [...groups.values()];
+  }, [analysis, sourceIdsByCluster]);
   const citedSourceIds = useMemo(
     () => new Set([
       ...analysis.nodes.filter((n) => n.metadata?.discoveredViaCitationHop === true).map((n) => n.id),
@@ -1225,12 +1278,23 @@ export function AnalysisWorkspace({
           {selectedSource && (
             <button
               type="button"
-              className={simulation ? "whatif-trigger is-active" : "whatif-trigger"}
-              onClick={() => simulation ? setExcludedClusterIds([]) : toggleExcludeGroup(selectedSource.id)}
+              className={isSelectedGroupExcluded ? "whatif-trigger is-active" : "whatif-trigger"}
+              aria-pressed={isSelectedGroupExcluded}
+              onClick={() => toggleExcludeGroup(selectedSource.id)}
             >
-              {simulation
-                ? (ru ? "Вернуть все источники" : "Restore all sources")
+              {isSelectedGroupExcluded
+                ? (ru ? "Вернуть эту группу" : "Restore this group")
                 : (ru ? "Проверить без этого источника" : "Test without this source")}
+            </button>
+          )}
+
+          {simulation && (
+            <button
+              type="button"
+              className="cobalt-action is-solid"
+              onClick={() => setExcludedClusterIds([])}
+            >
+              {ru ? `Вернуть всё (${simulation.clusterIds.length})` : `Restore all (${simulation.clusterIds.length})`}
             </button>
           )}
 
@@ -1264,12 +1328,12 @@ export function AnalysisWorkspace({
         </div>
       </div>
 
-      <aside className={`hero-verdict-card verdict-${verdictStatus}`} aria-label={t("evidenceStatus")}>
+      <aside className={`hero-verdict-card verdict-${verdictStatus} ${simulation ? "is-simulating" : ""}`} aria-label={t("evidenceStatus")}>
         <div className="hero-verdict-head">
-          <span>{t("evidenceStatus")}</span>
+          <span>{simulation ? (ru ? "СЦЕНАРИЙ «БЕЗ ГРУПП»" : "WHAT-IF PREVIEW") : t("evidenceStatus")}</span>
           <div className="hero-verdict-badges">
             <span className={`hero-exec-pill exec-${analysis.status}`}>{label(analysis.status)}</span>
-            <b className="hero-verdict-stamp">{summary.status}</b>
+            <b className="hero-verdict-stamp">{displayedSummary.status}</b>
           </div>
         </div>
         <strong>{narrative.headline}</strong>
@@ -1279,8 +1343,8 @@ export function AnalysisWorkspace({
           <div className="hero-whatif-delta" role="status">
             <span>
               {ru
-                ? `СЦЕНАРИЙ «БЕЗ ГРУПП» (${simulation.clusterIds.length})`
-                : `WHAT-IF SCENARIO (${simulation.clusterIds.length} ${simulation.clusterIds.length === 1 ? "GROUP" : "GROUPS"})`}
+                ? `ВРЕМЕННО ИСКЛЮЧЕНО ГРУПП: ${simulation.clusterIds.length} (ПУБЛИКАЦИЙ: ${simulation.excludedSources.length})`
+                : `TEMPORARILY EXCLUDING ${simulation.clusterIds.length} ${simulation.clusterIds.length === 1 ? "GROUP" : "GROUPS"} (${simulation.excludedSources.length} ${simulation.excludedSources.length === 1 ? "PAGE" : "PAGES"})`}
             </span>
             <strong>
               {status(simulation.baseline.status)} → {status(simulation.withoutGroup.status)}
@@ -1341,11 +1405,29 @@ export function AnalysisWorkspace({
         </div>
 
         <dl className="hero-verdict-kpis">
-          <div><dt>{ru ? "Загружено" : "Loaded"}</dt><dd>{loadedCount}</dd></div>
-          <div><dt>{ru ? "Цитаты" : "Quotes"}</dt><dd>{validFragmentCount}</dd></div>
+          <div>
+            <dt>{ru ? "Загружено" : "Loaded"}</dt>
+            <dd>
+              {simulation
+                ? <>{loadedCount}<span className="kpi-delta"> → {displayedSummary.fetchedSourceCount ?? loadedCount}</span></>
+                : loadedCount}
+            </dd>
+          </div>
+          <div>
+            <dt>{ru ? "Цитаты" : "Quotes"}</dt>
+            <dd>
+              {simulation
+                ? <>{validFragmentCount}<span className="kpi-delta"> → {displayedSummary.validatedFragmentCount ?? validFragmentCount}</span></>
+                : validFragmentCount}
+            </dd>
+          </div>
           <div>
             <dt title={t("summaryExplanation")}>{ru ? "Группы с аргументами" : "Argument groups"}</dt>
-            <dd>{summary.independentSourceCount}</dd>
+            <dd>
+              {simulation
+                ? <>{summary.independentSourceCount}<span className="kpi-delta"> → {displayedSummary.independentSourceCount}</span></>
+                : summary.independentSourceCount}
+            </dd>
           </div>
         </dl>
         <p className="hero-grouping-note">{t("summaryExplanation")}</p>
@@ -1416,29 +1498,50 @@ export function AnalysisWorkspace({
               <em>{ru ? `групп с аргументами: ${simulation.withoutGroup.independentSourceCount}` : `argument groups: ${simulation.withoutGroup.independentSourceCount}`}</em>
             </div>
           </div>
-          <div className="whatif-chip-row" aria-label={ru ? "Исключённые группы" : "Excluded groups"}>
-            {simulation.clusterIds.map((cid) => {
-              const single = simulateWithoutSourceGroup(analysis, cid);
-              const lead = single?.excludedSources[0];
-              const count = single?.excludedSources.length ?? 1;
-              return (
-                <button
-                  key={cid}
-                  type="button"
-                  className="whatif-chip"
-                  onClick={() => toggleExcludeGroup(cid)}
-                  title={ru ? "Вернуть эту группу" : "Restore this group"}
-                >
-                  <span>{lead?.domain ?? cid}{count > 1 ? ` (×${count})` : ""}</span>
-                  <b aria-hidden="true">×</b>
+          <div className="whatif-group-matrix" role="group" aria-label={ru ? "Переключение групп источников" : "Toggle publication groups"}>
+            <span className="whatif-matrix-label">
+              {ru ? "Группы с аргументами (нажмите, чтобы исключить или вернуть):" : "Argument groups (click to exclude or restore):"}
+            </span>
+            <div className="whatif-chip-row">
+              {(argumentGroups.length > 0 ? argumentGroups : simulation.clusterIds.map((cid) => {
+                const single = simulateWithoutSourceGroup(analysis, cid);
+                const lead = single?.excludedSources[0];
+                return {
+                  clusterId: cid,
+                  domain: lead?.domain ?? cid,
+                  title: lead?.title ?? lead?.domain ?? cid,
+                  sourceCount: single?.excludedSources.length ?? 1,
+                  hasPrimary: Boolean(single?.excludedSources.some((s) => s.sourceKind === "primary")),
+                  supports: 0,
+                  refutes: 0,
+                };
+              })).map((group) => {
+                const isExcluded = excludedClusterSet.has(group.clusterId);
+                const tone = group.supports > 0 && group.refutes > 0 ? "mixed" : group.supports > 0 ? "supports" : group.refutes > 0 ? "refutes" : "neutral";
+                return (
+                  <button
+                    key={group.clusterId}
+                    type="button"
+                    className={`whatif-chip ${isExcluded ? "is-excluded" : "is-included"}`}
+                    aria-pressed={isExcluded}
+                    onClick={() => toggleExcludeGroup(group.clusterId)}
+                    title={isExcluded
+                      ? (ru ? `Вернуть группу: ${group.title}` : `Restore group: ${group.title}`)
+                      : (ru ? `Исключить группу: ${group.title}` : `Exclude group: ${group.title}`)}
+                  >
+                    <i className={`whatif-tone-dot tone-${tone}`} aria-hidden="true"/>
+                    <span>{group.domain}{group.sourceCount > 1 ? ` (×${group.sourceCount})` : ""}</span>
+                    {group.hasPrimary && <em className="whatif-primary-dot">{ru ? "перв." : "prim."}</em>}
+                    <b aria-hidden="true">{isExcluded ? "+" : "×"}</b>
+                  </button>
+                );
+              })}
+              {sensitivity.secondaryClusterIds.length > 0 && !sensitivity.secondaryClusterIds.every((cid) => excludedClusterSet.has(cid)) && (
+                <button type="button" className="whatif-chip is-preset" onClick={excludeSecondaryGroups}>
+                  {ru ? "+ Исключить все вторичные" : "+ Exclude all secondary"}
                 </button>
-              );
-            })}
-            {sensitivity.secondaryClusterIds.length > 0 && !sensitivity.secondaryClusterIds.every((cid) => excludedClusterSet.has(cid)) && (
-              <button type="button" className="whatif-chip is-preset" onClick={excludeSecondaryGroups}>
-                {ru ? "+ Исключить все вторичные" : "+ Exclude all secondary"}
-              </button>
-            )}
+              )}
+            </div>
           </div>
           <p className="whatif-impact">
             {ru
@@ -1590,13 +1693,37 @@ export function AnalysisWorkspace({
 }
 
 export function GraphShareView({ analysis, publicDemoMode = false }: { analysis: Analysis; publicDemoMode?: boolean }) {
-  const { t } = useLanguage();
+  const { language, status, t } = useLanguage();
+  const ru = language === "ru";
   const projection = useMemo(
     () => projectWorkspace(analysis, { primaryOnly: false, collapseDuplicates: false, hideContext: false, showUncertain: true, enabledTypes: defaultFilterSet() }),
     [analysis],
   );
   const [selected, setSelected] = useState<Selection>(() => resolveSelection(null, projection));
   const [snapshotOpen, setSnapshotOpen] = useState(false);
+  const [excludedClusterIds, setExcludedClusterIds] = useState<string[]>([]);
+  const simulation = useMemo(
+    () => excludedClusterIds.length ? simulateWithoutSourceGroups(analysis, excludedClusterIds) : null,
+    [analysis, excludedClusterIds],
+  );
+  const excludedClusterSet = useMemo(() => new Set(simulation?.clusterIds ?? []), [simulation]);
+  const excludedSourceIds = useMemo(() => new Set(simulation?.excludedSourceIds ?? []), [simulation]);
+  const citedSourceIds = useMemo(
+    () => new Set([
+      ...analysis.nodes.filter((n) => n.metadata?.discoveredViaCitationHop === true).map((n) => n.id),
+      ...analysis.edges.filter((e) => e.relationType === "CITES").map((e) => e.toNodeId),
+    ]),
+    [analysis.nodes, analysis.edges],
+  );
+  const toggleExcludeGroup = (sourceIdOrClusterId: string) => {
+    const preview = simulateWithoutSourceGroup(analysis, sourceIdOrClusterId);
+    if (!preview) return;
+    setExcludedClusterIds((current) =>
+      current.includes(preview.clusterId)
+        ? current.filter((cid) => cid !== preview.clusterId)
+        : [...current, preview.clusterId],
+    );
+  };
   const selectedNode = selected?.kind === "node" ? analysis.nodes.find((node) => node.id === selected.id) : null;
   const selectedEdge = selected?.kind === "edge" ? analysis.edges.find((edge) => edge.id === selected.id) : null;
   const selectedFragment = selectedEdge?.evidenceFragmentId
@@ -1609,11 +1736,24 @@ export function GraphShareView({ analysis, publicDemoMode = false }: { analysis:
   return <div className="graph-page">
     <header className="page-heading graph-page-heading">
       <div><h1>{t("graphPageTitle")}</h1><p>{t("graphPageLede")}</p></div>
-      <div><StatusBadge status={analysis.evidenceSummary?.status}/><Link href={`/analyses/${encodeURIComponent(analysis.id)}`}>{t("openAnalysis")} →</Link></div>
+      <div><StatusBadge status={simulation ? simulation.withoutGroup.status : analysis.evidenceSummary?.status}/><Link href={`/analyses/${encodeURIComponent(analysis.id)}`}>{t("openAnalysis")} →</Link></div>
     </header>
     <section className="graph-claim"><span>{t("claimZone")}</span><h2>{analysis.confirmedClaim}</h2></section>
+    {simulation && (
+      <section className="whatif-banner" role="region" aria-label={ru ? "Сценарий без выбранных групп источников" : "Counterfactual scenario"}>
+        <div className="whatif-banner-main">
+          <div className="whatif-kicker-row">
+            <span className="whatif-pill">{ru ? `СЦЕНАРИЙ «БЕЗ ГРУПП» · ${simulation.clusterIds.length}` : `WHAT-IF SCENARIO · ${simulation.clusterIds.length}`}</span>
+            <small>{status(simulation.baseline.status)} → {status(simulation.withoutGroup.status)}</small>
+          </div>
+        </div>
+        <button type="button" className="cobalt-action is-solid" onClick={() => setExcludedClusterIds([])}>
+          {ru ? "Вернуть всё" : "Restore all"}
+        </button>
+      </section>
+    )}
     <div className="graph-share-grid">
-      <ProvenanceGraph analysis={analysis} selected={selected} onSelect={setSelected}/>
+      <ProvenanceGraph analysis={analysis} selected={selected} onSelect={setSelected} excludedSourceIds={excludedSourceIds}/>
       <DetailDrawer
         analysis={analysis}
         visibleArguments={projection.visibleArguments}
@@ -1621,10 +1761,22 @@ export function GraphShareView({ analysis, publicDemoMode = false }: { analysis:
         edge={selectedEdge}
         onSelect={setSelected}
         onOpenSnapshot={selectedSource && selectedFragment ? () => setSnapshotOpen(true) : undefined}
+        onToggleExcludeGroup={toggleExcludeGroup}
+        excludedClusterIds={excludedClusterSet}
+        citedSourceIds={citedSourceIds}
+        whatIfActive={Boolean(simulation)}
         publicDemoMode={publicDemoMode}
       />
     </div>
-    <CompactSourcesList analysis={analysis} excludedPages={projection.excludedPages} excludedSourceIds={new Set()} onSelectEdge={(id) => setSelected({ kind: "edge", id })}/>
+    <CompactSourcesList
+      analysis={analysis}
+      excludedPages={projection.excludedPages}
+      excludedSourceIds={excludedSourceIds}
+      excludedClusterIds={excludedClusterSet}
+      citedSourceIds={citedSourceIds}
+      onSelectEdge={(id) => setSelected({ kind: "edge", id })}
+      onToggleExcludeGroup={toggleExcludeGroup}
+    />
     <SnapshotModal open={snapshotOpen} source={selectedSource} fragment={selectedFragment} onClose={() => setSnapshotOpen(false)}/>
   </div>;
 }
@@ -1772,6 +1924,38 @@ function DetailDrawer({
   );
   const isThisGroupExcluded = Boolean(whatIfPreview && excludedClusterIds?.has(whatIfPreview.clusterId));
   const isCitedHop = Boolean(source && citedSourceIds?.has(source.id));
+  const citationNeighbors = useMemo(() => {
+    if (!source) return { citedBy: [] as Analysis["sources"], cites: [] as Analysis["sources"] };
+    const sourcesById = new Map(analysis.sources.map((s) => [s.id, s]));
+    const citedByIds = new Set<string>();
+    const citesIds = new Set<string>();
+    for (const e of analysis.edges) {
+      if (e.relationType === "CITES") {
+        if (e.toNodeId === source.id && sourcesById.has(e.fromNodeId)) citedByIds.add(e.fromNodeId);
+        if (e.fromNodeId === source.id && sourcesById.has(e.toNodeId)) citesIds.add(e.toNodeId);
+      }
+    }
+    return {
+      citedBy: [...citedByIds].map((sid) => sourcesById.get(sid)!),
+      cites: [...citesIds].map((sid) => sourcesById.get(sid)!),
+    };
+  }, [analysis.edges, analysis.sources, source]);
+
+  const renderCitationLinks = (citationNeighbors.citedBy.length > 0 || citationNeighbors.cites.length > 0) && onSelect ? (
+    <div className="drawer-lineage-links" aria-label={ru ? "Цепочка цитирования" : "Citation trail"}>
+      <span>{ru ? "ЦЕПОЧКА ЦИТИРОВАНИЯ" : "CITATION TRAIL"}</span>
+      {citationNeighbors.citedBy.map((parent) => (
+        <button key={`from:${parent.id}`} type="button" className="lineage-jump-btn" onClick={() => onSelect({ kind: "node", id: parent.id })}>
+          ← {ru ? "Найден по ссылке из:" : "Cited inside:"} <b>{parent.title ?? parent.domain}</b>
+        </button>
+      ))}
+      {citationNeighbors.cites.map((target) => (
+        <button key={`to:${target.id}`} type="button" className="lineage-jump-btn" onClick={() => onSelect({ kind: "node", id: target.id })}>
+          → {ru ? "Ссылается на первоисточник:" : "Cites underlying source:"} <b>{target.title ?? target.domain}</b>
+        </button>
+      ))}
+    </div>
+  ) : null;
 
   const quickJump = onSelect && visibleArguments.length > 1 ? (
     <div className="drawer-jump" aria-label={ru ? "Быстрый переход по аргументам" : "Quick jump between visible arguments"}>
@@ -1819,15 +2003,19 @@ function DetailDrawer({
       ...(isCitedHop ? [ru ? "Найден по ссылке из статьи ↗" : "Followed from article citation ↗"] : []),
       ...(fragment?.validationState === "valid" ? [ru ? "Цитата найдена в снимке" : "Quote found in snapshot"] : []),
     ];
+    const displayNodeLabel = (node.type === "MISSING_EVIDENCE" || node.type === "COUNTERCLAIM")
+      ? message(node.label)
+      : node.label;
     return <aside className="detail-drawer">
       <div className="drawer-top"><span className="drawer-label">{label(node.type)}</span>{quickJump}</div>
-      <h2>{node.label}</h2>
+      <h2>{displayNodeLabel}</h2>
       <ul className="signal-list">{provenanceSignals.map((sig) => <li key={sig} className="signal-pill">{sig}</li>)}</ul>
       {fragment && <FragmentExcerpt fragment={fragment} claim={analysis.confirmedClaim} language={language}/>}
       <div className="drawer-primary-actions">
         {onOpenSnapshot && fragment && <button type="button" className="cobalt-action is-solid" onClick={onOpenSnapshot}>{ru ? "Показать в снимке" : "View in snapshot"}</button>}
         {source && <a href={source.canonicalUrl} target="_blank" rel="noreferrer">{t("openSource")} ↗</a>}
       </div>
+      {renderCitationLinks}
       {renderWhatIfControl}
       {source && <SourceMetaCompact source={source}/>}
     </aside>;
@@ -1914,6 +2102,8 @@ function DetailDrawer({
       )}
     </div>
 
+    {renderCitationLinks}
+
     {renderWhatIfControl}
 
     {source && <SourceMetaCompact source={source}/>}
@@ -1964,13 +2154,13 @@ function DetailDrawer({
 }
 
 function SourceMetaCompact({ source }: { source: Analysis["sources"][number] }) {
-  const { label, language, t } = useLanguage();
+  const { label, language, message, t } = useLanguage();
   const ru = language === "ru";
   return <div className="source-detail">
     <span className="drawer-label">{t("source")}</span>
     <h3>{source.title ?? t("unknownSource")}</h3>
     <p>{source.domain} · {source.author ?? source.organization ?? t("unknownAuthor")} · {source.publishedAt ? formatDate(source.publishedAt, language) : t("unknownDate")}</p>
-    {source.roleExplanation && <p className="source-role-inline"><strong>{label(source.sourceKind)}:</strong> {source.roleExplanation}</p>}
+    {source.roleExplanation && <p className="source-role-inline"><strong>{label(source.sourceKind)}:</strong> {message(source.roleExplanation)}</p>}
     {source.summary && (
       <details className="source-summary-fold">
         <summary>{ru ? "Краткое содержание статьи (ориентир, не доказательство)" : "Article summary (orientation, not proof)"}</summary>
@@ -2001,6 +2191,7 @@ function CompactSourcesList({
   const ru = language === "ru";
   if (!analysis.sources.length) return null;
   const excludedBySourceId = new Map(excludedPages.filter((p) => p.sourceId).map((p) => [p.sourceId!, p]));
+  const { clusterBySourceId } = resolveSourceClusters(analysis);
 
   return <section className="compact-sources" aria-label={ru ? "Источники" : "Sources"}>
     <div className="section-heading">
@@ -2017,8 +2208,9 @@ function CompactSourcesList({
           : null;
         const excludedInfo = excludedBySourceId.get(source.id);
         const lineage = (analysis.sourceLineage ?? []).find((entry) => entry.sourceId === source.id);
+        const clusterId = clusterBySourceId.get(source.id);
         const isScenarioExcluded = excludedSourceIds.has(source.id);
-        const isGroupExcluded = Boolean(lineage && excludedClusterIds?.has(lineage.clusterId));
+        const isGroupExcluded = Boolean(clusterId && excludedClusterIds?.has(clusterId));
         const isCitedHop = Boolean(citedSourceIds?.has(source.id));
 
         return <li key={source.id} className={`compact-source-row ${isScenarioExcluded ? "is-scenario-excluded" : ""}`}>
@@ -2112,7 +2304,7 @@ function CollapsibleRunReport({
         {report?.searchQueries && report.searchQueries.length > 0 && (
           <span>{ru ? "Запрос:" : "Query:"} <b>{report.searchQueries.join(" | ")}</b></span>
         )}
-        {report?.quoteMode && <span>{ru ? "Режим цитат:" : "Quote mode:"} <b>{report.quoteMode}</b></span>}
+        {report?.quoteMode && <span>{ru ? "Режим цитат:" : "Quote mode:"} <b>{label(report.quoteMode)}</b></span>}
         {!publicDemoMode && (onResetDemo || onCopyDemo) && (
           <div className="demo-audit-actions">
             {onCopyDemo && <button type="button" className="quiet small-action" onClick={onCopyDemo}>{ru ? "Копия для правок" : "Duplicate for editing"}</button>}
@@ -2151,7 +2343,7 @@ function CollapsibleRunReport({
             </dl>
           )}
           {report?.selectionNotes && report.selectionNotes.length > 0 && (
-            <p className="audit-selection-note">{report.selectionNotes.join(" ")}</p>
+            <p className="audit-selection-note">{report.selectionNotes.map((note) => message(note)).join(" ")}</p>
           )}
           <ol className="run-steps">
             {steps.map((step) => (
@@ -2159,8 +2351,8 @@ function CollapsibleRunReport({
                 <i className={`step-${step.status}`}/>
                 <div className="step-copy">
                   <div>
-                    {step.stage && <em className="step-stage">{step.stage}</em>}
-                    {step.outcomeCode && <code className="step-code">{step.outcomeCode}</code>}
+                    {step.stage && <em className="step-stage">{label(step.stage)}</em>}
+                    {step.outcomeCode && <code className="step-code">{label(step.outcomeCode)}</code>}
                     <span>{message(step.label)}</span>
                   </div>
                   {step.detail && <small>{message(step.detail)}</small>}

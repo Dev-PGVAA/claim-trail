@@ -76,8 +76,8 @@ export function EvidenceMap({
 
   const stageRef = useRef<HTMLDivElement>(null);
   const claimRef = useRef<HTMLButtonElement>(null);
-  const sourceRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
-  const fragmentRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const sourceRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const fragmentRefs = useRef<Map<string, HTMLElement>>(new Map());
   const [svgSize, setSvgSize] = useState({ width: 0, height: 0 });
   const [connectors, setConnectors] = useState<Connector[]>([]);
 
@@ -93,6 +93,27 @@ export function EvidenceMap({
     () => missingNode ? projection.visibleEdges.find((e) => e.fromNodeId === missingNode.id) ?? null : null,
     [missingNode, projection.visibleEdges],
   );
+  const citedBySourceMap = useMemo(() => {
+    const sourcesById = new Map(analysis.sources.map((s) => [s.id, s]));
+    const map = new Map<string, { id: string; domain: string; title: string }>();
+    for (const edge of analysis.edges) {
+      if (edge.relationType === "CITES") {
+        const citing = sourcesById.get(edge.fromNodeId);
+        if (citing && !map.has(edge.toNodeId)) {
+          map.set(edge.toNodeId, { id: citing.id, domain: citing.domain, title: citing.title ?? citing.domain });
+        }
+      }
+    }
+    for (const node of analysis.nodes) {
+      if (node.metadata?.discoveredViaCitationHop === true && typeof node.metadata?.citedBySourceId === "string" && !map.has(node.id)) {
+        const citing = sourcesById.get(node.metadata.citedBySourceId);
+        if (citing) {
+          map.set(node.id, { id: citing.id, domain: citing.domain, title: citing.title ?? citing.domain });
+        }
+      }
+    }
+    return map;
+  }, [analysis.nodes, analysis.edges, analysis.sources]);
   const citedSourceIds = useMemo(
     () => new Set([
       ...analysis.nodes.filter((n) => n.metadata?.discoveredViaCitationHop === true).map((n) => n.id),
@@ -287,6 +308,7 @@ export function EvidenceMap({
               const isExcluded = excludedSourceIds.has(arg.source.id);
               const isGroupExcluded = Boolean(excludedClusterIds?.has(arg.clusterId));
               const isCitedHop = citedSourceIds.has(arg.source.id);
+              const citedBy = citedBySourceMap.get(arg.source.id) ?? null;
               const crossLang = detectCrossLingual(analysis.confirmedClaim, arg.fragment.exactText);
 
               return (
@@ -311,7 +333,11 @@ export function EvidenceMap({
                         {String(arg.index).padStart(2, "0")} · {label(arg.source.sourceKind)}
                       </span>
                       {isCitedHop && (
-                        <span className="route-hop-tag">{ru ? "ПО ССЫЛКЕ ↗" : "CITED ↗"}</span>
+                        <span className="route-hop-tag" title={citedBy ? (ru ? `Найден по ссылке из ${citedBy.title}` : `Followed from ${citedBy.title}`) : undefined}>
+                          {citedBy
+                            ? (ru ? `ИЗ ${citedBy.domain} ↗` : `FROM ${citedBy.domain} ↗`)
+                            : (ru ? "ПО ССЫЛКЕ ↗" : "CITED ↗")}
+                        </span>
                       )}
                       {arg.isDuplicateCopy && (
                         <span className="route-copy-tag">{ru ? "КОПИЯ В ГРУППЕ" : "GROUP COPY"}</span>
@@ -327,56 +353,50 @@ export function EvidenceMap({
                     </span>
                   </button>
 
-                  {/* Column 2: Verified Fragment + Relation */}
-                  <button
+                  {/* Column 2: Verified Fragment + Relation (valid non-nested button markup) */}
+                  <article
                     ref={(el) => {
                       if (el) fragmentRefs.current.set(arg.edge.id, el);
                       else fragmentRefs.current.delete(arg.edge.id);
                     }}
-                    type="button"
                     className={`route-node route-node-fragment rel-${arg.edge.relationType.toLowerCase()} ${isSelectedEdge || isSelectedFragment ? "is-selected" : ""}`}
-                    aria-pressed={isSelectedEdge || isSelectedFragment}
                     onMouseEnter={() => setHovered({ kind: "edge", id: arg.edge.id })}
                     onMouseLeave={() => setHovered(null)}
-                    onClick={() => onSelect({ kind: "edge", id: arg.edge.id })}
                   >
-                    <div className="route-node-top">
-                      <RelationBadge relation={arg.edge.relationType} manual={arg.edge.createdBy === "manual"} />
-                      <span className="route-verified-tag">
-                        {crossLang
-                          ? (ru ? `Оригинал (${crossLang.toUpperCase()}) · в снимке` : `Original (${crossLang.toUpperCase()}) · exact`)
-                          : arg.fragment.matchMethod === "normalized_whitespace_case"
-                            ? (ru ? "В снимке (пробелы/регистр)" : "In snapshot (ws/case)")
-                            : (ru ? "В снимке дословно" : "Verbatim in snapshot")}
-                      </span>
-                    </div>
-                    <p className="route-fragment-text">“{arg.fragment.exactText}”</p>
+                    <button
+                      type="button"
+                      className="route-node-body"
+                      aria-pressed={isSelectedEdge || isSelectedFragment}
+                      onClick={() => onSelect({ kind: "edge", id: arg.edge.id })}
+                    >
+                      <div className="route-node-top">
+                        <RelationBadge relation={arg.edge.relationType} manual={arg.edge.createdBy === "manual"} />
+                        <span className="route-verified-tag">
+                          {crossLang
+                            ? (ru ? `Оригинал (${crossLang.toUpperCase()}) · в снимке` : `Original (${crossLang.toUpperCase()}) · exact`)
+                            : arg.fragment.matchMethod === "normalized_whitespace_case"
+                              ? (ru ? "В снимке (пробелы/регистр)" : "In snapshot (ws/case)")
+                              : (ru ? "В снимке дословно" : "Verbatim in snapshot")}
+                        </span>
+                      </div>
+                      <p className="route-fragment-text">“{arg.fragment.exactText}”</p>
+                    </button>
                     <div className="route-node-foot">
                       <span>{arg.source.domain}</span>
                       {onToggleExcludeGroup && (
-                        <span
-                          role="button"
-                          tabIndex={0}
+                        <button
+                          type="button"
                           className={`route-inline-whatif ${isGroupExcluded ? "is-excluded" : ""}`}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onToggleExcludeGroup(arg.source.id);
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === "Enter" || event.key === " ") {
-                              event.preventDefault();
-                              event.stopPropagation();
-                              onToggleExcludeGroup(arg.source.id);
-                            }
-                          }}
+                          aria-pressed={isGroupExcluded}
+                          onClick={() => onToggleExcludeGroup(arg.source.id)}
                         >
                           {isGroupExcluded
                             ? (ru ? "✓ Вернуть группу" : "✓ Restore group")
                             : (ru ? "Без этого источника" : "Without this source")}
-                        </span>
+                        </button>
                       )}
                     </div>
-                  </button>
+                  </article>
                 </div>
               );
             })}

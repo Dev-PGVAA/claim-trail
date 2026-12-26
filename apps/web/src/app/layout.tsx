@@ -6,10 +6,17 @@ import { AppShell } from "@/components/app-shell";
 import { LanguageProvider, type Language } from "@/components/i18n";
 import "./styles.css";
 
-export const metadata: Metadata = {
-  title: "Claim Trail",
-  description: "An auditable workspace for claim evidence and provenance.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies();
+  const saved = cookieStore.get("claim-trail-language")?.value;
+  const ru = saved !== "en";
+  return {
+    title: ru ? "Claim Trail — От утверждения к первоисточнику" : "Claim Trail — Evidence, with a route back",
+    description: ru
+      ? "Проверяемая рабочая среда для трассировки утверждений до первоисточников и точных цитат."
+      : "An auditable workspace for claim evidence and provenance.",
+  };
+}
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const cookieStore = await cookies();
