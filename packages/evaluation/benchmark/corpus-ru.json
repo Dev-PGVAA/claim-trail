@@ -1,0 +1,115 @@
+[
+  {
+    "id": "ru-un-charter",
+    "claim": "Устав ООН вступил в силу 24 октября 1945 года.",
+    "publisher": "ООН",
+    "sources": [
+      "https://www.un.org/ru/about-us/un-charter/",
+      "https://www.un.org/ru/about-us/un-charter"
+    ],
+    "anchor": "вступил в силу 24 октября 1945 года",
+    "tags": ["duplicate-url"]
+  },
+  {
+    "id": "ru-un-admission",
+    "claim": "Для рекомендации о приёме нового члена ООН нужны голоса как минимум девяти членов Совета Безопасности при отсутствии голосов против от постоянных членов.",
+    "publisher": "ООН",
+    "sources": ["https://www.un.org/ru/about-us/about-un-membership"],
+    "anchor": "9 из 15 членов Совета"
+  },
+  {
+    "id": "ru-un-south-sudan",
+    "claim": "Южный Судан стал 193-м членом ООН 14 июля 2011 года.",
+    "publisher": "ООН",
+    "sources": ["https://www.un.org/ru/about-us/membership-of-principal-un-organs"],
+    "anchor": "14 июля 2011 года Южный Судан"
+  },
+  {
+    "id": "ru-un-icj",
+    "claim": "В Международном суде ООН предусмотрено 15 судейских мест.",
+    "publisher": "ООН",
+    "sources": ["https://www.un.org/ru/about-us/un-charter/statute-of-the-international-court-of-justice"],
+    "anchor": "Суд состоит из пятнадцати членов"
+  },
+  {
+    "id": "ru-un-san-francisco",
+    "claim": "В июне 1945 года Устав ООН подписали представители 50 стран.",
+    "publisher": "ООН",
+    "sources": ["https://www.un.org/ru/about-us/history-of-the-un/preparatory-years"],
+    "anchor": "подписан представителями 50 стран"
+  },
+  {
+    "id": "ru-who-cholera",
+    "claim": "Возбудителем холеры служит бактерия Vibrio cholerae.",
+    "publisher": "ВОЗ",
+    "sources": ["https://www.who.int/ru/news-room/fact-sheets/detail/cholera/"],
+    "anchor": "бактерия Vibrio cholerae"
+  },
+  {
+    "id": "ru-who-drinking-water",
+    "claim": "Свинец может попадать в питьевую воду из материалов водопровода.",
+    "publisher": "ВОЗ",
+    "sources": ["https://www.who.int/ru/news-room/fact-sheets/detail/drinking-water"],
+    "anchor": "из материалов водопроводных конструкций"
+  },
+  {
+    "id": "ru-who-physical-activity",
+    "claim": "ВОЗ включает ходьбу в распространённые виды физической активности.",
+    "publisher": "ВОЗ",
+    "sources": ["https://www.who.int/ru/news-room/fact-sheets/detail/physical-activity"],
+    "anchor": "физической активности относятся ходьба"
+  },
+  {
+    "id": "ru-who-malaria",
+    "claim": "Ряд экспресс-тестов на малярию выявляет антигены HRP2 и HRP3.",
+    "publisher": "ВОЗ",
+    "sources": ["https://www.who.int/ru/news-room/fact-sheets/detail/malaria"],
+    "anchor": "HRP2 и HRP3"
+  },
+  {
+    "id": "ru-un-greenhouse-gases",
+    "claim": "Парниковые газы удерживают часть солнечного тепла у Земли.",
+    "publisher": "ООН",
+    "sources": ["https://www.un.org/ru/global-issues/climate-change"],
+    "anchor": "удерживая часть солнечного тепла"
+  },
+  {
+    "id": "ru-un-paris",
+    "claim": "Парижское соглашение по климату датируется 2015 годом.",
+    "publisher": "ООН",
+    "sources": ["https://www.un.org/ru/climatechange"],
+    "anchor": "Парижском соглашении 2015 года"
+  },
+  {
+    "id": "ru-un-renewables",
+    "claim": "ООН определяет возобновляемую энергию через естественное пополнение источника быстрее, чем его расходуют.",
+    "publisher": "ООН",
+    "sources": ["https://www.un.org/ru/climatechange/what-is-renewable-energy"],
+    "anchor": "превышающей скорость ее потребления"
+  },
+  {
+    "id": "ru-un-funding",
+    "claim": "Программы и фонды ООН финансируются добровольными взносами.",
+    "publisher": "ООН",
+    "sources": ["https://www.un.org/ru/about-us/"],
+    "anchor": "финансируются за счет добровольных"
+  },
+  {
+    "id": "ru-un-members",
+    "claim": "В справочнике ООН «Голубая книга» приведены контакты всех 193 государств-членов.",
+    "publisher": "ООН",
+    "sources": ["https://www.un.org/ru/about-us/member-states"],
+    "anchor": "контактную информацию о всех 193 государствах"
+  },
+  {
+    "id": "ru-un-udhr",
+    "claim": "Статья 1 Всеобщей декларации прав человека закрепляет равенство людей в достоинстве и правах от рождения.",
+    "publisher": "ООН",
+    "sources": [
+      "https://www.un.org/ru/about-us/universal-declaration-of-human-rights/",
+      "https://www.un.org/ru/documents/decl_conv/declarations/declhr.shtml"
+    ],
+    "anchor": "равными в своем достоинстве и правах",
+    "tags": ["republication"]
+  }
+]

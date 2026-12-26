@@ -4,7 +4,7 @@
 
 Large language models can classify a claim and produce plausible quotations without preserving enough provenance to audit whether a quote exists verbatim in a saved source or whether repeated articles trace back to one publication group. Claim Trail tests a narrower provenance-first pipeline (`pipelineVersion: 3.1.0`): the server segments saved page snapshots into numbered contiguous passages, a structured classifier selects a passage ID and relation (or explicitly reports no relevant passage), and every accepted fragment is re-validated to an exact half-open UTF-16 substring `readableText.slice(start, end)`. Publication copies and reprints are grouped before counting argument-bearing groups, and readers can inspect sensitivity through a pure client-side “What changes without this source?” recalculation.
 
-This note documents the architecture, the **15 offline contract fixtures + 1 standalone instructional counterfactual demo** (`contract-suite-3.1.0`), and the blinded empirical protocol required before claiming open-web generalization. Offline contract checks verify implementation invariants only; they are **not** presented as a live-LLM accuracy benchmark.
+This note documents the architecture, the **15 offline contract fixtures + 1 standalone instructional counterfactual demo** (`contract-suite-3.1.0`), and the results of a five-claim blinded retrieval and citation-feasibility sprint. Offline contract checks verify implementation invariants only; they are **not** presented as a live-LLM accuracy benchmark.
 
 ## 1. Research question
 
@@ -26,11 +26,24 @@ We strictly separate three layers in `packages/evaluation` and `/evaluation`:
 
 1. **Structural contract checks (`contract-suite-3.1.0`):** 15 version-controlled offline fixtures with explicit `(fragment, relation, explanation)` specifications, verifying exact node counts, primary-source states, valid relation sets, zero contradictory reuse of identical text, and 100% resolved PROV JSON-LD links.
 2. **Controlled mechanism illustrations:** Real code paths executed on stored inputs—testing the verbatim gate against deliberate paraphrases/number mutations, running `calculateEvidenceSummary` with and without cluster deduplication on copy/derived scenarios, verifying pure counterfactual transitions on the fictional instructional demo (`demo:bridge-opening-what-if`), and confirming that `applyCorrection` blocks turning a fragment-less gap into `SUPPORTS`/`REFUTES`.
-3. **Live empirical measurements (pending):** The blinded 5-case AVeriTeC sprint (`docs/feasibility-sprint.md`, gold labels sealed in `averitec-gold-sealed.ts`), same-configuration live latency tracking, and a live negative-results register.
+3. **Blinded live feasibility sprint:** Each of the five AVeriTeC claims was run without a supplied source URL. Local SearXNG was unavailable. The production fetcher attempted 39 candidate URLs after a Tavily error triggered Wikipedia/Europe PMC search and retrieved zero usable sources. A repeated diagnostic pass observed Tavily recovery and retrieved one snapshot in 40 fetch attempts with a fixed Wikipedia API fallback. The five primary and five diagnostic indexed analyses all finished partial with insufficient evidence. [Protocol and run records](feasibility-sprint.md)
+
+### 3.1 Observed coverage loss
+
+On the one paired snapshot, which concerned New Zealand's Food Bill, indexed passage selection correctly abstained given the displayed passages. The 40-passage cap omitted the section discussing the bill. The verbatim baseline saw that section, proposed a quotation, and the gate accepted the literal UTF-16 range `[2190, 2402)`. A blind manual review judged the quotation genuine and its `REFUTES` relation appropriate for the secondary article's account of the bill. This demonstrates that the two input formats can have different evidentiary coverage even on the same saved page.
+
+The sprint decision is **narrow**. Use these results to test retrieval readiness and indexed passage coverage before expanding the sample. With one paired citation and zero rejected quotes, the sprint cannot estimate fabricated-quote filtering or argument-loss rates. Gold labels remain sealed, and no dataset score was calculated.
 
 ## 4. Threats to validity & boundaries
 
 - Contract fixtures are authored with knowledge of the implementation; passing 15/15 verifies code invariants, not real-world precision or recall.
 - Publication grouping (`canonicalUrl`, SHA-256, Jaccard `>= 0.72` reprint / `>= 0.90` duplicate) catches copies and close syndication, but two independently written articles can still paraphrase the same underlying primary study.
-- Direct text matching does not prove that a model's relation label is semantically faithful—which is why the blinded evaluation scores **quote existence** and **relation accuracy** separately.
+- Text matching establishes quote existence. Semantic relation judgments require a separate check against the passage and its source context.
+- The diagnostic search and fetching conditions differed from the primary pass. Both passes were dominated by transport failures, and the single paired call compared different model-visible spans. Timing and coverage from this run cannot establish a provider-latency baseline or isolate the effect of validation. Manual judgments came from one reviewer.
 - Public internet demos must run with `PUBLIC_DEMO_MODE=true` so personal history, external fetches, writes, and local VPN Fake-IP DNS support remain disabled.
+
+## 5. Public-corpus benchmark
+
+A versioned corpus contains 45 AVeriTeC development claims and 15 Russian-language claims from UN and WHO publications. The five blinded sprint claims were excluded by claim text before sampling. The December 26, 2026 run recovered 37 of 79 distinct supplied URLs, with at least one readable page for 33 of 60 claims. Retrieval and extraction took a median of 274 ms across all URL attempts. A same-page URL pair formed one cluster. Two editions of the Universal Declaration of Human Rights remained separate at Jaccard 0.665, below the 0.72 threshold.
+
+The paired comparison reused verbatim proposals from Groq `openai/gpt-oss-20b`. Four page classifications completed across three English claims. The fifth ended with HTTP 429 and the remaining 32 readable claim–page pairs were skipped. Both proposed quotations were found in the saved text, so the gate rejected 0/2. The baseline and gated pipeline each matched two corpus labels and produced micro F1 of 0.063 and macro F1 of 0.033 over all 60 claims, with unclassified claims counted as abstentions. Retrieval losses and rate limiting dominate those scores. Three completed cases fall below the ten-case threshold for reporting model latency. The supplied URLs and shared verbatim prompts define the scope of this measurement. [Benchmark protocol and results](benchmark.md)

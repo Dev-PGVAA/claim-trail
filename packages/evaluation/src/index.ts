@@ -242,7 +242,7 @@ export function evaluateBenchmark(analyses: Analysis[] = []) {
     negativeResults: negativeResults(analyses),
     expansionTarget: {
       current: cases.length,
-      next: "5 blinded AVeriTeC methodology runs, then 40-50 independently annotated live claims",
+      next: "Repeat the paired run with working retrieval and identical visible passages before scaling to independently annotated live claims",
       averitecStatus: averitecSprint.status,
     },
   };

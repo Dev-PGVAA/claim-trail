@@ -1,0 +1,2724 @@
+{
+  "sprintVersion": "averitec-blind-five-2026-12-26",
+  "decision": "narrow",
+  "goldStatus": "sealed",
+  "execution": {
+    "entryPoint": "runLiveAnalysis (server pipeline via Bun)",
+    "directSourceUrlsSupplied": false,
+    "customSearchQueriesSupplied": false,
+    "localSearxngPreflight": "connection refused",
+    "model": "groq:openai/gpt-oss-20b",
+    "primary": "Tavily opt-in with built-in public-knowledge fallback and stock article fetcher",
+    "diagnostic": "Same setup, with fixed English Wikipedia API fallback after local DNS EAI_AGAIN",
+    "baseline": "Same classified snapshots, project Groq verbatim prompt and validateFragment gate. Separately timed.",
+    "fetchBudget": 8,
+    "baseClassificationBudget": 4,
+    "manualReview": "Single reviewer, blind to gold, independent of automatic model labels and validation. No second-annotator agreement measurement."
+  },
+  "primary": [
+    {
+      "caseId": "averitec-sean-connery-apple",
+      "claim": "In a letter to Steve Jobs, Sean Connery refused to appear in an apple commercial.",
+      "analysisId": "d5f18ea9-8667-491a-9884-1fa6183788c4",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:40:09.624Z",
+        "completedAt": "2026-12-26T16:40:10.853Z",
+        "durationMs": 1232,
+        "searchProvider": "open-knowledge:wikipedia+europepmc",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 7,
+        "fetchedSources": 0,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:09.624Z",
+            "completedAt": "2026-12-26T16:40:09.882Z",
+            "durationMs": 258,
+            "sourceId": null,
+            "detail": "Search provider returned 403.",
+            "outcomeCode": "search_failed"
+          },
+          {
+            "id": "step:2",
+            "stage": "search",
+            "label": "Open-knowledge fallback (Wikipedia + Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:40:09.882Z",
+            "completedAt": "2026-12-26T16:40:10.747Z",
+            "durationMs": 865,
+            "sourceId": null,
+            "detail": "7 candidate URLs found",
+            "outcomeCode": "search_fallback"
+          },
+          {
+            "id": "step:3",
+            "stage": "fetch",
+            "label": "Sean Lennon — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:10.844Z",
+            "completedAt": "2026-12-26T16:40:10.850Z",
+            "durationMs": 6,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:4",
+            "stage": "fetch",
+            "label": "Steve Jobs (book) — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:10.850Z",
+            "completedAt": "2026-12-26T16:40:10.851Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "Steve Wozniak — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:10.851Z",
+            "completedAt": "2026-12-26T16:40:10.851Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "Tim Cook — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:10.851Z",
+            "completedAt": "2026-12-26T16:40:10.852Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "Letter — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:10.852Z",
+            "completedAt": "2026-12-26T16:40:10.852Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "David Letterman — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:10.852Z",
+            "completedAt": "2026-12-26T16:40:10.853Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "Letter case — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:10.853Z",
+            "completedAt": "2026-12-26T16:40:10.853Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "In a letter to Steve Jobs, Sean Connery refused to appear in an apple commercial."
+        ],
+        "candidateCount": 7,
+        "fetchAttempts": 7,
+        "classifiedSources": 0,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Ranked 7 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          6,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "classify": [],
+        "evidence": []
+      },
+      "sources": [],
+      "fetchAttempts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Sean_Lennon",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Steve_Jobs_(book)",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Steve_Wozniak",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Tim_Cook",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Letter",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/David_Letterman",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Letter_case",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:09.624Z",
+          "status": 403,
+          "durationMs": 192,
+          "query": "In a letter to Steve Jobs, Sean Connery refused to appear in an apple commercial."
+        },
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:09.816Z",
+          "status": 403,
+          "durationMs": 66,
+          "query": "In a letter to Steve Jobs, Sean Connery refused to appear in an apple commercial."
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:09.883Z",
+          "status": 200,
+          "durationMs": 465,
+          "query": "letter"
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:09.884Z",
+          "status": 200,
+          "durationMs": 482,
+          "query": "letter steve jobs sean connery"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:09.884Z",
+          "status": 200,
+          "durationMs": 482,
+          "query": "letter Steve Jobs Sean Connery refused OPEN_ACCESS:Y"
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:10.366Z",
+          "status": 200,
+          "durationMs": 376,
+          "query": "Steve Jobs Sean"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:10.747Z",
+          "status": 200,
+          "durationMs": 89,
+          "query": "letter Steve Jobs Sean Connery refused OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [],
+      "indexedAcceptedFragments": [],
+      "verbatim": [],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    },
+    {
+      "caseId": "averitec-trump-taxes-2017",
+      "claim": "Donald Trump paid $750 in federal income taxes in 2017.",
+      "analysisId": "22c58fa9-eb11-40f1-91a9-751c9a60f85a",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:40:10.859Z",
+        "completedAt": "2026-12-26T16:40:11.628Z",
+        "durationMs": 770,
+        "searchProvider": "open-knowledge:wikipedia+europepmc",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 8,
+        "fetchedSources": 0,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:10.859Z",
+            "completedAt": "2026-12-26T16:40:10.992Z",
+            "durationMs": 133,
+            "sourceId": null,
+            "detail": "Search provider returned 403.",
+            "outcomeCode": "search_failed"
+          },
+          {
+            "id": "step:2",
+            "stage": "search",
+            "label": "Open-knowledge fallback (Wikipedia + Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:40:10.992Z",
+            "completedAt": "2026-12-26T16:40:11.454Z",
+            "durationMs": 462,
+            "sourceId": null,
+            "detail": "11 candidate URLs found",
+            "outcomeCode": "search_fallback"
+          },
+          {
+            "id": "step:3",
+            "stage": "search",
+            "label": "Scientific primary search (Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:40:11.454Z",
+            "completedAt": "2026-12-26T16:40:11.616Z",
+            "durationMs": 162,
+            "sourceId": null,
+            "detail": "Donald Trump paid $750 in federal income taxes in 2017. (3)",
+            "outcomeCode": "scientific_search"
+          },
+          {
+            "id": "step:4",
+            "stage": "fetch",
+            "label": "Donald Trump — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:11.620Z",
+            "completedAt": "2026-12-26T16:40:11.622Z",
+            "durationMs": 2,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "Abstracts from the 2017 Society of General Internal Medicine Annual Meeting.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:11.622Z",
+            "completedAt": "2026-12-26T16:40:11.624Z",
+            "durationMs": 2,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "Donald Trump sexual misconduct allegations — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:11.624Z",
+            "completedAt": "2026-12-26T16:40:11.625Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "Chemical carcinogens: a review of the science and its associated principles. U.S. Interagency Staff Group on Carcinogens.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:11.625Z",
+            "completedAt": "2026-12-26T16:40:11.625Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "Wealth of Donald Trump — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:11.625Z",
+            "completedAt": "2026-12-26T16:40:11.626Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "Abstracts from the 2021 Annual Meeting of the Society of General Internal Medicine.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:11.626Z",
+            "completedAt": "2026-12-26T16:40:11.626Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:10",
+            "stage": "fetch",
+            "label": "Trump National Doral Miami — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:11.627Z",
+            "completedAt": "2026-12-26T16:40:11.628Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:11",
+            "stage": "fetch",
+            "label": "The East-West Divide in Response to COVID-19.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:11.628Z",
+            "completedAt": "2026-12-26T16:40:11.628Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "Donald Trump paid $750 in federal income taxes in 2017."
+        ],
+        "candidateCount": 11,
+        "fetchAttempts": 8,
+        "classifiedSources": 0,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Added 2 open-access peer-reviewed candidates from Europe PMC using \"Donald Trump paid $750 in federal income taxes in 2017.\".",
+          "Ranked 11 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          2,
+          2,
+          1,
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "classify": [],
+        "evidence": []
+      },
+      "sources": [],
+      "fetchAttempts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Donald_Trump",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5391321/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Donald_Trump_sexual_misconduct_allegations",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1474412/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Wealth_of_Donald_Trump",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8299734/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Trump_National_Doral_Miami",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8196471/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:10.859Z",
+          "status": 403,
+          "durationMs": 66,
+          "query": "Donald Trump paid $750 in federal income taxes in 2017."
+        },
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:10.926Z",
+          "status": 403,
+          "durationMs": 66,
+          "query": "Donald Trump paid $750 in federal income taxes in 2017."
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:10.992Z",
+          "status": 200,
+          "durationMs": 236,
+          "query": "donald"
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:10.992Z",
+          "status": 200,
+          "durationMs": 462,
+          "query": "donald trump paid federal income"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:10.992Z",
+          "status": 200,
+          "durationMs": 177,
+          "query": "Donald Trump paid 750 federal income OPEN_ACCESS:Y"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:11.455Z",
+          "status": 200,
+          "durationMs": 161,
+          "query": "Donald Trump paid 750 federal income OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [],
+      "indexedAcceptedFragments": [],
+      "verbatim": [],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    },
+    {
+      "caseId": "averitec-mail-ballots-weeks",
+      "claim": "Mail-in ballot counting would continue for weeks after November 3, 2020.",
+      "analysisId": "5acacd3d-8690-4c45-b91f-320010dddba1",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:40:11.631Z",
+        "completedAt": "2026-12-26T16:40:12.344Z",
+        "durationMs": 713,
+        "searchProvider": "open-knowledge:wikipedia+europepmc",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 8,
+        "fetchedSources": 0,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:11.631Z",
+            "completedAt": "2026-12-26T16:40:11.767Z",
+            "durationMs": 136,
+            "sourceId": null,
+            "detail": "Search provider returned 403.",
+            "outcomeCode": "search_failed"
+          },
+          {
+            "id": "step:2",
+            "stage": "search",
+            "label": "Open-knowledge fallback (Wikipedia + Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:40:11.767Z",
+            "completedAt": "2026-12-26T16:40:12.246Z",
+            "durationMs": 479,
+            "sourceId": null,
+            "detail": "11 candidate URLs found",
+            "outcomeCode": "search_fallback"
+          },
+          {
+            "id": "step:3",
+            "stage": "search",
+            "label": "Scientific primary search (Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:40:12.246Z",
+            "completedAt": "2026-12-26T16:40:12.339Z",
+            "durationMs": 93,
+            "sourceId": null,
+            "detail": "Mail-in ballot counting would continue for weeks after November 3, 2020. (3)",
+            "outcomeCode": "scientific_search"
+          },
+          {
+            "id": "step:4",
+            "stage": "fetch",
+            "label": "2020 United States presidential election — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:12.340Z",
+            "completedAt": "2026-12-26T16:40:12.341Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "Environmental pollutants and disease in American children: estimates of morbidity, mortality, and costs for lead poisoning, asthma, cancer, and developmental disabilities.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:12.341Z",
+            "completedAt": "2026-12-26T16:40:12.341Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "Mail-in ballot fraud — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:12.341Z",
+            "completedAt": "2026-12-26T16:40:12.342Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "A mixed methods and triangulation model for increasing the accuracy of adherence and sexual behaviour data: the Microbicides Development Programme.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:12.342Z",
+            "completedAt": "2026-12-26T16:40:12.342Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "Electronic voting in the United States — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:12.342Z",
+            "completedAt": "2026-12-26T16:40:12.343Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "May your drug price be evergreen.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:12.343Z",
+            "completedAt": "2026-12-26T16:40:12.343Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:10",
+            "stage": "fetch",
+            "label": "Mail-in-a-Box — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:12.343Z",
+            "completedAt": "2026-12-26T16:40:12.343Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:11",
+            "stage": "fetch",
+            "label": "Effect of blending Jersey and Holstein-Friesian milk on Cheddar cheese processing, composition, and quality.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:12.343Z",
+            "completedAt": "2026-12-26T16:40:12.344Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "Mail-in ballot counting would continue for weeks after November 3, 2020."
+        ],
+        "candidateCount": 11,
+        "fetchAttempts": 8,
+        "classifiedSources": 0,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Added 2 open-access peer-reviewed candidates from Europe PMC using \"Mail-in ballot counting would continue for weeks after November 3, 2020.\".",
+          "Ranked 11 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          1,
+          0,
+          1,
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        "classify": [],
+        "evidence": []
+      },
+      "sources": [],
+      "fetchAttempts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/2020_United_States_presidential_election",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1240919/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Mail-in_ballot_fraud",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2908129/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Electronic_voting_in_the_United_States",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6534750/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Mail-in-a-Box",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7522615/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:11.631Z",
+          "status": 403,
+          "durationMs": 69,
+          "query": "Mail-in ballot counting would continue for weeks after November 3, 2020."
+        },
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:11.700Z",
+          "status": 403,
+          "durationMs": 67,
+          "query": "Mail-in ballot counting would continue for weeks after November 3, 2020."
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:11.767Z",
+          "status": 200,
+          "durationMs": 249,
+          "query": "mail-in"
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:11.767Z",
+          "status": 200,
+          "durationMs": 478,
+          "query": "mail-in ballot counting continue weeks"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:11.767Z",
+          "status": 200,
+          "durationMs": 148,
+          "query": "Mail-in ballot counting would continue for OPEN_ACCESS:Y"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:12.246Z",
+          "status": 200,
+          "durationMs": 91,
+          "query": "Mail-in ballot counting would continue for OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [],
+      "indexedAcceptedFragments": [],
+      "verbatim": [],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    },
+    {
+      "caseId": "averitec-nz-food-bill",
+      "claim": "New Zealand's new Food Bill bans gardening.",
+      "analysisId": "a2006498-4c8c-4617-93d9-f7d3dbf340f4",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:40:12.348Z",
+        "completedAt": "2026-12-26T16:40:13.286Z",
+        "durationMs": 938,
+        "searchProvider": "open-knowledge:wikipedia+europepmc",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 8,
+        "fetchedSources": 0,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:12.348Z",
+            "completedAt": "2026-12-26T16:40:12.483Z",
+            "durationMs": 135,
+            "sourceId": null,
+            "detail": "Search provider returned 403.",
+            "outcomeCode": "search_failed"
+          },
+          {
+            "id": "step:2",
+            "stage": "search",
+            "label": "Open-knowledge fallback (Wikipedia + Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:40:12.483Z",
+            "completedAt": "2026-12-26T16:40:13.076Z",
+            "durationMs": 593,
+            "sourceId": null,
+            "detail": "11 candidate URLs found",
+            "outcomeCode": "search_fallback"
+          },
+          {
+            "id": "step:3",
+            "stage": "search",
+            "label": "Scientific primary search (Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:40:13.076Z",
+            "completedAt": "2026-12-26T16:40:13.276Z",
+            "durationMs": 200,
+            "sourceId": null,
+            "detail": "New Zealand's new Food Bill bans gardening. (3)",
+            "outcomeCode": "scientific_search"
+          },
+          {
+            "id": "step:4",
+            "stage": "fetch",
+            "label": "New Zealand Food Safety — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.281Z",
+            "completedAt": "2026-12-26T16:40:13.282Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "Global, regional, and national life expectancy, all-cause mortality, and cause-specific mortality for 249 causes of death, 1980-2015: a systematic analysis for the Global Burden of Disease Study 2015.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.282Z",
+            "completedAt": "2026-12-26T16:40:13.283Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "Food Act 2014 — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.283Z",
+            "completedAt": "2026-12-26T16:40:13.283Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "Health effects of dietary risks in 195 countries, 1990-2017: a systematic analysis for the Global Burden of Disease Study 2017.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.283Z",
+            "completedAt": "2026-12-26T16:40:13.283Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "Food Standards Australia New Zealand — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.284Z",
+            "completedAt": "2026-12-26T16:40:13.284Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "Global burden and strength of evidence for 88 risk factors in 204 countries and 811 subnational locations, 1990-2021: a systematic analysis for the Global Burden of Disease Study 2021.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.284Z",
+            "completedAt": "2026-12-26T16:40:13.285Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:10",
+            "stage": "fetch",
+            "label": "New Zealand cuisine — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.285Z",
+            "completedAt": "2026-12-26T16:40:13.285Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:11",
+            "stage": "fetch",
+            "label": "Spatial, temporal, and demographic patterns in prevalence of smoking tobacco use and attributable disease burden in 204 countries and territories, 1990-2019: a systematic analysis from the Global Burden of Disease Study 2019.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.285Z",
+            "completedAt": "2026-12-26T16:40:13.286Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "New Zealand's new Food Bill bans gardening."
+        ],
+        "candidateCount": 11,
+        "fetchAttempts": 8,
+        "classifiedSources": 0,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Added 2 open-access peer-reviewed candidates from Europe PMC using \"New Zealand's new Food Bill bans gardening.\".",
+          "Ranked 11 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          1,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        "classify": [],
+        "evidence": []
+      },
+      "sources": [],
+      "fetchAttempts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/New_Zealand_Food_Safety",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5388903/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Food_Act_2014",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6899507/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Food_Standards_Australia_New_Zealand",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11120204/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/New_Zealand_cuisine",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8223261/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:12.348Z",
+          "status": 403,
+          "durationMs": 68,
+          "query": "New Zealand's new Food Bill bans gardening."
+        },
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:12.416Z",
+          "status": 403,
+          "durationMs": 67,
+          "query": "New Zealand's new Food Bill bans gardening."
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:12.483Z",
+          "status": 200,
+          "durationMs": 232,
+          "query": "zealand"
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:12.483Z",
+          "status": 200,
+          "durationMs": 201,
+          "query": "zealand food bill bans gardening"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:12.483Z",
+          "status": 200,
+          "durationMs": 182,
+          "query": "New Zealand new Food Bill bans OPEN_ACCESS:Y"
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:12.715Z",
+          "status": 200,
+          "durationMs": 361,
+          "query": "Zealand Food Bill"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:13.077Z",
+          "status": 200,
+          "durationMs": 198,
+          "query": "New Zealand new Food Bill bans OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [],
+      "indexedAcceptedFragments": [],
+      "verbatim": [],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    },
+    {
+      "caseId": "averitec-border-barriers",
+      "claim": "Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed.",
+      "analysisId": "cfed420d-5521-4ec7-873f-1ca6c9055e1a",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:40:13.288Z",
+        "completedAt": "2026-12-26T16:40:13.947Z",
+        "durationMs": 660,
+        "searchProvider": "open-knowledge:wikipedia+europepmc",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 8,
+        "fetchedSources": 0,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.288Z",
+            "completedAt": "2026-12-26T16:40:13.425Z",
+            "durationMs": 137,
+            "sourceId": null,
+            "detail": "Search provider returned 403.",
+            "outcomeCode": "search_failed"
+          },
+          {
+            "id": "step:2",
+            "stage": "search",
+            "label": "Open-knowledge fallback (Wikipedia + Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:40:13.425Z",
+            "completedAt": "2026-12-26T16:40:13.841Z",
+            "durationMs": 416,
+            "sourceId": null,
+            "detail": "11 candidate URLs found",
+            "outcomeCode": "search_fallback"
+          },
+          {
+            "id": "step:3",
+            "stage": "search",
+            "label": "Scientific primary search (Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:40:13.841Z",
+            "completedAt": "2026-12-26T16:40:13.939Z",
+            "durationMs": 98,
+            "sourceId": null,
+            "detail": "Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed. (3)",
+            "outcomeCode": "scientific_search"
+          },
+          {
+            "id": "step:4",
+            "stage": "fetch",
+            "label": "Mexico–United States border crisis — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.940Z",
+            "completedAt": "2026-12-26T16:40:13.941Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "Border malaria associated with multidrug resistance on Thailand-Myanmar and Thailand-Cambodia borders: transmission dynamic, vulnerability, and surveillance.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.941Z",
+            "completedAt": "2026-12-26T16:40:13.942Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "Illegal immigration to the United States — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.942Z",
+            "completedAt": "2026-12-26T16:40:13.944Z",
+            "durationMs": 2,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "An ethnographic study of the social context of migrant health in the United States.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.944Z",
+            "completedAt": "2026-12-26T16:40:13.945Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "Mexico–United States border — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.945Z",
+            "completedAt": "2026-12-26T16:40:13.946Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "Advances and Challenges in Drone Detection and Classification Techniques: A State-of-the-Art Review.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.946Z",
+            "completedAt": "2026-12-26T16:40:13.946Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:10",
+            "stage": "fetch",
+            "label": "Mexico–United States border wall — Wikipedia",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.946Z",
+            "completedAt": "2026-12-26T16:40:13.947Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:11",
+            "stage": "fetch",
+            "label": "Digging for care-seeking behaviour among gold miners in the Guyana hinterland: a qualitative doer non-doer analysis of social and behavioural motivations for malaria testing and treatment.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:40:13.947Z",
+            "completedAt": "2026-12-26T16:40:13.947Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed."
+        ],
+        "candidateCount": 11,
+        "fetchAttempts": 8,
+        "classifiedSources": 0,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Added 2 open-access peer-reviewed candidates from Europe PMC using \"Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed.\".",
+          "Ranked 11 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          1,
+          1,
+          2,
+          1,
+          1,
+          0,
+          1,
+          0
+        ],
+        "classify": [],
+        "evidence": []
+      },
+      "sources": [],
+      "fetchAttempts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Mexico%E2%80%93United_States_border_crisis",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3707221/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Illegal_immigration_to_the_United_States",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1621098/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Mexico%E2%80%93United_States_border",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10780901/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/Mexico%E2%80%93United_States_border_wall",
+          "error": "getaddrinfo EAI_AGAIN en.wikipedia.org"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7336500/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:13.288Z",
+          "status": 403,
+          "durationMs": 67,
+          "query": "Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed."
+        },
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:40:13.355Z",
+          "status": 403,
+          "durationMs": 70,
+          "query": "Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed."
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:13.426Z",
+          "status": 200,
+          "durationMs": 289,
+          "query": "illegal"
+        },
+        {
+          "host": "en.wikipedia.org",
+          "startedAt": "2026-12-26T16:40:13.426Z",
+          "status": 200,
+          "durationMs": 414,
+          "query": "illegal border crossings decreased parts"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:13.426Z",
+          "status": 200,
+          "durationMs": 157,
+          "query": "Illegal border crossings decreased the parts OPEN_ACCESS:Y"
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:40:13.841Z",
+          "status": 200,
+          "durationMs": 98,
+          "query": "Illegal border crossings decreased the parts OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [],
+      "indexedAcceptedFragments": [],
+      "verbatim": [],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    }
+  ],
+  "diagnostic": [
+    {
+      "caseId": "averitec-sean-connery-apple",
+      "claim": "In a letter to Steve Jobs, Sean Connery refused to appear in an apple commercial.",
+      "analysisId": "b9167411-5e78-4282-9860-7faf6f5688ee",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:41:17.468Z",
+        "completedAt": "2026-12-26T16:41:19.077Z",
+        "durationMs": 1610,
+        "searchProvider": "tavily",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 8,
+        "fetchedSources": 0,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:17.469Z",
+            "completedAt": "2026-12-26T16:41:18.507Z",
+            "durationMs": 1038,
+            "sourceId": null,
+            "detail": "12 candidate URLs found",
+            "outcomeCode": "search_ok"
+          },
+          {
+            "id": "step:2",
+            "stage": "fetch",
+            "label": "Sean Connery letter to Steve Jobs rejecting offer to appear in Apple ad revealed as fake | Daily Mail Online",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:19.059Z",
+            "completedAt": "2026-12-26T16:41:19.066Z",
+            "durationMs": 7,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.dailymail.co.uk",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:3",
+            "stage": "fetch",
+            "label": "Sean Connery did not insult Steve Jobs by calling him salesman, viral letter is fake",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:19.066Z",
+            "completedAt": "2026-12-26T16:41:19.069Z",
+            "durationMs": 3,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.indiatoday.in",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:4",
+            "stage": "fetch",
+            "label": "Sean Connery never wrote a rude letter to Apple's Steve Jobs",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:19.069Z",
+            "completedAt": "2026-12-26T16:41:19.076Z",
+            "durationMs": 7,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.prokerala.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "No, Sean Connery Never Wrote a Rude letter to Apple's Steve Jobs | Movies News - News18",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:19.076Z",
+            "completedAt": "2026-12-26T16:41:19.076Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.news18.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "Sean Connery never wrote a rude letter to Apple's Steve Jobs",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:19.076Z",
+            "completedAt": "2026-12-26T16:41:19.076Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.dtnext.in",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "Sean Connery never wrote a rude letter to Apple's Steve Jobs",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:19.076Z",
+            "completedAt": "2026-12-26T16:41:19.077Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.tellychakkar.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "The late Sean Connery's letter to Steve Jobs is circulating on the Internet, but it has one big catch",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:19.077Z",
+            "completedAt": "2026-12-26T16:41:19.077Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.letemsvetemapplem.eu",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "Debunked Sean Connery-Steve Jobs Letter Resurfaces - InsideHook",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:19.077Z",
+            "completedAt": "2026-12-26T16:41:19.077Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.insidehook.com",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "In a letter to Steve Jobs, Sean Connery refused to appear in an apple commercial."
+        ],
+        "candidateCount": 12,
+        "fetchAttempts": 8,
+        "classifiedSources": 0,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Ranked 12 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          7,
+          3,
+          7,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "classify": [],
+        "evidence": []
+      },
+      "sources": [],
+      "fetchAttempts": [
+        {
+          "url": "https://www.dailymail.co.uk/news/article-2006317/Sean-Connery-letter-Steve-Jobs-rejecting-offer-appear-Apple-ad-revealed-fake.html",
+          "error": "getaddrinfo EAI_AGAIN www.dailymail.co.uk"
+        },
+        {
+          "url": "https://www.indiatoday.in/amp/technology/news/story/sean-connery-did-not-insult-steve-jobs-by-calling-him-salesman-viral-letter-is-fake-1737178-2020-11-02",
+          "error": "getaddrinfo EAI_AGAIN www.indiatoday.in"
+        },
+        {
+          "url": "https://www.prokerala.com/news/articles/a1097874.html",
+          "error": "getaddrinfo EAI_AGAIN www.prokerala.com"
+        },
+        {
+          "url": "https://www.news18.com/news/movies/no-sean-connery-never-wrote-a-rude-letter-to-apples-steve-jobs-3033398.html",
+          "error": "getaddrinfo EAI_AGAIN www.news18.com"
+        },
+        {
+          "url": "https://www.dtnext.in/sean-connery-never-wrote-a-rude-letter-to-apple-steve-jobs",
+          "error": "getaddrinfo EAI_AGAIN www.dtnext.in"
+        },
+        {
+          "url": "https://www.tellychakkar.com/tv/buzz/sean-connery-never-wrote-rude-letter-apples-steve-jobs-201102",
+          "error": "getaddrinfo EAI_AGAIN www.tellychakkar.com"
+        },
+        {
+          "url": "https://www.letemsvetemapplem.eu/en/2020/11/02/A-letter-from-the-late-Sean-Connery-to-Steve-is-circulating-on-the-internet.-jobsBut-there-is-one-big-problem-with-this.",
+          "error": "getaddrinfo EAI_AGAIN www.letemsvetemapplem.eu"
+        },
+        {
+          "url": "https://www.insidehook.com/culture/satirical-sean-connery-steve-jobs-letter-is-back",
+          "error": "getaddrinfo EAI_AGAIN www.insidehook.com"
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:41:17.469Z",
+          "status": 200,
+          "durationMs": 1029,
+          "query": "In a letter to Steve Jobs, Sean Connery refused to appear in an apple commercial."
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:41:18.508Z",
+          "status": 200,
+          "durationMs": 519,
+          "query": "letter Steve Jobs Sean Connery refused OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [],
+      "indexedAcceptedFragments": [],
+      "verbatim": [],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    },
+    {
+      "caseId": "averitec-trump-taxes-2017",
+      "claim": "Donald Trump paid $750 in federal income taxes in 2017.",
+      "analysisId": "2cfcac84-4bf2-492c-9a53-bc52853c6297",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:41:19.083Z",
+        "completedAt": "2026-12-26T16:41:20.015Z",
+        "durationMs": 932,
+        "searchProvider": "tavily",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 8,
+        "fetchedSources": 0,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:19.083Z",
+            "completedAt": "2026-12-26T16:41:19.786Z",
+            "durationMs": 703,
+            "sourceId": null,
+            "detail": "12 candidate URLs found",
+            "outcomeCode": "search_ok"
+          },
+          {
+            "id": "step:2",
+            "stage": "search",
+            "label": "Scientific primary search (Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:19.786Z",
+            "completedAt": "2026-12-26T16:41:20.008Z",
+            "durationMs": 222,
+            "sourceId": null,
+            "detail": "Donald Trump paid $750 in federal income taxes in 2017. (3)",
+            "outcomeCode": "scientific_search"
+          },
+          {
+            "id": "step:3",
+            "stage": "fetch",
+            "label": "Trump Paid $750 in Federal Income Taxes in 2017. Here’s the Math. - The New York Times",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:20.012Z",
+            "completedAt": "2026-12-26T16:41:20.014Z",
+            "durationMs": 2,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN web.archive.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:4",
+            "stage": "fetch",
+            "label": "Trump paid just $750 in federal income taxes in 2016 and 2017 after reporting millions in losses, report claims | The Independent",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:20.014Z",
+            "completedAt": "2026-12-26T16:41:20.014Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.independent.co.uk",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "Trump paid just $750 in federal income taxes in 2016 and 2017, NY Times reports | FOX 4 Dallas-Fort Worth",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:20.014Z",
+            "completedAt": "2026-12-26T16:41:20.014Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.fox4news.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "NY Times: Trump paid $750 in US income taxes in 2016, 2017",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:20.014Z",
+            "completedAt": "2026-12-26T16:41:20.014Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.yahoo.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "NY Times: Trump paid $750 in US income taxes in 2016, 2017",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:20.014Z",
+            "completedAt": "2026-12-26T16:41:20.014Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN finance.yahoo.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "Trump Paid Just $750 in Income Taxes the Year He Was Elected, Report Says",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:20.014Z",
+            "completedAt": "2026-12-26T16:41:20.015Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.thedailybeast.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "Donald Trump's tax totaled $US750 from 2016-2017: NYT report",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:20.015Z",
+            "completedAt": "2026-12-26T16:41:20.015Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.smh.com.au",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:10",
+            "stage": "fetch",
+            "label": "Report says Trump paid no income tax for 11 years - FT中文网",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:20.015Z",
+            "completedAt": "2026-12-26T16:41:20.015Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN cn.ft.com",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "Donald Trump paid $750 in federal income taxes in 2017."
+        ],
+        "candidateCount": 14,
+        "fetchAttempts": 8,
+        "classifiedSources": 0,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Added 2 open-access peer-reviewed candidates from Europe PMC using \"Donald Trump paid $750 in federal income taxes in 2017.\".",
+          "Ranked 14 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          2,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "classify": [],
+        "evidence": []
+      },
+      "sources": [],
+      "fetchAttempts": [
+        {
+          "url": "https://web.archive.org/web/20200930000000/https://www.nytimes.com/2020/09/29/us/trump-750-taxes.html",
+          "error": "getaddrinfo EAI_AGAIN web.archive.org"
+        },
+        {
+          "url": "https://www.independent.co.uk/news/world/americas/us-politics/trump-tax-returns-2016-2017-nyt-b655631.html",
+          "error": "getaddrinfo EAI_AGAIN www.independent.co.uk"
+        },
+        {
+          "url": "https://www.fox4news.com/news/trump-paid-just-750-in-federal-income-taxes-in-2016-and-2017-ny-times-reports",
+          "error": "getaddrinfo EAI_AGAIN www.fox4news.com"
+        },
+        {
+          "url": "https://www.yahoo.com/news/ny-times-trump-paid-750-045202437.html",
+          "error": "getaddrinfo EAI_AGAIN www.yahoo.com"
+        },
+        {
+          "url": "https://finance.yahoo.com/news/ny-times-trump-paid-750-214154920.html",
+          "error": "getaddrinfo EAI_AGAIN finance.yahoo.com"
+        },
+        {
+          "url": "https://www.thedailybeast.com/trump-paid-just-dollar1500-in-income-taxes-in-2016-and-2017-report-says",
+          "error": "getaddrinfo EAI_AGAIN www.thedailybeast.com"
+        },
+        {
+          "url": "https://www.smh.com.au/world/north-america/donald-trump-paid-just-750-in-income-taxes-in-2016-2017-report-20200928-p55zsz.html",
+          "error": "getaddrinfo EAI_AGAIN www.smh.com.au"
+        },
+        {
+          "url": "https://cn.ft.com/story/001089631/en",
+          "error": "getaddrinfo EAI_AGAIN cn.ft.com"
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:41:19.083Z",
+          "status": 200,
+          "durationMs": 703,
+          "query": "Donald Trump paid $750 in federal income taxes in 2017."
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:41:19.786Z",
+          "status": 200,
+          "durationMs": 216,
+          "query": "Donald Trump paid 750 federal income OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [],
+      "indexedAcceptedFragments": [],
+      "verbatim": [],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    },
+    {
+      "caseId": "averitec-mail-ballots-weeks",
+      "claim": "Mail-in ballot counting would continue for weeks after November 3, 2020.",
+      "analysisId": "42b4164b-a1c8-4616-9ada-ade026ab97eb",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:41:20.017Z",
+        "completedAt": "2026-12-26T16:41:21.009Z",
+        "durationMs": 992,
+        "searchProvider": "tavily",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 8,
+        "fetchedSources": 0,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:20.017Z",
+            "completedAt": "2026-12-26T16:41:20.827Z",
+            "durationMs": 810,
+            "sourceId": null,
+            "detail": "12 candidate URLs found",
+            "outcomeCode": "search_ok"
+          },
+          {
+            "id": "step:2",
+            "stage": "search",
+            "label": "Scientific primary search (Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:20.827Z",
+            "completedAt": "2026-12-26T16:41:21.008Z",
+            "durationMs": 181,
+            "sourceId": null,
+            "detail": "Mail-in ballot counting would continue for weeks after November 3, 2020. (3)",
+            "outcomeCode": "scientific_search"
+          },
+          {
+            "id": "step:3",
+            "stage": "fetch",
+            "label": "[PDF] Report on November 3, 2020 Election",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:21.008Z",
+            "completedAt": "2026-12-26T16:41:21.009Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN elections.maryland.gov",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:4",
+            "stage": "fetch",
+            "label": "An hour-by-hour guide to election night and when to expect results in the days and weeks following | Pulse Ghana",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:21.009Z",
+            "completedAt": "2026-12-26T16:41:21.009Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.pulse.com.gh",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "When will your ballot be counted in the 2020 election? A look at what goes into the tallying process - ABC News",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:21.009Z",
+            "completedAt": "2026-12-26T16:41:21.009Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN abcnews.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "How mail-in voting could delay results in the U.S. election for days — or weeks | CBC News",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:21.009Z",
+            "completedAt": "2026-12-26T16:41:21.009Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.cbc.ca",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "Counting Michigan's 2024 election results will be easier this year, clerk says | FOX 2 Detroit",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:21.009Z",
+            "completedAt": "2026-12-26T16:41:21.009Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.fox2detroit.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "Appendix A",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:21.009Z",
+            "completedAt": "2026-12-26T16:41:21.009Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.supremecourt.gov",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "Early voting: Some Pennsylvania counties will count mail-in ballots last | CNN Politics",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:21.009Z",
+            "completedAt": "2026-12-26T16:41:21.009Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.cnn.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:10",
+            "stage": "fetch",
+            "label": "Emergency Election Cases: Whether Absentee Ballots in Minnesota Mailed by Election Day but Received Later Should be Counted",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:21.009Z",
+            "completedAt": "2026-12-26T16:41:21.009Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.fjc.gov",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "Mail-in ballot counting would continue for weeks after November 3, 2020."
+        ],
+        "candidateCount": 14,
+        "fetchAttempts": 8,
+        "classifiedSources": 0,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Added 2 open-access peer-reviewed candidates from Europe PMC using \"Mail-in ballot counting would continue for weeks after November 3, 2020.\".",
+          "Ranked 14 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "classify": [],
+        "evidence": []
+      },
+      "sources": [],
+      "fetchAttempts": [
+        {
+          "url": "https://elections.maryland.gov/press_room/2020_stats/Nov%203%20Election%20Report_Final.pdf",
+          "error": "getaddrinfo EAI_AGAIN elections.maryland.gov"
+        },
+        {
+          "url": "https://www.pulse.com.gh/story/an-hour-by-hour-guide-to-election-night-and-when-to-expect-results-in-the-days-and-2024081122223673193",
+          "error": "getaddrinfo EAI_AGAIN www.pulse.com.gh"
+        },
+        {
+          "url": "https://abcnews.com/Politics/ballot-counted-2020-election-tallying-process/story",
+          "error": "getaddrinfo EAI_AGAIN abcnews.com"
+        },
+        {
+          "url": "https://www.cbc.ca/news/world/mail-in-voting-explainer-1.5770262",
+          "error": "getaddrinfo EAI_AGAIN www.cbc.ca"
+        },
+        {
+          "url": "https://www.fox2detroit.com/news/counting-michigans-2024-election-results-will-be-easier-year-clerk-says.amp",
+          "error": "getaddrinfo EAI_AGAIN www.fox2detroit.com"
+        },
+        {
+          "url": "https://www.supremecourt.gov/DocketPDF/20/20-542/160042/20201107132122917_Appendix.pdf",
+          "error": "getaddrinfo EAI_AGAIN www.supremecourt.gov"
+        },
+        {
+          "url": "https://www.cnn.com/2020/10/28/politics/early-voting-ballot-count-pennsylvania-2020/index.html",
+          "error": "getaddrinfo EAI_AGAIN www.cnn.com"
+        },
+        {
+          "url": "https://www.fjc.gov/sites/default/files/materials/10/EE-MN-0-20-cv-2030-Carson.pdf",
+          "error": "getaddrinfo EAI_AGAIN www.fjc.gov"
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:41:20.017Z",
+          "status": 200,
+          "durationMs": 810,
+          "query": "Mail-in ballot counting would continue for weeks after November 3, 2020."
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:41:20.827Z",
+          "status": 200,
+          "durationMs": 180,
+          "query": "Mail-in ballot counting would continue for OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [],
+      "indexedAcceptedFragments": [],
+      "verbatim": [],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    },
+    {
+      "caseId": "averitec-nz-food-bill",
+      "claim": "New Zealand's new Food Bill bans gardening.",
+      "analysisId": "ebc64c04-0893-4a52-a131-8a812adb0e63",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:41:21.010Z",
+        "completedAt": "2026-12-26T16:41:23.169Z",
+        "durationMs": 2165,
+        "searchProvider": "tavily",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 8,
+        "fetchedSources": 1,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:21.010Z",
+            "completedAt": "2026-12-26T16:41:21.874Z",
+            "durationMs": 864,
+            "sourceId": null,
+            "detail": "12 candidate URLs found",
+            "outcomeCode": "search_ok"
+          },
+          {
+            "id": "step:2",
+            "stage": "search",
+            "label": "Scientific primary search (Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:21.874Z",
+            "completedAt": "2026-12-26T16:41:21.970Z",
+            "durationMs": 96,
+            "sourceId": null,
+            "detail": "New Zealand's new Food Bill bans gardening. (3)",
+            "outcomeCode": "scientific_search"
+          },
+          {
+            "id": "step:3",
+            "stage": "fetch",
+            "label": "Gardening in New Zealand — Wikipedia",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:21.974Z",
+            "completedAt": "2026-12-26T16:41:22.400Z",
+            "durationMs": 426,
+            "sourceId": "source:947b7ae2-d0d1-4468-ab2a-7d91e52d0690",
+            "detail": "3134 characters saved",
+            "outcomeCode": "fetch_ok"
+          },
+          {
+            "id": "step:4",
+            "stage": "classify",
+            "label": "Gardening in New Zealand — Wikipedia",
+            "status": "skipped",
+            "startedAt": "2026-12-26T16:41:22.400Z",
+            "completedAt": "2026-12-26T16:41:23.167Z",
+            "durationMs": 767,
+            "sourceId": "source:947b7ae2-d0d1-4468-ab2a-7d91e52d0690",
+            "detail": "No relevant passage in this article",
+            "outcomeCode": "no_relevant_quote"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "New Zealand's 'new' Food Bill doesn't ban gardening | AAP",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:23.167Z",
+            "completedAt": "2026-12-26T16:41:23.168Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.aap.com.au",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "Food Bill in New Zealand Takes Away Human Right to Grow Food | GreenMedInfo",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:23.168Z",
+            "completedAt": "2026-12-26T16:41:23.168Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN greenmedinfo.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "New Zealand to make gardening illegal | Tree of Souls",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:23.168Z",
+            "completedAt": "2026-12-26T16:41:23.169Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN tree-of-souls.net",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "New Zealand Gardening Law Hoax | Know Your Meme",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:23.169Z",
+            "completedAt": "2026-12-26T16:41:23.169Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN knowyourmeme.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "Food Bill Blues – Organic NZ",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:23.169Z",
+            "completedAt": "2026-12-26T16:41:23.169Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN organicnz.org.nz",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:10",
+            "stage": "fetch",
+            "label": "Are Gardens Illegal In New Zealand",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:23.169Z",
+            "completedAt": "2026-12-26T16:41:23.169Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN receivinghelpdesk.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:11",
+            "stage": "fetch",
+            "label": "New Food Bill Introduced in New Zealand | Food Safety News",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:23.169Z",
+            "completedAt": "2026-12-26T16:41:23.169Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.foodsafetynews.com",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "New Zealand's new Food Bill bans gardening."
+        ],
+        "candidateCount": 14,
+        "fetchAttempts": 8,
+        "classifiedSources": 1,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Added 2 open-access peer-reviewed candidates from Europe PMC using \"New Zealand's new Food Bill bans gardening.\".",
+          "Ranked 14 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          426,
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "classify": [
+          767
+        ],
+        "evidence": []
+      },
+      "sources": [
+        {
+          "id": "source:947b7ae2-d0d1-4468-ab2a-7d91e52d0690",
+          "title": "Gardening in New Zealand — Wikipedia",
+          "retrievedAt": "2026-12-26T16:41:22.400Z",
+          "publishedAt": "2026-12-10T07:16:16.000Z",
+          "contentHash": "a20842d747e90c6d78089cbb496a4590a0337457e83c0674681ea73b2980cf67",
+          "httpStatus": 200,
+          "canonicalUrl": "https://en.wikipedia.org/wiki/Gardening_in_New_Zealand",
+          "snapshotLengthUtf16": 3134
+        }
+      ],
+      "fetchAttempts": [
+        {
+          "url": "https://en.wikipedia.org/wiki/Gardening_in_New_Zealand",
+          "primaryError": "getaddrinfo EAI_AGAIN en.wikipedia.org",
+          "diagnosticFallback": "fixed-en-wikipedia-api",
+          "finalUrl": "https://en.wikipedia.org/wiki/Gardening_in_New_Zealand",
+          "httpStatus": 200
+        },
+        {
+          "url": "https://www.aap.com.au/factcheck/new-zealands-new-food-bill-doesnt-ban-gardening",
+          "error": "getaddrinfo EAI_AGAIN www.aap.com.au"
+        },
+        {
+          "url": "https://greenmedinfo.com/blog/food-bill-new-zealand-takes-away-human-right-grow-food",
+          "error": "getaddrinfo EAI_AGAIN greenmedinfo.com"
+        },
+        {
+          "url": "https://tree-of-souls.net/threads/new-zealand-to-make-gardening-illegal.4643",
+          "error": "getaddrinfo EAI_AGAIN tree-of-souls.net"
+        },
+        {
+          "url": "https://knowyourmeme.com/memes/new-zealand-gardening-law-hoax",
+          "error": "getaddrinfo EAI_AGAIN knowyourmeme.com"
+        },
+        {
+          "url": "https://organicnz.org.nz/magazine-articles/food-bill-blues",
+          "error": "getaddrinfo EAI_AGAIN organicnz.org.nz"
+        },
+        {
+          "url": "https://receivinghelpdesk.com/ask/are-gardens-illegal-in-new-zealand",
+          "error": "getaddrinfo EAI_AGAIN receivinghelpdesk.com"
+        },
+        {
+          "url": "https://www.foodsafetynews.com/2010/06/new-food-bill-introduced-in-new-zealand",
+          "error": "getaddrinfo EAI_AGAIN www.foodsafetynews.com"
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:41:21.010Z",
+          "status": 200,
+          "durationMs": 772,
+          "query": "New Zealand's new Food Bill bans gardening."
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:41:21.874Z",
+          "status": 200,
+          "durationMs": 94,
+          "query": "New Zealand new Food Bill bans OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [
+        {
+          "sourceId": "source:947b7ae2-d0d1-4468-ab2a-7d91e52d0690",
+          "durationMs": 766,
+          "modelCalls": [
+            {
+              "host": "api.groq.com",
+              "startedAt": "2026-12-26T16:41:22.405Z",
+              "status": 200,
+              "durationMs": 757,
+              "finishReason": "stop",
+              "raw": "{\"explanation\":\"None of the provided passages mention a new Food Bill or any legislation that bans gardening. The text focuses on gardening popularity, surveys, and lists of gardens and horticultural activities.\",\"noRelevantPassage\":true,\"passageId\":null,\"relation\":\"INSUFFICIENT\",\"sourceRole\":\"unknown\",\"sourceRoleExplanation\":\"The document provides general information about gardening in New Zealand but does not contain any primary or secondary source regarding legislation.\",\"summary\":\"The passages discuss the popularity of gardening, a survey of participation, and provide lists of various gardens, garden events, and horticultural figures, but contain no reference to a new Food Bill or any ban on gardening.\"}"
+            }
+          ],
+          "modelProposal": {
+            "outcome": "no_relevant_quote",
+            "relation": "INSUFFICIENT",
+            "explanation": "None of the provided passages mention a new Food Bill or any legislation that bans gardening. The text focuses on gardening popularity, surveys, and lists of gardens and horticultural activities.",
+            "summary": "The passages discuss the popularity of gardening, a survey of participation, and provide lists of various gardens, garden events, and horticultural figures, but contain no reference to a new Food Bill or any ban on gardening.",
+            "sourceRole": "unknown",
+            "sourceRoleExplanation": "The document provides general information about gardening in New Zealand but does not contain any primary or secondary source regarding legislation."
+          },
+          "shownPassageRanges": [
+            {
+              "id": "P1",
+              "start": 0,
+              "end": 46
+            },
+            {
+              "id": "P2",
+              "start": 47,
+              "end": 178
+            },
+            {
+              "id": "P3",
+              "start": 179,
+              "end": 260
+            },
+            {
+              "id": "P4",
+              "start": 261,
+              "end": 415
+            },
+            {
+              "id": "P5",
+              "start": 417,
+              "end": 430
+            },
+            {
+              "id": "P6",
+              "start": 431,
+              "end": 445
+            },
+            {
+              "id": "P7",
+              "start": 446,
+              "end": 464
+            },
+            {
+              "id": "P8",
+              "start": 465,
+              "end": 487
+            },
+            {
+              "id": "P9",
+              "start": 488,
+              "end": 506
+            },
+            {
+              "id": "P10",
+              "start": 507,
+              "end": 516
+            },
+            {
+              "id": "P11",
+              "start": 517,
+              "end": 537
+            },
+            {
+              "id": "P12",
+              "start": 538,
+              "end": 564
+            },
+            {
+              "id": "P13",
+              "start": 566,
+              "end": 591
+            },
+            {
+              "id": "P14",
+              "start": 592,
+              "end": 616
+            },
+            {
+              "id": "P15",
+              "start": 617,
+              "end": 638
+            },
+            {
+              "id": "P16",
+              "start": 639,
+              "end": 667
+            },
+            {
+              "id": "P17",
+              "start": 668,
+              "end": 691
+            },
+            {
+              "id": "P18",
+              "start": 692,
+              "end": 718
+            },
+            {
+              "id": "P19",
+              "start": 719,
+              "end": 735
+            },
+            {
+              "id": "P20",
+              "start": 736,
+              "end": 755
+            },
+            {
+              "id": "P21",
+              "start": 756,
+              "end": 774
+            },
+            {
+              "id": "P22",
+              "start": 775,
+              "end": 800
+            },
+            {
+              "id": "P23",
+              "start": 802,
+              "end": 818
+            },
+            {
+              "id": "P24",
+              "start": 819,
+              "end": 841
+            },
+            {
+              "id": "P25",
+              "start": 842,
+              "end": 861
+            },
+            {
+              "id": "P26",
+              "start": 863,
+              "end": 875
+            },
+            {
+              "id": "P27",
+              "start": 876,
+              "end": 897
+            },
+            {
+              "id": "P28",
+              "start": 898,
+              "end": 918
+            },
+            {
+              "id": "P29",
+              "start": 919,
+              "end": 943
+            },
+            {
+              "id": "P30",
+              "start": 945,
+              "end": 980
+            },
+            {
+              "id": "P31",
+              "start": 982,
+              "end": 1052
+            },
+            {
+              "id": "P32",
+              "start": 1053,
+              "end": 1062
+            },
+            {
+              "id": "P33",
+              "start": 1063,
+              "end": 1078
+            },
+            {
+              "id": "P34",
+              "start": 1079,
+              "end": 1099
+            },
+            {
+              "id": "P35",
+              "start": 1100,
+              "end": 1125
+            },
+            {
+              "id": "P36",
+              "start": 1126,
+              "end": 1148
+            },
+            {
+              "id": "P37",
+              "start": 1149,
+              "end": 1161
+            },
+            {
+              "id": "P38",
+              "start": 1162,
+              "end": 1175
+            },
+            {
+              "id": "P39",
+              "start": 1177,
+              "end": 1203
+            },
+            {
+              "id": "P40",
+              "start": 1204,
+              "end": 1416
+            }
+          ]
+        }
+      ],
+      "indexedAcceptedFragments": [],
+      "verbatim": [
+        {
+          "durationMs": 663,
+          "result": {
+            "outcome": "classified",
+            "relation": "REFUTES",
+            "exactText": "The post was in fact referring to a 2010 bill that was passed into law as the Food Act 2014, which specifically excludes \"seeds... or other plant material intended for planting\" from the scope of the legislation.",
+            "matchMethod": "exact",
+            "explanation": "The document describes an online hoax claiming that a new Food Bill would ban home gardening and allow raids. It clarifies that the referenced bill was the 2010 Food Act 2014, which explicitly excludes seeds and plant material intended for planting from its scope, thereby disproving the claim that the bill bans gardening.",
+            "summary": "The article explains that a widely shared hoax claimed a new Food Bill would prohibit home gardening and allow food safety raids. It states the claim refers to the 2010 Food Act 2014, which actually excludes seeds and plant material intended for planting from its coverage, thus refuting the assertion that the bill bans gardening.",
+            "sourceRole": "secondary",
+            "sourceRoleExplanation": "The document reports on a hoax and cites the Food Act 2014 as the source of the confusion, rather than providing primary legislative text."
+          },
+          "sourceId": "source:947b7ae2-d0d1-4468-ab2a-7d91e52d0690",
+          "fragment": {
+            "id": "source:947b7ae2-d0d1-4468-ab2a-7d91e52d0690:verbatim",
+            "sourceId": "source:947b7ae2-d0d1-4468-ab2a-7d91e52d0690",
+            "exactText": "The post was in fact referring to a 2010 bill that was passed into law as the Food Act 2014, which specifically excludes \"seeds... or other plant material intended for planting\" from the scope of the legislation.",
+            "prefix": "ain authorisation to share home-grown plant matter, giving food safety officers the power to perform raids on property. ",
+            "suffix": " The blog post has largely been debunked as sensationalism.\n\n== Plants ==\nFeijoa sellowiana are popular garden plants in",
+            "validationState": "valid",
+            "explanation": "The document describes an online hoax claiming that a new Food Bill would ban home gardening and allow raids. It clarifies that the referenced bill was the 2010 Food Act 2014, which explicitly excludes seeds and plant material intended for planting from its scope, thereby disproving the claim that the bill bans gardening.",
+            "position": {
+              "start": 2190,
+              "end": 2402,
+              "startLine": 54,
+              "endLine": 54
+            },
+            "matchMethod": "exact"
+          },
+          "evidenceMs": 1,
+          "outcomeCode": "quote_validated",
+          "modelCalls": [
+            {
+              "host": "api.groq.com",
+              "startedAt": "2026-12-26T16:41:23.177Z",
+              "status": 200,
+              "durationMs": 663,
+              "finishReason": "stop",
+              "raw": "{\"relation\":\"REFUTES\",\"noRelevantPassage\":false,\"exactText\":\"The post was in fact referring to a 2010 bill that was passed into law as the Food Act 2014, which specifically excludes \\\"seeds... or other plant material intended for planting\\\" from the scope of the legislation.\",\"explanation\":\"The document describes an online hoax claiming that a new Food Bill would ban home gardening and allow raids. It clarifies that the referenced bill was the 2010 Food Act 2014, which explicitly excludes seeds and plant material intended for planting from its scope, thereby disproving the claim that the bill bans gardening.\",\"summary\":\"The article explains that a widely shared hoax claimed a new Food Bill would prohibit home gardening and allow food safety raids. It states the claim refers to the 2010 Food Act 2014, which actually excludes seeds and plant material intended for planting from its coverage, thus refuting the assertion that the bill bans gardening.\",\"sourceRole\":\"secondary\",\"sourceRoleExplanation\":\"The document reports on a hoax and cites the Food Act 2014 as the source of the confusion, rather than providing primary legislative text.\"}"
+            }
+          ]
+        }
+      ],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    },
+    {
+      "caseId": "averitec-border-barriers",
+      "claim": "Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed.",
+      "analysisId": "2475089d-8f67-406e-8db0-ed65b1481388",
+      "analysisStatus": "partial",
+      "evidenceStatus": "INSUFFICIENT",
+      "runReport": {
+        "startedAt": "2026-12-26T16:41:23.841Z",
+        "completedAt": "2026-12-26T16:41:25.245Z",
+        "durationMs": 1405,
+        "searchProvider": "tavily",
+        "modelProvider": "groq:openai/gpt-oss-20b",
+        "requestedSources": 8,
+        "fetchedSources": 0,
+        "validatedFragments": 0,
+        "steps": [
+          {
+            "id": "step:1",
+            "stage": "search",
+            "label": "Primary search (Tavily)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:23.841Z",
+            "completedAt": "2026-12-26T16:41:25.114Z",
+            "durationMs": 1273,
+            "sourceId": null,
+            "detail": "12 candidate URLs found",
+            "outcomeCode": "search_ok"
+          },
+          {
+            "id": "step:2",
+            "stage": "search",
+            "label": "Scientific primary search (Europe PMC)",
+            "status": "completed",
+            "startedAt": "2026-12-26T16:41:25.114Z",
+            "completedAt": "2026-12-26T16:41:25.241Z",
+            "durationMs": 127,
+            "sourceId": null,
+            "detail": "Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed. (3)",
+            "outcomeCode": "scientific_search"
+          },
+          {
+            "id": "step:3",
+            "stage": "fetch",
+            "label": "Twitter, Trump’s Wall and the Drop in Border Crossings",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:25.242Z",
+            "completedAt": "2026-12-26T16:41:25.244Z",
+            "durationMs": 2,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.voanews.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:4",
+            "stage": "fetch",
+            "label": "How many illegal crossings are attempted at the US-Mexico border each month? | USAFacts",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:25.244Z",
+            "completedAt": "2026-12-26T16:41:25.244Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.usafacts.org",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:5",
+            "stage": "fetch",
+            "label": "Border Wall Works: DHS Reports 78% Drop in Illegal Crossings - Daily Beltway",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:25.244Z",
+            "completedAt": "2026-12-26T16:41:25.245Z",
+            "durationMs": 1,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN dailybeltway.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:6",
+            "stage": "fetch",
+            "label": "Border malaria associated with multidrug resistance on Thailand-Myanmar and Thailand-Cambodia borders: transmission dynamic, vulnerability, and surveillance.",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:25.245Z",
+            "completedAt": "2026-12-26T16:41:25.245Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "The PMC article could not be retrieved through HTML or the official full-text endpoint.",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:7",
+            "stage": "fetch",
+            "label": "Illegal border crossings in FY26 less than what one Texas sector experienced under Biden",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:25.245Z",
+            "completedAt": "2026-12-26T16:41:25.245Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.yahoo.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:8",
+            "stage": "fetch",
+            "label": "Illegal border crossings in FY26 less than what one Texas sector experienced under Biden | National | themountaineer.com",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:25.245Z",
+            "completedAt": "2026-12-26T16:41:25.245Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.themountaineer.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:9",
+            "stage": "fetch",
+            "label": "Illegal crossings along U.S.-Mexico border plummet to lowest annual level since 1970 - CBS News",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:25.245Z",
+            "completedAt": "2026-12-26T16:41:25.245Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN www.cbsnews.com",
+            "outcomeCode": "fetch_failed"
+          },
+          {
+            "id": "step:10",
+            "stage": "fetch",
+            "label": "Illegal border crossings continue downward trend | WGNO.com",
+            "status": "failed",
+            "startedAt": "2026-12-26T16:41:25.245Z",
+            "completedAt": "2026-12-26T16:41:25.245Z",
+            "durationMs": 0,
+            "sourceId": null,
+            "detail": "getaddrinfo EAI_AGAIN wgno.com",
+            "outcomeCode": "fetch_failed"
+          }
+        ],
+        "searchQueries": [
+          "Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed."
+        ],
+        "candidateCount": 14,
+        "fetchAttempts": 8,
+        "classifiedSources": 0,
+        "quoteMode": "indexed_passage",
+        "selectionNotes": [
+          "Added 2 open-access peer-reviewed candidates from Europe PMC using \"Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed.\".",
+          "Ranked 14 candidates by keyword relevance, anti-SEO storefront demotion, and domain diversity."
+        ]
+      },
+      "durationMsByStage": {
+        "fetch": [
+          2,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "classify": [],
+        "evidence": []
+      },
+      "sources": [],
+      "fetchAttempts": [
+        {
+          "url": "https://www.voanews.com/a/fact-check-twitter-trumps-wall-and-the-drop-in-border-crossings/6742656.html",
+          "error": "getaddrinfo EAI_AGAIN www.voanews.com"
+        },
+        {
+          "url": "https://www.usafacts.org/answers/how-many-migrant-encounters-are-there-along-the-us-mexico-border/country/united-states",
+          "error": "getaddrinfo EAI_AGAIN www.usafacts.org"
+        },
+        {
+          "url": "https://dailybeltway.com/border-security/border-wall-works-dhs-reports-78-drop-in-illegal-crossings",
+          "error": "getaddrinfo EAI_AGAIN dailybeltway.com"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3707221/",
+          "error": "The PMC article could not be retrieved through HTML or the official full-text endpoint."
+        },
+        {
+          "url": "https://www.yahoo.com/news/us/articles/illegal-border-crossings-fy26-less-165700151.html",
+          "error": "getaddrinfo EAI_AGAIN www.yahoo.com"
+        },
+        {
+          "url": "https://www.themountaineer.com/news/national/illegal-border-crossings-in-fy26-less-than-what-one-texas-sector-experienced-under-biden/article_2367b9fb-32f6-590d-9522-ad5efad2e844.html",
+          "error": "getaddrinfo EAI_AGAIN www.themountaineer.com"
+        },
+        {
+          "url": "https://www.cbsnews.com/news/illegal-crossings-immigration-us-mexico-southern-border-lowest-level-1970-trump-dhs",
+          "error": "getaddrinfo EAI_AGAIN www.cbsnews.com"
+        },
+        {
+          "url": "https://wgno.com/news/laredo-sector-reports-90-spike-in-illegal-border-crossings",
+          "error": "getaddrinfo EAI_AGAIN wgno.com"
+        }
+      ],
+      "searchRequests": [
+        {
+          "host": "api.tavily.com",
+          "startedAt": "2026-12-26T16:41:23.842Z",
+          "status": 200,
+          "durationMs": 1270,
+          "query": "Illegal border crossings decreased in the parts of the US-Mexico border where barriers were deployed."
+        },
+        {
+          "host": "www.ebi.ac.uk",
+          "startedAt": "2026-12-26T16:41:25.114Z",
+          "status": 200,
+          "durationMs": 127,
+          "query": "Illegal border crossings decreased the parts OPEN_ACCESS:Y"
+        }
+      ],
+      "indexed": [],
+      "indexedAcceptedFragments": [],
+      "verbatim": [],
+      "indexedProvJsonLdInternalReferences": {
+        "ok": true,
+        "unresolvedIds": []
+      }
+    }
+  ],
+  "manualJudgments": {
+    "averitec-nz-food-bill": {
+      "analysisId": "ebc64c04-0893-4a52-a131-8a812adb0e63",
+      "sourceId": "source:947b7ae2-d0d1-4468-ab2a-7d91e52d0690",
+      "indexedPassageProposal": null,
+      "indexedQuoteExistence": "not applicable",
+      "indexedRelationAccuracy": "abstention appropriate for the 40 displayed passages",
+      "indexedWithinWindowMiss": false,
+      "indexedSnapshotLevelMiss": true,
+      "verbatimQuoteExistence": "exact",
+      "verbatimRelationAccuracy": "REFUTES is appropriate for the source's account of the named bill; this is secondary evidence and does not establish a legal conclusion independently",
+      "reason": "The selected sentence identifies the bill and an exemption for planting material. The surrounding discussion addresses the same gardening rumor. The passage was outside the indexed input and inside the verbatim input."
+    },
+    "otherCases": "No saved source, model proposal, or quote; manual existence and relation judgments unavailable."
+  }
+}

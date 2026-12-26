@@ -1,3 +1,7 @@
+# Recorded two-minute tour
+
+[Watch the tour](../assets/claim-trail-demo.mp4). The read-only recording follows a fictional bridge opening through conflicting sources, a graph, source removal, an Everest quotation, export choices and the evaluation boundary. The shorter interactive script below requires a writable local session.
+
 # 90-second demo script
 
 **0–10 s — Purpose.** “Claim Provenance Explorer maps a public claim to the evidence trail behind it. It does not claim to prove truth.”

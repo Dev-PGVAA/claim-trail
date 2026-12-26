@@ -1,0 +1,1608 @@
+{
+  "corpusVersion": "1.0.0",
+  "corpusSha256": "442e9992369f0232924863c5e0b376269c091ba85c3f4877d28dfbd438f8602e",
+  "snapshotSha256": "f6e7f02833ed1457c03ad375dac74bff143353e0282efd7406821ded668bd2ac",
+  "startedAt": "2026-12-26T16:43:48.243Z",
+  "completedAt": "2026-12-26T16:44:00.771Z",
+  "sourceRecovery": {
+    "distinctUrls": 79,
+    "outcomes": {
+      "redirect_or_url_policy": 12,
+      "readable_html": 37,
+      "http_403": 14,
+      "timeout": 2,
+      "suspected_paywall": 2,
+      "http_429": 1,
+      "http_410": 1,
+      "transport_error": 2,
+      "http_404": 3,
+      "short_text": 3,
+      "non_html": 1,
+      "size_limit": 1
+    },
+    "casesWithReadable": 33,
+    "casesWithEverySourceReadable": 29,
+    "readMedianMs": 270,
+    "allRequestsMedianMs": 274,
+    "russianAnchors": 15
+  },
+  "corpusRows": [
+    {
+      "id": "averitec-dev-224",
+      "tags": [],
+      "outcomes": [
+        "redirect_or_url_policy"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-198",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-13",
+      "tags": [],
+      "outcomes": [
+        "http_403"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-308",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-305",
+      "tags": [],
+      "outcomes": [
+        "readable_html",
+        "readable_html"
+      ],
+      "documents": 2,
+      "clusters": 2,
+      "similarity": 0.15868263473053892,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-75",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-357",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-161",
+      "tags": [],
+      "outcomes": [
+        "redirect_or_url_policy",
+        "timeout"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-392",
+      "tags": [],
+      "outcomes": [
+        "readable_html",
+        "redirect_or_url_policy"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-290",
+      "tags": [],
+      "outcomes": [
+        "http_403"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-205",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-155",
+      "tags": [],
+      "outcomes": [
+        "suspected_paywall"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-361",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-49",
+      "tags": [
+        "paywall-candidate"
+      ],
+      "outcomes": [
+        "http_403",
+        "http_429"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-234",
+      "tags": [
+        "misattribution"
+      ],
+      "outcomes": [
+        "http_403",
+        "redirect_or_url_policy"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-475",
+      "tags": [],
+      "outcomes": [
+        "redirect_or_url_policy",
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-318",
+      "tags": [],
+      "outcomes": [
+        "suspected_paywall"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-341",
+      "tags": [],
+      "outcomes": [
+        "http_410",
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-452",
+      "tags": [],
+      "outcomes": [
+        "http_403",
+        "http_403"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-265",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-379",
+      "tags": [],
+      "outcomes": [
+        "redirect_or_url_policy",
+        "http_403"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-403",
+      "tags": [],
+      "outcomes": [
+        "transport_error"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-121",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-472",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-491",
+      "tags": [],
+      "outcomes": [
+        "http_404"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-37",
+      "tags": [],
+      "outcomes": [
+        "redirect_or_url_policy"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-432",
+      "tags": [],
+      "outcomes": [
+        "http_403"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-99",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-441",
+      "tags": [],
+      "outcomes": [
+        "redirect_or_url_policy"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-259",
+      "tags": [],
+      "outcomes": [
+        "short_text",
+        "short_text"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-482",
+      "tags": [],
+      "outcomes": [
+        "redirect_or_url_policy",
+        "http_403"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-10",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-427",
+      "tags": [],
+      "outcomes": [
+        "http_403",
+        "http_404"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-60",
+      "tags": [],
+      "outcomes": [
+        "readable_html",
+        "readable_html"
+      ],
+      "documents": 2,
+      "clusters": 2,
+      "similarity": 0.14779270633397312,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-101",
+      "tags": [],
+      "outcomes": [
+        "redirect_or_url_policy"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-33",
+      "tags": [],
+      "outcomes": [
+        "timeout"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-496",
+      "tags": [],
+      "outcomes": [
+        "http_404",
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-428",
+      "tags": [],
+      "outcomes": [
+        "transport_error",
+        "http_403"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-59",
+      "tags": [],
+      "outcomes": [
+        "redirect_or_url_policy"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-186",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-26",
+      "tags": [],
+      "outcomes": [
+        "http_403",
+        "redirect_or_url_policy"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-68",
+      "tags": [],
+      "outcomes": [
+        "short_text"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-208",
+      "tags": [],
+      "outcomes": [
+        "http_403",
+        "non_html"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-498",
+      "tags": [],
+      "outcomes": [
+        "http_403"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "averitec-dev-210",
+      "tags": [],
+      "outcomes": [
+        "size_limit"
+      ],
+      "documents": 0,
+      "clusters": 0,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-charter",
+      "tags": [
+        "duplicate-url"
+      ],
+      "outcomes": [
+        "readable_html",
+        "readable_html"
+      ],
+      "documents": 2,
+      "clusters": 1,
+      "similarity": 1,
+      "lineage": [
+        {
+          "sourceId": "https://www.un.org/ru/about-us/un-charter",
+          "clusterId": "source-cluster:1:https://www.un.org/ru/about-us/un-charter/",
+          "canonicalSourceId": "https://www.un.org/ru/about-us/un-charter/",
+          "relation": "DUPLICATE",
+          "matchedBy": "canonical_url",
+          "confidence": 1
+        }
+      ]
+    },
+    {
+      "id": "ru-un-admission",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-south-sudan",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-icj",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-san-francisco",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-who-cholera",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-who-drinking-water",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-who-physical-activity",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-who-malaria",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-greenhouse-gases",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-paris",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-renewables",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-funding",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-members",
+      "tags": [],
+      "outcomes": [
+        "readable_html"
+      ],
+      "documents": 1,
+      "clusters": 1,
+      "similarity": null,
+      "lineage": []
+    },
+    {
+      "id": "ru-un-udhr",
+      "tags": [
+        "republication"
+      ],
+      "outcomes": [
+        "readable_html",
+        "readable_html"
+      ],
+      "documents": 2,
+      "clusters": 2,
+      "similarity": 0.6650246305418719,
+      "lineage": []
+    }
+  ],
+  "modelReport": {
+    "status": "partial",
+    "model": "groq:openai/gpt-oss-20b",
+    "attempted": 5,
+    "notAttempted": 32,
+    "failureCounts": {
+      "Structured model provider returned 429.": 1,
+      "not_attempted_rate_limit": 32
+    },
+    "casesWithModelResponse": 3,
+    "casesWithAllModelResponses": 3,
+    "citationValidity": 1,
+    "quoteRejectionRate": 0,
+    "proposedQuotes": 2,
+    "rejectedQuotes": 0,
+    "retainedClusterArguments": 2,
+    "completedModelCases": 3,
+    "medianModelCaseMs": null,
+    "classification": {
+      "all": {
+        "baseline": {
+          "n": 60,
+          "abstained": 57,
+          "perClass": {
+            "Supported": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 26,
+              "f1": 0.13333333333333333
+            },
+            "Refuted": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 16,
+              "f1": 0
+            },
+            "Conflicting Evidence/Cherrypicking": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 8,
+              "f1": 0
+            },
+            "Not Enough Evidence": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 8,
+              "f1": 0
+            }
+          },
+          "microF1": 0.06349206349206349,
+          "macroF1": 0.03333333333333333
+        },
+        "gated": {
+          "n": 60,
+          "abstained": 57,
+          "perClass": {
+            "Supported": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 26,
+              "f1": 0.13333333333333333
+            },
+            "Refuted": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 16,
+              "f1": 0
+            },
+            "Conflicting Evidence/Cherrypicking": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 8,
+              "f1": 0
+            },
+            "Not Enough Evidence": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 8,
+              "f1": 0
+            }
+          },
+          "microF1": 0.06349206349206349,
+          "macroF1": 0.03333333333333333
+        }
+      },
+      "en": {
+        "baseline": {
+          "n": 45,
+          "abstained": 42,
+          "perClass": {
+            "Supported": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 11,
+              "f1": 0.26666666666666666
+            },
+            "Refuted": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 16,
+              "f1": 0
+            },
+            "Conflicting Evidence/Cherrypicking": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 8,
+              "f1": 0
+            },
+            "Not Enough Evidence": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 8,
+              "f1": 0
+            }
+          },
+          "microF1": 0.08333333333333333,
+          "macroF1": 0.06666666666666667
+        },
+        "gated": {
+          "n": 45,
+          "abstained": 42,
+          "perClass": {
+            "Supported": {
+              "tp": 2,
+              "fp": 0,
+              "fn": 11,
+              "f1": 0.26666666666666666
+            },
+            "Refuted": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 16,
+              "f1": 0
+            },
+            "Conflicting Evidence/Cherrypicking": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 8,
+              "f1": 0
+            },
+            "Not Enough Evidence": {
+              "tp": 0,
+              "fp": 1,
+              "fn": 8,
+              "f1": 0
+            }
+          },
+          "microF1": 0.08333333333333333,
+          "macroF1": 0.06666666666666667
+        }
+      },
+      "ru": {
+        "baseline": {
+          "n": 15,
+          "abstained": 15,
+          "perClass": {
+            "Supported": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 15,
+              "f1": 0
+            },
+            "Refuted": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "f1": 0
+            },
+            "Conflicting Evidence/Cherrypicking": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "f1": 0
+            },
+            "Not Enough Evidence": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "f1": 0
+            }
+          },
+          "microF1": 0,
+          "macroF1": 0
+        },
+        "gated": {
+          "n": 15,
+          "abstained": 15,
+          "perClass": {
+            "Supported": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 15,
+              "f1": 0
+            },
+            "Refuted": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "f1": 0
+            },
+            "Conflicting Evidence/Cherrypicking": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "f1": 0
+            },
+            "Not Enough Evidence": {
+              "tp": 0,
+              "fp": 0,
+              "fn": 0,
+              "f1": 0
+            }
+          },
+          "microF1": 0,
+          "macroF1": 0
+        }
+      }
+    },
+    "comparisons": [
+      {
+        "id": "averitec-dev-224",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-198",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": "Supported",
+        "gated": "Supported",
+        "snapshotSources": 1,
+        "baselineSources": 1,
+        "validQuotes": 1,
+        "retainedClusterArguments": 1
+      },
+      {
+        "id": "averitec-dev-13",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-308",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": "Supported",
+        "gated": "Supported",
+        "snapshotSources": 1,
+        "baselineSources": 1,
+        "validQuotes": 1,
+        "retainedClusterArguments": 1
+      },
+      {
+        "id": "averitec-dev-305",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": "Not Enough Evidence",
+        "gated": "Not Enough Evidence",
+        "snapshotSources": 2,
+        "baselineSources": 2,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-75",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-357",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-161",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-392",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-290",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-205",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-155",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-361",
+        "language": "en",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-49",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-234",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-475",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-318",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-341",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-452",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-265",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-379",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-403",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-121",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-472",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-491",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-37",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-432",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-99",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-441",
+        "language": "en",
+        "gold": "Refuted",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-259",
+        "language": "en",
+        "gold": "Conflicting Evidence/Cherrypicking",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-482",
+        "language": "en",
+        "gold": "Conflicting Evidence/Cherrypicking",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-10",
+        "language": "en",
+        "gold": "Conflicting Evidence/Cherrypicking",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-427",
+        "language": "en",
+        "gold": "Conflicting Evidence/Cherrypicking",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-60",
+        "language": "en",
+        "gold": "Conflicting Evidence/Cherrypicking",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 2,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-101",
+        "language": "en",
+        "gold": "Conflicting Evidence/Cherrypicking",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-33",
+        "language": "en",
+        "gold": "Conflicting Evidence/Cherrypicking",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-496",
+        "language": "en",
+        "gold": "Conflicting Evidence/Cherrypicking",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-428",
+        "language": "en",
+        "gold": "Not Enough Evidence",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-59",
+        "language": "en",
+        "gold": "Not Enough Evidence",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-186",
+        "language": "en",
+        "gold": "Not Enough Evidence",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-26",
+        "language": "en",
+        "gold": "Not Enough Evidence",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-68",
+        "language": "en",
+        "gold": "Not Enough Evidence",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-208",
+        "language": "en",
+        "gold": "Not Enough Evidence",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-498",
+        "language": "en",
+        "gold": "Not Enough Evidence",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "averitec-dev-210",
+        "language": "en",
+        "gold": "Not Enough Evidence",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 0,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-charter",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 2,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-admission",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-south-sudan",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-icj",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-san-francisco",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-who-cholera",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-who-drinking-water",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-who-physical-activity",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-who-malaria",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-greenhouse-gases",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-paris",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-renewables",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-funding",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-members",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 1,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      },
+      {
+        "id": "ru-un-udhr",
+        "language": "ru",
+        "gold": "Supported",
+        "baseline": null,
+        "gated": null,
+        "snapshotSources": 2,
+        "baselineSources": 0,
+        "validQuotes": 0,
+        "retainedClusterArguments": 0
+      }
+    ]
+  }
+}

@@ -7,17 +7,21 @@ import { demoRu } from "./demo-copy";
 
 type Report = ReturnType<typeof evaluateBenchmark>;
 
+const sprintDocs = "https://github.com/Dev-PGVAA/claim-trail/blob/HEAD/docs/feasibility-sprint.md";
+const sprintResults = "https://github.com/Dev-PGVAA/claim-trail/blob/HEAD/artifacts/feasibility-sprint/results.json";
+
 export function EvaluationDashboard({ report }: { report: Report }) {
   const { label, language, message } = useLanguage();
   const ru = language === "ru";
+  const sprint = report.averitecSprint;
 
   return <div className="research-page evaluation-page">
     <header className="research-heading">
       <h1>{ru ? "Проверки контракта отдельно от живых измерений." : "Contract checks kept strictly separate from live measurements."}</h1>
       <p>
         {ru
-          ? `Эта страница разделяет три уровня: (1) автоматические проверки структуры на ${report.caseCount} сохранённых фикстурах, (2) контролируемые проверки механизмов на реальном коде и (3) незавершённый слепой прогон реальных утверждений. Офлайн-фикстуры не выдаются за сравнение с живыми LLM.`
-          : `This page separates three layers: (1) automated structural checks across ${report.caseCount} stored fixtures, (2) controlled mechanism runs on real code paths, and (3) unrun blinded live measurements. Offline fixtures are never presented as a live-LLM accuracy benchmark.`}
+          ? `Эта страница разделяет три уровня: (1) автоматические проверки структуры на ${report.caseCount} сохранённых фикстурах, (2) контролируемые проверки механизмов на реальном коде и (3) результаты слепого спринта по реальным утверждениям. Офлайн-фикстуры не выдаются за сравнение с живыми LLM.`
+          : `This page separates three layers: (1) automated structural checks across ${report.caseCount} stored fixtures, (2) controlled mechanism runs on real code paths, and (3) results from the blinded live feasibility sprint. Offline fixtures are never presented as a live-LLM accuracy benchmark.`}
       </p>
     </header>
 
@@ -140,18 +144,28 @@ export function EvaluationDashboard({ report }: { report: Report }) {
     </section>
 
     {/* Layer 3: Live measurements & blinded sprint */}
-    <section className="evaluation-table">
+    <section id="averitec-sprint" className="evaluation-table">
       <div className="section-heading">
         <div>
           <h2>{ru ? "3. Живые измерения: слепой спринт (5 кейсов AVeriTeC)" : "3. Live measurements: blinded sprint (5 AVeriTeC cases)"}</h2>
           <p>
             {ru
-              ? "Исследовательский вопрос: сколько ошибочных ссылок отсеивает требование дословной цитаты и сколько полезных аргументов при этом теряется? Эталонные метки запечатаны отдельно до фиксации результатов."
-              : report.averitecSprint.researchQuestion}
+              ? "Исследовательский вопрос: сколько ошибочных ссылок отсеивает требование дословной цитаты и сколько полезных аргументов при этом теряется?"
+              : sprint.researchQuestion}
           </p>
         </div>
-        <span>{label(report.averitecSprint.status)}</span>
+        <span>{ru ? "Сузить проверку" : "Narrow the evaluation"}</span>
       </div>
+      <p>
+        {ru
+          ? `Все ${sprint.cases.length} штатных анализов завершились частично. Из ${sprint.primary.fetchAttempts} попыток загрузки ни одна не дала пригодного снимка. Диагностический повтор сохранил ${sprint.diagnostic.usableSnapshots} снимок за ${sprint.diagnostic.fetchAttempts} попыток.`
+          : `All ${sprint.cases.length} primary analyses were partial. None of the ${sprint.primary.fetchAttempts} fetch attempts yielded a usable snapshot. The diagnostic repeat saved ${sprint.diagnostic.usableSnapshots} snapshot in ${sprint.diagnostic.fetchAttempts} attempts.`}
+      </p>
+      <p>
+        {ru
+          ? "В кейсе о продовольственном законопроекте Новой Зеландии лимит индексированного ввода исключил нужный абзац. Режим свободной цитаты увидел этот абзац и вернул одну дословную цитату. Эталонные метки остаются запечатанными."
+          : "For the New Zealand Food Bill claim, the indexed input cap excluded a relevant passage. The free-quote mode saw that passage and returned one verbatim match. Gold labels remain sealed."}
+      </p>
       <div className="table-scroll">
         <table>
           <thead>
@@ -159,22 +173,23 @@ export function EvaluationDashboard({ report }: { report: Report }) {
               <th>{ru ? "Код" : "ID"}</th>
               <th>{ru ? "Утверждение (слепой запуск)" : "Claim (blind run)"}</th>
               <th>{ru ? "Эталонная метка" : "Gold label"}</th>
-              <th>{ru ? "Статус прогона" : "Run status"}</th>
+              <th>{ru ? "Штатный прогон" : "Primary run"}</th>
             </tr>
           </thead>
           <tbody>
-            {report.averitecSprint.cases.map((item) => (
+            {sprint.cases.map((item) => (
               <tr key={item.id}>
                 <td><code>{item.id}</code></td>
                 <td>{item.claim}</td>
-                <td>{ru ? "Запечатано до завершения слепого прогона" : "Sealed until blind runs are logged"}</td>
-                <td>{label(report.averitecSprint.status)}</td>
+                <td>{ru ? "Запечатано" : "Sealed"}</td>
+                <td>{label(item.status)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <small>{report.averitecSprint.attribution}</small>
+      <p><a href={sprintDocs}>{ru ? "Протокол и разбор" : "Protocol and findings"}</a> · <a href={sprintResults}>{ru ? "Записи прогонов" : "Run records"}</a></p>
+      <small>{sprint.attribution}</small>
     </section>
 
     <section className="evaluation-table">
@@ -341,9 +356,9 @@ export function PublicProjectPage({ report }: { report: Report }) {
           <span role="cell">{ru ? "инвариант" : "invariant"}</span>
         </div>
         <div className="benchmark-row" role="row">
-          <strong role="cell">{ru ? "Слепой спринт AVeriTeC" : "Blind AVeriTeC sprint"}</strong>
-          <span role="cell">0/{report.averitecSprint.cases.length}</span>
-          <span role="cell">{ru ? "не запускался" : "not run"}</span>
+          <strong role="cell"><Link href="/evaluation#averitec-sprint">{ru ? "Слепой спринт AVeriTeC" : "Blind AVeriTeC sprint"}</Link></strong>
+          <span role="cell">{ru ? "Прогоны" : "Runs"} {report.averitecSprint.cases.length}/{report.averitecSprint.cases.length}</span>
+          <span role="cell">{ru ? "Все частичные" : "All partial"}</span>
         </div>
         <small>{report.benchmarkVersion} · {ru ? "проверки контракта ≠ оценка открытого интернета" : "contract checks ≠ open-web generalization"}</small>
       </div>
@@ -442,12 +457,13 @@ export function TechnicalPaperPage({ report }: { report: Report }) {
       </p>
     </section>
     <section>
-      <h2>{ru ? "Следующий эмпирический шаг" : "Next empirical step"}</h2>
+      <h2>{ru ? "Результат слепого спринта" : "Blinded feasibility result"}</h2>
       <p>
         {ru
-          ? "Центральный эмпирический вопрос — сколько ошибочных ссылок отсеивает требование дословной цитаты и сколько полезных аргументов при этом теряется. Первый шаг методики — слепой прогон 5 кейсов AVeriTeC с запечатанными эталонными метками, фиксацией сырых предложений модели до валидации и независимой ручной оценкой существования цитаты и точности связи."
-          : "The central empirical question is how many erroneous citations the verbatim-quote requirement filters out versus how many useful arguments it loses. The first empirical step is a blinded 5-case AVeriTeC methodology run with sealed gold labels, logged pre-validation model proposals, and independent manual scoring of quote existence and relation accuracy."}
+          ? "Пять штатных анализов AVeriTeC завершились частично. Диагностический повтор сравнил оба режима на одном снимке. Индексированный режим не получил нужный абзац из-за лимита сегментов, а режим свободной цитаты вернул дословное совпадение. Следующая проверка требует доступных источников и одинаковых видимых фрагментов для обоих режимов."
+          : "Five primary AVeriTeC analyses were partial. The diagnostic repeat paired both modes on one snapshot. The passage cap excluded the relevant text from indexed mode, and free-quote mode returned a literal match. The next comparison needs working retrieval and identical visible passages in both modes."}
       </p>
+      <p><Link href="/evaluation#averitec-sprint">{ru ? "Результаты слепого спринта" : "Blinded sprint findings"}</Link></p>
     </section>
     <footer><Link href="/evaluation">{ru ? "Перейти к проверкам и протоколу" : "Open checks and protocol"} →</Link></footer>
   </article>;

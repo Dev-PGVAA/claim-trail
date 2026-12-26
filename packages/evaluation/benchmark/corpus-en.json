@@ -1,0 +1,522 @@
+{
+  "version": "1.0.0",
+  "revision": "2178d0bbe0103f40eba2b0f3555f0e15df146052",
+  "cases": [
+    {
+      "id": "averitec-dev-224",
+      "language": "en",
+      "claim": "At independence, Nigeria had a population of 45 million.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210526202243/https://africacheck.org/fact-checks/reports/nigerias-population-economy-and-history-fact-checking-buharis-independence-day",
+      "sources": [
+        "https://fmic.gov.ng/nigerias-independence-day/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-198",
+      "language": "en",
+      "claim": "Today, Nigeria grapple has a population exceeding 200 million.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210526202243/https://africacheck.org/fact-checks/reports/nigerias-population-economy-and-history-fact-checking-buharis-independence-day",
+      "sources": [
+        "https://www.worlddata.info/africa/nigeria/populationgrowth.php"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-13",
+      "language": "en",
+      "claim": "Wearing face masks will stop the spread of covid 19",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210711073635/https://healthfeedback.org/claimreview/wearing-face-masks-helps-reduce-the-spread-of-covid-19-but-it-only-confers-partial-protection-and-should-be-combined-with-additional-public-health-measures/",
+      "sources": [
+        "https://www.ox.ac.uk/news/2020-07-08-oxford-covid-19-study-face-masks-and-coverings-work-act-now"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-308",
+      "language": "en",
+      "claim": "Sightway Capital is owned by Two Sigma Investments.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20201002180455/https://leadstories.com/hoax-alert/2020/09/fact-check-george-soros-does-not-own-two-sigma-investments.html",
+      "sources": [
+        "https://www.greatrockcapital.com/about"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-305",
+      "language": "en",
+      "claim": "Photo Showing the remains of Vladimir Komarov, a man who fell from space, in 1967.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210527154031/https://newsmeter.in/fact-check-picture-showing-charred-body-in-an-open-coffin-is-indeed-of-vladimir-komarov/",
+      "sources": [
+        "https://wonderdome.co.uk/cosmonaut-vladimir-komarov-soyuz/",
+        "https://www.vice.com/en/article/aeeyep/when-soyuz-1-fell-to-earth"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-75",
+      "language": "en",
+      "claim": "Joe and Jill Biden's income has increased recently.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20201227070142/https://leadstories.com/hoax-alert/2020/10/fact-check-Joe-jill-biden-income-did-go-from-396456-in-2016-to-16596979-total-in-2017-2019-its-public-record.html",
+      "sources": [
+        "https://www.theguardian.com/us-news/2016/jan/12/joe-biden-barack-obama-money-house-beau-family"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-357",
+      "language": "en",
+      "claim": "Edo State in Nigeria has a 19% unemployment rate.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210125113120/https://dubawa.org/is-edo-unemployment-rate-19-percent-as-claimed-by-obaseki/",
+      "sources": [
+        "https://thenationonlineng.net/edo-unemployment-rate-reduces-to-19/amp/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-161",
+      "language": "en",
+      "claim": "Documents show the CIA made a referral to the FBI documenting the allegation that U.S. Presidential candidate Hillary Clinton had approved a campaign plan to stir up a scandal against U.S. Presidential candidate Donald Trump by tying him to Putin and the Russians’ hacking of the Democratic National Committee.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210118231614/https://www.washingtonpost.com/politics/2020/10/09/pences-allegations-about-hillary-clinton-guide-perplexed/",
+      "sources": [
+        "https://www.cnn.com/2016/07/24/politics/robby-mook-russia-dnc-emails-trump/index.html",
+        "https://www.washingtonpost.com/world/national-security/clinton-campaign-dnc-paid-for-research-that-led-to-russia-dossier/2017/10/24/226fabf0-b8e4-11e7-a908-a3470754bbb9_story.html?utm_term=.40e9f58836c2&itid=lk_inline_manual_13"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-392",
+      "language": "en",
+      "claim": "The sky has turned orange to blood red in several parts of the United States.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210120073041/https://newsmeter.in/fact-check-true-sky-has-turned-orange-to-blood-red-in-several-parts-of-us/",
+      "sources": [
+        "https://news.wisc.edu/curiosities-what-determines-the-colors-of-the-sky-at-sunrise-and-sunset/",
+        "https://www.insider.com/oregon-california-smoke-turns-skies-apocalyptic-orange-photos-2020-9"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-290",
+      "language": "en",
+      "claim": "Basketball superstar Michael Jordan is joining NASCAR as a team owner.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210722134133/https://misbar.com/en/factcheck/2020/10/11/nba-great-michael-jordan-going-to-nascar",
+      "sources": [
+        "https://www.nytimes.com/2020/09/25/sports/autoracing/nascar-jordan-bubba-wallace.html"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-205",
+      "language": "en",
+      "claim": "Nigeria’s urban population at independence was approximately 7 million.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210526202243/https://africacheck.org/fact-checks/reports/nigerias-population-economy-and-history-fact-checking-buharis-independence-day",
+      "sources": [
+        "https://www.globalcitizen.org/en/content/facts-to-know-about-nigeria-independence/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-155",
+      "language": "en",
+      "claim": "Trump said 'there were fine people on both sides' in far-right protests.",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210415192738/https://www.bbc.co.uk/news/election-us-2020-54434575",
+      "sources": [
+        "https://www.vox.com/2019/4/26/18517980/trump-unite-the-right-racism-defense-charlottesville"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-361",
+      "language": "en",
+      "claim": "Joe Biden’s own chief of staff said that when Biden managed swine flu in 2009, they quote, “Did every possible thing wrong.”",
+      "gold": "Supported",
+      "factCheck": "https://web.archive.org/web/20210426170819/https://www.factcheck.org/2020/09/trump-spins-quotes-by-about-biden/",
+      "sources": [
+        "https://www.foxnews.com/politics/flashback-obama-admin-halted-state-h1n1-testing-complicating-bidens-attacks-on-white-house"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-49",
+      "language": "en",
+      "claim": "The US saw the best carbon emission numbers in 35 years under President Donald Trump's administration.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20210126090743/https://www.rappler.com/newsbreak/fact-check/us-achieved-best-carbon-emission-numbers-under-trump",
+      "sources": [
+        "https://www.nytimes.com/2019/12/03/climate/carbon-dioxide-emissions.html",
+        "https://www.metmuseum.org/toah/hd/uspr/hd_uspr.htm"
+      ],
+      "tags": [
+        "paywall-candidate"
+      ]
+    },
+    {
+      "id": "averitec-dev-234",
+      "language": "en",
+      "claim": "Kamala Harris called Joe Biden Trash.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20201201000228/https://factcheck.afp.com/kamala-harris-did-not-call-joe-biden-trash",
+      "sources": [
+        "https://www.nytimes.com/spotlight/kamala-harris",
+        "https://www.history.com/topics/us-presidents/joe-biden"
+      ],
+      "tags": [
+        "misattribution"
+      ]
+    },
+    {
+      "id": "averitec-dev-475",
+      "language": "en",
+      "claim": "Donald Trump said: Biden \"has pledged a $4 trillion tax hike on almost all American families.\"",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20210227073357/https://www.politifact.com/article/2020/aug/28/fact-checking-donald-trumps-2020-rnc-speech/",
+      "sources": [
+        "https://abcnews.go.com/Politics/biden-abcs-david-muir-raising-taxes-taxes-making/story?id=72554803",
+        "https://taxfoundation.org/joe-biden-tax-plan-2020/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-318",
+      "language": "en",
+      "claim": "Joe Biden would be the first person without an Ivy League degree to be elected president.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20210118204559/https://www.washingtonpost.com/politics/2020/09/17/joe-bidens-cnn-town-hall-an-occasional-whopper/",
+      "sources": [
+        "https://www.newsweek.com/biden-harris-would-first-president-vp-40-years-not-have-ivy-league-degrees-1524494"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-341",
+      "language": "en",
+      "claim": "Muslim regiment of the Indian Army had refused to fight in India’s 1965 war with Pakistan.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20210615011651/https://www.altnews.in/indian-army-never-had-a-muslim-regiment-false-claim-of-desertion-by-it-in-1965-india-pak-war-goes-viral/",
+      "sources": [
+        "https://www.jagranjosh.com/general-knowledge/history-of-caste-based-regiment-in-the-indian-army-1592216143-1",
+        "https://timesofindia.indiatimes.com/blogs/toi-edit-page/the-missing-muslim-regiment-without-comprehensive-rebuttal-pakistani-propaganda-dupes-the-gullible-across-the-board/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-452",
+      "language": "en",
+      "claim": "Republican Maine Sen. Susan Collins said of President Donald Trump, “Yes, I said that I wouldn’t endorse him but that doesn’t mean I don’t fully support him.”",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20200924113815/https://checkyourfact.com/2020/09/04/fact-check-susan-collins-endorse-trump-fully-support/",
+      "sources": [
+        "https://www.politico.com/story/2016/10/paul-lepage-susan-collins-229596",
+        "https://onlinelibrary.wiley.com/doi/abs/10.1002/poi3.214"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-265",
+      "language": "en",
+      "claim": "A mail-in ballot application for voting in the US presidential election which was sent to a deceased grandfather in the State of New Mexico is evidence of potential widespread voter fraud via mail-in ballots.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20201030014600/https://factcheck.afp.com/mail-ballot-errors-spark-voter-fraud-claims-us",
+      "sources": [
+        "https://theconversation.com/6-ways-mail-in-ballots-are-protected-from-fraud-145666"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-379",
+      "language": "en",
+      "claim": "US Congress voted 49-46 to add the repeal of Section 230 — legislation which shields online platforms from liability for user-generated content — into the country’s annual defense bill in December 2020",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20201216091617/https://factcheck.afp.com/false-claim-circulates-online-about-us-congress-repeal-key-internet-legislation",
+      "sources": [
+        "https://news.yahoo.com/section-230-internets-wobbly-cornerstone-202944582.html",
+        "https://www.congress.gov/nomination/116th-congress/2239"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-403",
+      "language": "en",
+      "claim": "53 Johannes Ramokhoase street Pretoria is a human trafficking hotspot.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20210331152104/https://factcheck.afp.com/building-falsely-linked-human-trafficking-police-residence-say-cops",
+      "sources": [
+        "https://www.saps.gov.za/newsroom/msspeechdetail.php?nid=28140"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-121",
+      "language": "en",
+      "claim": "Robert E. Lee, commander of the Confederate States Army during the American Civil War, was not a slave owner.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20200903014642/https://leadstories.com/hoax-alert/2020/06/fact-check-robert-e-lee-was-a-slave-owner-and-so-was-ulysses-s-grant.html",
+      "sources": [
+        "https://acwm.org/blog/myths-misunderstandings-lee-slaveholder/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-472",
+      "language": "en",
+      "claim": "Donald trump said \"We have already built 300 miles of border wall.\"",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20210227073357/https://www.politifact.com/article/2020/aug/28/fact-checking-donald-trumps-2020-rnc-speech/",
+      "sources": [
+        "https://www.politifact.com/truth-o-meter/promises/trumpometer/promise/1397/build-wall-and-make-mexico-pay-it/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-491",
+      "language": "en",
+      "claim": "Joe Biden wants to end school choice.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20210504031017/https://www.politifact.com/article/2020/aug/27/fact-checking-night-three-2020-rnc/",
+      "sources": [
+        "https://joebiden.com/education/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-37",
+      "language": "en",
+      "claim": "Breitbart News reports that the daughter of Delaware Democratic Senator Chris Coons and seven other underage girls were featured on Hunter Biden's laptop.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20201101150534/https://leadstories.com/hoax-alert/2020/10/fact-check-breitbart-did-not-report-daughter-of-sen-coons-was-featured-on-hunters-laptop.html",
+      "sources": [
+        "https://www.google.com/search?q=Did+the+Breitbart+News+report+that+the+daughter+of+Delaware+Democratic+Senator+Chris+Coons+and+seven+other+underaged+girls+were+featured+on+Hunter+Biden%27s+laptop%3F&sourceid=chrome&ie=UTF-8"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-432",
+      "language": "en",
+      "claim": "US President Trump canceled the Democrats’ HR6666 bill, known as the COVID-19 TRACE Act.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20210711160610/https://www.usatoday.com/story/news/factcheck/2020/09/14/fact-check-list-10-donald-trump-accomplishments-3-true/3438025001/",
+      "sources": [
+        "https://www.congress.gov/bill/116th-congress/house-bill/6666?s=1&r=2"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-99",
+      "language": "en",
+      "claim": "New Zealand's Abortion Legislation Act (2020) does not make it a legal requirement that babies born alive after an abortion are given medical support.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20201204210013/https://factcheck.afp.com/british-pro-life-group-propagates-viral-misinformation-about-new-zealands-abortion-laws",
+      "sources": [
+        "https://bothlivesmatter.org.nz/the-law-in-detail/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-441",
+      "language": "en",
+      "claim": "Hooligans from the Muslim community were behind the desecration of Goddess Kali Idol in a Bengal Temple in West Bengal's Murshidabad district by burning it.",
+      "gold": "Refuted",
+      "factCheck": "https://web.archive.org/web/20210612002917/https://www.indiatoday.in/fact-check/story/fact-check-the-curious-case-of-a-desecrated-kali-idol-in-a-bengal-temple-1718010-2020-09-03",
+      "sources": [
+        "https://twitter.com/WBPolice/status/1301074197976768512?ref_src=twsrc%5Etfw"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-259",
+      "language": "en",
+      "claim": "Govt of India is providing money to bereaved families of COVID-19 - Insurance benefits for Covid-19 deaths can be claimed under the schemes of PMJJBY and PMSBY.",
+      "gold": "Conflicting Evidence/Cherrypicking",
+      "factCheck": "https://web.archive.org/web/20201028204036/https://newsmeter.in/fact-check-claim-that-govt-is-providing-money-to-bereaved-families-of-covid-19-victims-is-false/",
+      "sources": [
+        "https://www.google.com/url?sa=t&source=web&rct=j&url=https://financialservices.gov.in/insurance-divisions/Government-Sponsored-Socially-Oriented-Insurance-Schemes/Pradhan-Mantri-Jeevan-Jyoti-Bima-Yojana(PMJJBY)&ved=2ahUKEwir-eOGyYbsAhWz63MBHVTeAt4QFjAAegQIAhAB&usg=AOvVaw21_NYaXzL4O0tSbvpUb670",
+        "https://www.google.com/url?sa=t&source=web&rct=j&url=https://financialservices.gov.in/insurance-divisions/Government-Sponsored-Socially-Oriented-Insurance-Schemes/Pradhan-Mantri-Suraksha-Bima-Yojana(PMSBY)&ved=2ahUKEwi1wreYyYbsAhUg73MBHTSvCgYQFjAAegQIARAB&usg=AOvVaw2xKqIrMbjV_t1LioSWi1GZ"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-482",
+      "language": "en",
+      "claim": "Donald trump said: \"Joe Biden recently raised his hand on the debate stage and promised he was going to give it away, your health care dollars to illegal immigrants, which is going to bring massive number of immigrants into our country.\"",
+      "gold": "Conflicting Evidence/Cherrypicking",
+      "factCheck": "https://web.archive.org/web/20210227073357/https://www.politifact.com/article/2020/aug/28/fact-checking-donald-trumps-2020-rnc-speech/",
+      "sources": [
+        "https://khn.org/morning-breakout/all-democratic-candidates-support-health-care-for-undocumented-immigrants-we-do-ourselves-no-favors-when-millions-cant-access-care/",
+        "https://jamanetwork.com/channels/health-forum/fullarticle/2759639"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-10",
+      "language": "en",
+      "claim": "Donald Trump, when he thinks of climate change, he says hoax. Well, guess what? Speaking of hoaxes, remember what he said about these increasing violent hurricanes and the frequency? He actually said, maybe we should detonate a nuclear bomb over the Atlantic. By the way, the same stable genius who said the biggest problem we had in the Revolutionary War is we didn’t have enough airports.",
+      "gold": "Conflicting Evidence/Cherrypicking",
+      "factCheck": "https://web.archive.org/web/20210212055748/https://www.washingtonpost.com/politics/2020/11/02/fact-checking-final-arguments-biden-trump/",
+      "sources": [
+        "https://www.nbcnews.com/politics/donald-trump/trump-blames-teleprompter-revolutionary-war-airports-flub-n1026931"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-427",
+      "language": "en",
+      "claim": "U.S. citizens should show up at polling places on Election Day and cast an in-person ballot if poll workers can’t confirm that their mail-in ballot was received.",
+      "gold": "Conflicting Evidence/Cherrypicking",
+      "factCheck": "https://web.archive.org/web/20210616101816/https://www.factcheck.org/2020/09/trumps-bad-advice-for-mail-in-voters/",
+      "sources": [
+        "https://www.ncsl.org/research/elections-and-campaigns/absentee-and-early-voting.aspx",
+        "https://uscode.house.gov/view.xhtml?req=(title:52%20section:10307%20edition:prelim)"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-60",
+      "language": "en",
+      "claim": "UK Employees unable to work in tier 3 areas will get a combination of Job Support Scheme and Universal Credit, which will mean they get 80% of their wages.",
+      "gold": "Conflicting Evidence/Cherrypicking",
+      "factCheck": "https://web.archive.org/web/20210611111116/https://www.bbc.co.uk/news/54633147",
+      "sources": [
+        "https://www.bbc.com/news/explainers-52135342",
+        "https://www.bbc.co.uk/news/uk-politics-54492574"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-101",
+      "language": "en",
+      "claim": "The Tanishq jewellery store in Gandhidham,  Gujarat, India was attacked following a negative reaction to an advertisement.",
+      "gold": "Conflicting Evidence/Cherrypicking",
+      "factCheck": "https://web.archive.org/web/20210708085205/https://www.altnews.in/tanishq-gandhidham-store-wasnt-attacked-staff-threatened-to-put-an-apology/",
+      "sources": [
+        "https://twitter.com/vimoh/status/1316447085210734592"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-33",
+      "language": "en",
+      "claim": "America went from 75,000 flu deaths last year in 2019 to almost 0 in 2020",
+      "gold": "Conflicting Evidence/Cherrypicking",
+      "factCheck": "https://web.archive.org/web/20210310020652/https://healthfeedback.org/claimreview/fewer-flu-cases-observed-in-the-start-of-this-years-flu-season-than-in-previous-years-but-donald-trump-jr-s-tweet-suggesting-data-manipulation-is-unsupported-and-cites-inaccurate-fi/",
+      "sources": [
+        "https://archive.ph/iA8lL"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-496",
+      "language": "en",
+      "claim": "Joe Biden is for open borders, sanctuary cities, free lawyers and health care for illegal immigrants.",
+      "gold": "Conflicting Evidence/Cherrypicking",
+      "factCheck": "https://web.archive.org/web/20210504031017/https://www.politifact.com/article/2020/aug/27/fact-checking-night-three-2020-rnc/",
+      "sources": [
+        "https://joebiden.com/immigration/",
+        "https://www.rev.com/blog/transcripts/joe-biden-interview-transcript-august-6-talks-mental-fitness-healthcare"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-428",
+      "language": "en",
+      "claim": "More cops have died from COVID this year than have been killed on patrol.",
+      "gold": "Not Enough Evidence",
+      "factCheck": "https://web.archive.org/web/20210601211615/https://www.politifact.com/factchecks/2020/sep/02/joe-biden/has-covid-19-killed-more-cops-all-other-causes/",
+      "sources": [
+        "https://web.archivehttps//fopcovid19.org/news/covid-19-line-of-duty-deaths/",
+        "https://www.politico.com/news/2020/08/31/joe-biden-speech-riots-looters-405981"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-59",
+      "language": "en",
+      "claim": "There is a scam involving Santander customers being sent fake bank cards.",
+      "gold": "Not Enough Evidence",
+      "factCheck": "https://web.archive.org/web/20210228033931/https://fullfact.org/online/santander-card-scam/",
+      "sources": [
+        "https://twitter.com/santanderukhelp/status/1359776098544988160"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-186",
+      "language": "en",
+      "claim": "A picture of a man with UP Chief Minister Yogi Adityanath shared with a claim that he is the father of rape accused Sandeep Thakur in the Hathras case.",
+      "gold": "Not Enough Evidence",
+      "factCheck": "https://web.archive.org/web/20201101071344/https://www.vishvasnews.com/english/politics/fact-check-former-bjym-leaders-picture-viral-with-fake-claim/",
+      "sources": [
+        "https://www.altnews.in/bjp-leader-accused-in-a-different-rape-case-claimed-to-be-father-of-hathras-accused/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-26",
+      "language": "en",
+      "claim": "Ivermectin is a treatment for coronavirus.",
+      "gold": "Not Enough Evidence",
+      "factCheck": "https://web.archive.org/web/20210703175845/https://healthfeedback.org/claimreview/strong-evidence-lacking-to-support-claim-that-ivermectin-is-a-cure-for-covid-19-there-are-only-limited-clinical-results-at-this-stage-oann/",
+      "sources": [
+        "https://www.thelancet.com/journals/langlo/article/PIIS2214-109X(19)30490-5/fulltext",
+        "https://www.ncbi.nlm.nih.gov/labs/pmc/articles/PMC7521351/"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-68",
+      "language": "en",
+      "claim": "Joe Biden said 'If Your 8-Year-Old Child Says They Want To Be Transgender, They Have A Right To Transition'.",
+      "gold": "Not Enough Evidence",
+      "factCheck": "https://web.archive.org/web/20201217035111/https://leadstories.com/hoax-alert/2020/10/biden-did-not-say-if-your-8-year-old-child-wants-to-be-transgender-there-is-no-reason-for-you-to-deny-it.html",
+      "sources": [
+        "https://www.amazon.com/REVIVAL-Pastor-Greg-Locke/dp/1735846279"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-208",
+      "language": "en",
+      "claim": "It makes no sense for oil to be cheaper in Nigeria than in Saudi Arabia.",
+      "gold": "Not Enough Evidence",
+      "factCheck": "https://web.archive.org/web/20210526202243/https://africacheck.org/fact-checks/reports/nigerias-population-economy-and-history-fact-checking-buharis-independence-day",
+      "sources": [
+        "https://www150.statcan.gc.ca/n1/pub/11f0027m/2009058/part-partie1-eng.htm",
+        "https://www.princeton.edu/~deaton/downloads/Deaton_Aten_Trying_to_understand_ICP_2011_V5.pdf"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-498",
+      "language": "en",
+      "claim": "As we speak the US are developing a growing number of treatments, including convalescent plasma, that are saving lives all across the country.",
+      "gold": "Not Enough Evidence",
+      "factCheck": "https://web.archive.org/web/20210504031017/https://www.politifact.com/article/2020/aug/27/fact-checking-night-three-2020-rnc/",
+      "sources": [
+        "https://www.nytimes.com/2020/08/19/us/politics/blood-plasma-covid-19.html"
+      ],
+      "tags": []
+    },
+    {
+      "id": "averitec-dev-210",
+      "language": "en",
+      "claim": "There was a 40% drop in oil prices in Nigeria.",
+      "gold": "Not Enough Evidence",
+      "factCheck": "https://web.archive.org/web/20210526202243/https://africacheck.org/fact-checks/reports/nigerias-population-economy-and-history-fact-checking-buharis-independence-day",
+      "sources": [
+        "https://www.intechopen.com/chapters/73798"
+      ],
+      "tags": []
+    }
+  ]
+}

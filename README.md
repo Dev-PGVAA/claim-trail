@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Dev-PGVAA/source-graph/actions/workflows/ci.yml"><img src="https://github.com/Dev-PGVAA/source-graph/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/Dev-PGVAA/claim-trail/actions/workflows/ci.yml"><img src="https://github.com/Dev-PGVAA/claim-trail/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/stack-Next.js%2016%20%7C%20TypeScript%20%7C%20Bun%20%7C%20PostgreSQL-lightgrey.svg" alt="Next.js 16 | TypeScript | Bun | PostgreSQL" />
   <img src="https://img.shields.io/badge/export-W3C%20PROV%20JSON--LD-22c55e.svg" alt="W3C PROV JSON-LD" />
@@ -11,9 +11,10 @@
 
 ---
 
-Claim Trail (`source-graph`) is a bilingual (English/Russian), local-first research workspace for tracing public factual claims back to primary sources, exact verbatim quotations, duplicate/reprint clusters, and counterfactual sensitivity. It creates an inspectable evidence record—not an AI truth verdict—running a pure TypeScript provenance core (`@claim/core`) behind a Next.js 16 Evidence Desk, PostgreSQL storage, loopback SearXNG + Europe PMC discovery, and validated W3C PROV JSON-LD exports.
+Claim Trail (`claim-trail`) is a bilingual (English/Russian), local-first research workspace for tracing public factual claims back to primary sources, exact verbatim quotations, duplicate/reprint clusters, and counterfactual sensitivity. It creates an inspectable evidence record—not an AI truth verdict—running a pure TypeScript provenance core (`@claim/core`) behind a Next.js 16 Evidence Desk, PostgreSQL storage, loopback SearXNG + Europe PMC discovery, and validated W3C PROV JSON-LD exports.
 
 ## Interface Tour
+[Watch the two-minute demo](assets/claim-trail-demo.mp4) · [60-case benchmark](docs/benchmark.md)
 
 <table>
   <tr>
@@ -33,7 +34,7 @@ Claim Trail (`source-graph`) is a bilingual (English/Russian), local-first resea
     </td>
     <td width="50%" valign="top">
       <img src="assets/screenshots/evaluation.jpg" alt="Claim Trail Evaluation — Contract fixtures, mechanism checks, and blinded AVeriTeC sprint" width="100%" />
-      <p align="center"><strong>Three-Layer Evaluation Suite</strong><br /><sub>Separates 15 offline contract fixtures, controlled mechanism checks (16/16 paraphrase rejection), and the sealed AVeriTeC protocol.</sub></p>
+      <p align="center"><strong>Three-Layer Evaluation Suite</strong><br /><sub>Separates 15 offline contract fixtures, controlled mechanism checks (16/16 paraphrase rejection), and the blinded AVeriTeC sprint results.</sub></p>
     </td>
   </tr>
 </table>
@@ -76,7 +77,8 @@ Claim Trail (`source-graph`) is a bilingual (English/Russian), local-first resea
 - **Four reproducible export formats:** Product JSON (without full article bodies), structured Markdown report, validated W3C PROV JSON-LD (`prov:Entity`, `prov:Activity`, `prov:Agent`, `prov:wasDerivedFrom`, `prov:wasQuotedFrom`, `prov:hadPrimarySource` with zero unresolved internal links), and self-contained Replay Snapshots.
 
 ### Evaluation Suite & Honest Scope
-- **Three-layer verification:** Separates (1) `15` offline contract fixtures + `1` instructional demo, (2) controlled mechanism checks running real code paths (`16/16` paraphrased quote mutations rejected, duplicate/reprint cluster deduplication, counterfactual purity, gap fabrication guard), and (3) a sealed 5-case blinded AVeriTeC sprint protocol (`docs/feasibility-sprint.md`).
+- **Contract and mechanism checks** cover 15 offline fixtures, one instructional demo, 16 rejected paraphrase mutations, publication grouping, source removal, and evidence-gap safeguards.
+- **Blinded AVeriTeC sprint.** Five primary analyses finished partial after 39 unsuccessful fetch attempts. A diagnostic repeat recovered one snapshot, where the 40-passage cap omitted a useful quote that passed the gate in free-quote mode. The decision was **narrow** and the gold labels remain sealed. [Protocol and findings](docs/feasibility-sprint.md) · [Run records](artifacts/feasibility-sprint/results.json)
 
 ## Requirements & Runtime Modes
 
@@ -123,7 +125,7 @@ PUBLIC_DEMO_MODE=true bun --cwd apps/web dev
 - `/analyses/demo:pluto-planets` — Multi-stance evidence (`SUPPORTS`, `REFUTES`, `CONTEXT`) with distinct verbatim quotes and override audit trail
 - `/analyses/demo:everest-height` — Primary-source filtering, Snapshot Reader quote highlighting, and W3C PROV JSON-LD export
 - `/analyses/demo:unknown-radio` — Explicit evidence gap (`0` argument groups, `MISSING_EVIDENCE` fabrication guard)
-- `/evaluation` — Contract suite, controlled mechanism checks, latency summary, and sealed AVeriTeC sprint protocol
+- `/evaluation` — Contract suite, controlled mechanism checks, latency summary, and blinded AVeriTeC sprint results
 
 ## API & Export Reference
 
@@ -159,7 +161,7 @@ apps/web/                   Next.js 16 App Router UI, Evidence Desk, SSE/REST AP
   src/server/               Pipeline, SSRF-safe fetcher, SearXNG/Europe PMC/Groq/Tavily adapters, repository & readiness
 packages/core/              Pure TypeScript domain schema, verbatim UTF-16 gate, clustering, counterfactuals & exports
 packages/fixtures/          15 contract fixtures + 1 counterfactual instructional demo + strict PROV-LD validator
-packages/evaluation/        Contract runner, controlled mechanism checks, latency aggregator & sealed AVeriTeC sprint
+packages/evaluation/        Contract runner, controlled mechanism checks, latency aggregator & blinded AVeriTeC results
 infra/                      Loopback Docker Compose (PostgreSQL 16 + SearXNG) and SQL migrations
 scripts/                    Local dev orchestrator (with-postgres.mjs) and screenshot capture helper
 docs/                       Architecture, methodology, technical note, feasibility sprint, case studies & negative results

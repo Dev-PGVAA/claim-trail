@@ -4,13 +4,13 @@
   "private": true,
   "license": "MIT",
   "author": "Artem Volkov <artem2501190@gmail.com> (https://github.com/Dev-PGVAA)",
-  "homepage": "https://github.com/Dev-PGVAA/source-graph#readme",
+  "homepage": "https://github.com/Dev-PGVAA/claim-trail#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Dev-PGVAA/source-graph.git"
+    "url": "git+https://github.com/Dev-PGVAA/claim-trail.git"
   },
   "bugs": {
-    "url": "https://github.com/Dev-PGVAA/source-graph/issues"
+    "url": "https://github.com/Dev-PGVAA/claim-trail/issues"
   },
   "keywords": [
     "provenance",
