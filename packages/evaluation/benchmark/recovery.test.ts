@@ -18,3 +18,21 @@ test("reject truncated, reordered or unhashed results", () => {
   expect(() => summarize([...report.rows].reverse())).toThrow("Unexpected");
   expect(() => summarize(report.rows.map(row => ({ ...row, sha256: undefined })))).toThrow("hash");
 });
+
+test("supplemental review preserves failed attempts and only retries unmatched quotes", async () => {
+  const { default: review } = await import("./recovery-review.json");
+  expect(review.baselineSnapshot).toBe(report.baselineSnapshot);
+  const primary = review.rows.filter(row => row.quoteMode === "verbatim");
+  expect(primary.map(row => row.sha256)).toEqual(report.rows.flatMap(row => row.sha256 ? [row.sha256] : []));
+  expect(review.rows.filter(row => row.quoteMode === "indexed_passage").map(row => row.sha256))
+    .toEqual(primary.filter(row => row.outcome === "classified" && !row.match).map(row => row.sha256));
+  for (const row of review.rows) {
+    if (row.match) {
+      expect(row.fragmentSha256).toMatch(/^[a-f0-9]{64}$/);
+      expect(row.position!.end).toBeGreaterThan(row.position!.start);
+    } else {
+      expect(row.position).toBeNull();
+      expect(row.fragmentSha256).toBeNull();
+    }
+  }
+});

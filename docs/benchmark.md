@@ -144,3 +144,16 @@ mkdir -p data
 bun --no-env-file packages/evaluation/benchmark/recover.ts data/recovery-new
 bun --no-env-file packages/evaluation/benchmark/recover.ts data/recovery-new --offline
 ```
+
+### Проверка цитат на пяти дополнительных страницах
+
+[Протокол шести ответов Groq](../packages/evaluation/benchmark/recovery-review.json) сохраняет обе попытки для случая 26. Модель openai/gpt-oss-20b получила утверждение и текст источника без эталонной метки. В первом проходе две цитаты совпали дословно (259 и 482), одна совпала после нормализации регистра и пробелов (161). Для 224 модель не нашла подходящей цитаты. В случае 26 цитату из первого ответа не удалось найти. При повторном запросе модель выбрала готовый фрагмент, который совпал дословно с текстом страницы. Оба ответа для 26 предлагали ADDS_CONTEXT.
+
+Всего удалось привязать цитаты к четырём из пяти страниц. Это проверка совпадения текста. Корректность предложенных моделью отношений требует отдельной оценки. В число четырёх входит фактчек Factly. Метрики исходного эксперимента сохранены.
+
+[Скрипт](../packages/evaluation/benchmark/recovery-review.ts) работает с пятью снимками из опубликованного отчёта, проверяет их SHA-256 и сохраняет ответы локально. Режим `--query` использует GROQ_API_KEY и пропускает сохранённые ответы. Режим `--offline` пересчитывает координаты по локальным файлам без сети. Свежая загрузка изменившихся страниц потребует отдельного отчёта.
+
+```bash
+bun --env-file=.env.local packages/evaluation/benchmark/recovery-review.ts data/recovery-v1 --query
+bun --no-env-file packages/evaluation/benchmark/recovery-review.ts data/recovery-v1 --offline
+```

@@ -1,0 +1,91 @@
+{
+  "baselineSnapshot": "f6e7f02833ed1457c03ad375dac74bff143353e0282efd7406821ded668bd2ac",
+  "rows": [
+    {
+      "id": "averitec-dev-224",
+      "sha256": "db4b8e79337911c55ff0ef591f564175a07702f9d95439f7d8f55e19a91c6bb6",
+      "model": "groq:openai/gpt-oss-20b",
+      "quoteMode": "verbatim",
+      "outcome": "no_relevant_quote",
+      "proposedRelation": "INSUFFICIENT",
+      "match": null,
+      "position": null,
+      "fragmentSha256": null
+    },
+    {
+      "id": "averitec-dev-161",
+      "sha256": "ac65be62b8684a9484bb0e46a12a9c1e8ddc7408baee1d5e74533f8f788293b9",
+      "model": "groq:openai/gpt-oss-20b",
+      "quoteMode": "verbatim",
+      "outcome": "classified",
+      "proposedRelation": "SUPPORTS",
+      "match": "normalized_whitespace_case",
+      "position": {
+        "start": 5664,
+        "end": 6059,
+        "startLine": 121,
+        "endLine": 123
+      },
+      "fragmentSha256": "8ae710603286144388aff037d3f824468e7ba5120a845d81ece7c6ddc9c32154"
+    },
+    {
+      "id": "averitec-dev-259",
+      "sha256": "9a62aaab3a4d0bc5fed24f30361bd82fb09d0308a920f4ef83dcf495220e8d1a",
+      "model": "groq:openai/gpt-oss-20b",
+      "quoteMode": "verbatim",
+      "outcome": "classified",
+      "proposedRelation": "ADDS_CONTEXT",
+      "match": "exact",
+      "position": {
+        "start": 3897,
+        "end": 4077,
+        "startLine": 135,
+        "endLine": 135
+      },
+      "fragmentSha256": "b46d4bfd3425b6ba575d8c535cae90d8e5d4d445f4da3d0dd6d443755982ced2"
+    },
+    {
+      "id": "averitec-dev-482",
+      "sha256": "e1b7334fec67183ce9ffe31d5d649e5c298988bdf6f214062b0971ea8ee7add1",
+      "model": "groq:openai/gpt-oss-20b",
+      "quoteMode": "verbatim",
+      "outcome": "classified",
+      "proposedRelation": "SUPPORTS",
+      "match": "exact",
+      "position": {
+        "start": 2687,
+        "end": 2827,
+        "startLine": 27,
+        "endLine": 27
+      },
+      "fragmentSha256": "9e74c43849f0a0e8641c867434b5d8a3583726cc19ea07c6d7224315d1278a69"
+    },
+    {
+      "id": "averitec-dev-26",
+      "sha256": "fafc240d6c70aa42f7d1ea01d1e73cb570c9a482e312126c72a1a03e9f85a076",
+      "model": "groq:openai/gpt-oss-20b",
+      "quoteMode": "verbatim",
+      "outcome": "classified",
+      "proposedRelation": "ADDS_CONTEXT",
+      "match": null,
+      "position": null,
+      "fragmentSha256": null
+    },
+    {
+      "id": "averitec-dev-26",
+      "sha256": "fafc240d6c70aa42f7d1ea01d1e73cb570c9a482e312126c72a1a03e9f85a076",
+      "model": "groq:openai/gpt-oss-20b",
+      "quoteMode": "indexed_passage",
+      "outcome": "classified",
+      "proposedRelation": "ADDS_CONTEXT",
+      "match": "exact",
+      "position": {
+        "start": 3598,
+        "end": 4007,
+        "startLine": 150,
+        "endLine": 150
+      },
+      "fragmentSha256": "a48aa42066330c89ae3ccf8ed8b506f06fd78a735628ed3fb21d7a8e51cc28f9"
+    }
+  ]
+}
